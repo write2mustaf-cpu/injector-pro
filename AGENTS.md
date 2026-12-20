@@ -42,11 +42,13 @@ Gradle runs here take 2–5 minutes: background them (`... > /tmp/build.log 2>&1
 ## Gotchas that have already cost time
 
 1. **`.gitignore`**: Gradle rules must be anchored (`/build/`, `/*/build/`). A bare `build/` also matches `app/src/main/java/com/haqinpro/app/build/` and silently drops source files. Verify with `git check-ignore -v <path>`.
-2. **Robolectric UI tests only run on the debug variant** — `ComponentActivity` is declared by `ui-test-manifest`, which is a `debugImplementation` dependency. `testReleaseUnitTest` cannot launch it.
+2. **Robolectric UI tests only run on the debug variant** — `ComponentActivity` is declared by `ui-test-manifest`, which is a `debugImplementation` dependency. `testReleaseUnitTest` cannot launch it, so the release variant's unit tests are disabled in `app/build.gradle.kts` and a plain `./gradlew test` stays green.
 3. **`apksigner verify` reports v1 as `false` for `minSdk 24`** because it skips JAR-signature verification there. Use `--min-sdk-version 21` to prove v1 is present.
 4. **`lint.xml` classifies three checks as `informational`** (`GradleDependency`, `AndroidGradlePluginVersion`, `OldTargetApi`). They are version suggestions tied to the pending AGP 9 / compileSdk 36 migration. Do not silence anything else.
 5. **Dependabot is limited to patch updates** for AndroidX/Kotlin/KSP/AGP; minor and major bumps break Room + KSP on the current toolchain.
 6. **Screenshot tests freeze the clock** (`mainClock.autoAdvance = false`) because the UI has infinite animations that make `captureToImage` hang.
+7. **Every button must be `HaqinButton`** (`ui/components/Buttons.kt`). Raw `Button`/`OutlinedButton`/`TextButton`/`IconButton`/`FilterChip` differ in height and padding, which is exactly the inconsistency users reported. Chips use `HaqinChip`, tab rows use `HaqinTabStrip`.
+8. **Signing key is committed on purpose** (`keystore/haqin-build.p12`, alias `haqin`, password `haqinbuild`). Changing it makes every installed copy impossible to upgrade. Override with `keystore.properties` for a private key; never commit that file.
 
 ## Adding a new injection type
 
