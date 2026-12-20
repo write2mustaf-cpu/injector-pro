@@ -11,6 +11,10 @@ data class ErrorInfo(
 
 object ErrorCatalog {
 
+    /** Resolves a printed code such as `HAP-3001` back to its enum, or null when unknown. */
+    fun byCode(code: String): ErrorCode? =
+        if (code.isBlank()) null else ErrorCode.entries.firstOrNull { it.code == code }
+
     fun of(code: ErrorCode, detail: String? = null): ErrorInfo {
         val base = (table[code] ?: DEFAULT).copy(code = code.code)
         return if (detail.isNullOrBlank()) base else base.copy(messageAr = base.messageAr + " (" + detail + ")")

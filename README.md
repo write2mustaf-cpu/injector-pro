@@ -47,16 +47,16 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-1.4.0-release.apk`](dist/HaqinPro-1.4.0-release.apk) | 1.4.0 (7) | 3.4 م.ب | `8b2f746ff89ec50a65c2d1d4e2d74bab7dfe3ef05dca4a79967c99cfccf580f9` | **المفضّل** — R8، موقّع v1+v2+v3 |
-| [`HaqinPro-1.4.0-debug.apk`](dist/HaqinPro-1.4.0-debug.apk) | 1.4.0 (7) | 22.5 م.ب | `7f9c376f3ae7483ad10475a9ed74a47fad28fceef6e5f2669546de82ec6799b6` | بلا تصغير، للتشخيص |
+| [`HaqinPro-1.5.0-release.apk`](dist/HaqinPro-1.5.0-release.apk) | 1.5.0 (8) | 3.4 م.ب | `PENDING` | **المفضّل** — R8، موقّع v1+v2+v3 |
+| [`HaqinPro-1.5.0-debug.apk`](dist/HaqinPro-1.5.0-debug.apk) | 1.5.0 (8) | 22.5 م.ب | `PENDING` | بلا تصغير، للتشخيص |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).
 - **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest) — الملف المرفق هناك يُبنى في CI من نفس الوسم بنفس المفتاح، وبصمته منشورة مع الإصدار في `SHA256SUMS.txt` (مُتحقَّق منها بـ `apksigner`: v1 + v2 + v3).
 
 ```bash
-sha256sum HaqinPro-1.4.0-release.apk
-# 8b2f746ff89ec50a65c2d1d4e2d74bab7dfe3ef05dca4a79967c99cfccf580f9
+sha256sum HaqinPro-1.5.0-release.apk
+# PENDING
 ```
 
 > الحزمة موقّعة بمخططات **v1 + v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر:
@@ -88,7 +88,7 @@ sha256sum HaqinPro-1.4.0-release.apk
 | **موثوقية** | سلسلة محاولات تلقائية لكل مرحلة، بناء بتغليف ZIP مباشر (بلا aapt2)، محاذاة 4KB/16KB، توقيع v1+v2+v3، فحص ZIP + `getPackageArchiveInfo` قبل التسليم |
 | **تثبيت ذكي** | PackageInstaller مع رسالة عربية وحل لكل رمز فشل (تعارض توقيع، مساحة، ABI، SDK، Play Protect، مصادر غير معروفة)، وتثبيت صامت اختياري عبر Shizuku أو الجذر مع تحقق فعلي من الإصدار بعد التثبيت |
 | **أمان** | نسخة احتياطية تلقائية قبل كل تعديل + زر تراجع، مفاتيح في Android Keystore، تصدير/استيراد JKS/PKCS12، ومعالجة تدفقية للحزم أكبر من 500 م.ب |
-| **سجل شفاف** | سجل مباشر لكل مرحلة (وقت، أمر، ناتج، سبب) قابل للنسخ، أخطاء مصنّفة بكود داخلي ورسالة بشرية وحل، وتقرير مشكلة يُصدَّر ملفاً فقط بلا أي إرسال |
+| **سجل شفاف** | سجل مباشر لكل مرحلة (وقت، أمر، ناتج، سبب) قابل للنسخ، أخطاء مصنّفة بكود داخلي ورسالة بشرية وحل، وزر «تقرير مشكلة» يُصدّر ملفاً منقّحاً من المسارات وعناوين البريد والشبكة — بلا أي إرسال تلقائي |
 
 ## 4. لقطات الشاشة
 
@@ -108,7 +108,7 @@ sha256sum HaqinPro-1.4.0-release.apk
 
 ## 5. التثبيت والاستخدام
 
-1. نزّل `HaqinPro-1.4.0-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
+1. نزّل `HaqinPro-1.5.0-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
 2. اقبل شاشة الاستخدام العادلة عند أول تشغيل.
 3. اختر التطبيق من «المثبتة» أو من ملف على الجهاز.
 4. راجع التحليل والعوائق، ثم صمّم الدايلوك أو الزر في الاستوديو.
@@ -228,7 +228,7 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 - **Injection:** a dependency-free Java payload is compiled to its own dex, merged as `classesN.dex`, and hooked with a single `invoke-static {p0}, …/Hook;->run(Landroid/app/Activity;)V` after `super.onCreate`. The payload never crashes the host app.
 - **Modules:** `:core` (models/errors/io), `:payload` (injected runtime), `:engine` (pipeline), `:app` (Compose UI).
 - **Build:** `./gradlew assembleDebug`, `./gradlew testDebugUnitTest lintDebug qualityCheck`. JDK 17, Android SDK 35, no aapt2 required.
-- **Download:** [`dist/HaqinPro-1.4.0-release.apk`](dist/HaqinPro-1.4.0-release.apk) — sha256 `8b2f746ff89ec50a65c2d1d4e2d74bab7dfe3ef05dca4a79967c99cfccf580f9`.
+- **Download:** [`dist/HaqinPro-1.5.0-release.apk`](dist/HaqinPro-1.5.0-release.apk) — sha256 `PENDING`.
 
 Use it only on apps you own or are explicitly authorised to modify.
 

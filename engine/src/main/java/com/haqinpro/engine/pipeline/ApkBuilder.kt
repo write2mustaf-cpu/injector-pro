@@ -16,6 +16,12 @@ data class RepackRequest(
     val stripSignatures: Boolean = true,
     val pageAlignment: Int = 4096,
     val defaultAlignment: Int = 4,
+    /**
+     * Alternative strategy: decompress and re-encode every entry instead of copying the raw
+     * compressed bytes. Fixes inputs whose entries use an exotic method, a data descriptor or
+     * a broken deflate stream, at the cost of a full read of the archive.
+     */
+    val normalize: Boolean = false,
 )
 
 data class RepackStats(
@@ -31,9 +37,9 @@ data class RepackStats(
  * compression method and — for native libraries and resources.arsc — their alignment.
  * Only the entries that were explicitly replaced are re-encoded.
  */
-class ApkBuilder {
+open class ApkBuilder {
 
-    fun build(request: RepackRequest): RepackStats {
+    open fun build(request: RepackRequest): RepackStats {
         val archive = ZipArchive.open(request.input)
         var stored = 0
         var aligned = 0
@@ -65,6 +71,21 @@ class ApkBuilder {
                             time = entry.time,
                             date = entry.date,
                         )
+                        if (alignment > 1) aligned++
+                        continue
+                    }
+                    if (request.normalize) {
+                        val forceStore = entry.name == "resources.arsc" || entry.name.endsWith(".so")
+                        val alignment = alignmentFor(entry.name, true, request)
+                        writer.addBytes(
+                            name = entry.name,
+                            data = archive.read(entry),
+                            compress = !forceStore,
+                            alignment = alignment,
+                            time = entry.time,
+                            date = entry.date,
+                        )
+                        if (forceStore) stored++
                         if (alignment > 1) aligned++
                         continue
                     }

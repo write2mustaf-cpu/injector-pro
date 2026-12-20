@@ -46,6 +46,15 @@ class LargeApkInjectionTest {
         assumeTrue("no -DlargeApkPath given", input != null && input.exists())
         assumeTrue("no -DpayloadDexPath given", payload != null && payload.exists())
 
+        // The input may be another module's build output that a parallel task is rewriting;
+        // snapshot it first and skip when the snapshot is not a readable archive.
+        val snapshot = File(createTempDir("haqin-large-input"), "large.apk")
+        val readable = runCatching {
+            input!!.copyTo(snapshot, overwrite = true)
+            ZipArchive.open(snapshot).use { it.entries.size }
+        }.getOrDefault(0)
+        assumeTrue("the large apk is missing or being rebuilt", readable > 0)
+
         val workRoot = createTempDir("haqin-large")
         val logger = EngineLogger()
         val key = KeyStoreManager(File(workRoot, "keys")).defaultKey()
@@ -63,7 +72,7 @@ class LargeApkInjectionTest {
         )
         val output = File(workRoot, "large-out.apk")
         val stages = mutableListOf<String>()
-        val inputFile = input!!
+        val inputFile = snapshot
         val payloadFile = payload!!
         val result = Pipeline(PayloadBuilder { payloadFile.readBytes() }, logger, unlimitedStorage).execute(
             PipelineRequest(

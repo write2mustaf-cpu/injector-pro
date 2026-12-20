@@ -39,8 +39,11 @@ import com.haqinpro.app.ui.components.GlassTopBar
 import com.haqinpro.app.ui.components.HaqinCard
 import com.haqinpro.app.ui.components.HaqinPrimaryButton
 import com.haqinpro.app.ui.components.HaqinSecondaryButton
+import com.haqinpro.app.ui.components.ProblemReportButton
 import com.haqinpro.app.ui.components.SectionTitle
 import com.haqinpro.app.ui.theme.Space
+import com.haqinpro.app.report.ReportFactory
+import com.haqinpro.core.error.ErrorCatalog
 import com.haqinpro.core.model.AnalysisReport
 import com.haqinpro.engine.analysis.ApkAnalyzer
 import kotlinx.coroutines.Dispatchers
@@ -216,6 +219,18 @@ fun HelpScreen(
                     Modifier.weight(1f),
                 )
             }
+            Spacer(Modifier.height(Space.xs))
+            ProblemReportButton(
+                buildReport = {
+                    val state = facade.state.value
+                    ReportFactory.build(
+                        logger = facade.logger,
+                        stages = listOf(state.stage.name),
+                        code = state.error?.code?.let(ErrorCatalog::byCode),
+                        detail = state.errorDetail,
+                    )
+                },
+            )
             Spacer(Modifier.height(Space.xxl))
         }
     }

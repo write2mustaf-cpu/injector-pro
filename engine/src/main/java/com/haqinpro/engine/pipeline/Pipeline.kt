@@ -128,17 +128,26 @@ class Pipeline(
         val repack = stage(Stage.BUILT, listener) {
             IoUtils.deleteRecursively(unsignedApk)
             val pageAlignment = 16 * 1024
-            val stats = builder.build(
-                RepackRequest(
-                    input = unpacked.sourceApk,
-                    output = unsignedApk,
-                    replacements = injection.replacements,
-                    additions = mapOf(plan.payloadDexName to injection.payloadDex),
-                    removals = injection.removals,
-                    stripSignatures = true,
-                    pageAlignment = pageAlignment,
-                )
+            val request = RepackRequest(
+                input = unpacked.sourceApk,
+                output = unsignedApk,
+                replacements = injection.replacements,
+                additions = mapOf(plan.payloadDexName to injection.payloadDex),
+                removals = injection.removals,
+                stripSignatures = true,
+                pageAlignment = pageAlignment,
             )
+            val stats = try {
+                builder.build(request)
+            } catch (error: EngineException) {
+                if (!error.isRepackRecoverable()) throw error
+                logger.warn(
+                    "BUILT",
+                    "فشل التغليف المباشر (${error.code.code})؛ إعادة المحاولة باستراتيجية إعادة الترميز الكامل"
+                )
+                IoUtils.deleteRecursively(unsignedApk)
+                builder.build(request.copy(normalize = true))
+            }
             logger.info("BUILT", "أُعيد بناء الحزمة: ${stats.entryCount} مدخل، ${stats.bytes} بايت")
             stats
         }
@@ -413,6 +422,12 @@ class Pipeline(
         val size = if (input.exists()) input.length() else 0L
         return size * 3 + 96L * 1024 * 1024
     }
+
+    /** Entry-level packaging faults can be cured by re-encoding; everything else is not retried. */
+    private fun EngineException.isRepackRecoverable(): Boolean = code == ErrorCode.BUILD_FAILED ||
+        code == ErrorCode.ZIP_CORRUPT ||
+        code == ErrorCode.ZIP_DUPLICATE_ENTRY ||
+        code == ErrorCode.ZIP_ENCRYPTED
 
     private fun <T> stage(stage: Stage, listener: StageListener, block: () -> T): T {
         listener.onStage(stage, StageStatus.STARTED, stage.labelAr)

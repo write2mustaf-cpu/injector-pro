@@ -38,7 +38,10 @@ import com.haqinpro.app.engine.BuildState
 import com.haqinpro.app.ui.BuildViewModel
 import com.haqinpro.app.ui.collectAsStateSafe
 import com.haqinpro.app.ui.components.GlassTopBar
+import com.haqinpro.app.report.ReportFactory
 import com.haqinpro.app.ui.components.HaqinSecondaryButton
+import com.haqinpro.app.ui.components.ProblemReportButton
+import com.haqinpro.core.error.ErrorCatalog
 import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.app.ui.theme.haqinPalette
 import com.haqinpro.core.model.Stage
@@ -77,6 +80,17 @@ fun BuildScreen(
                     message = state.error!!.messageAr,
                     solution = state.error!!.solutionAr,
                     code = state.error!!.code,
+                )
+                Spacer(Modifier.height(Space.sm))
+                ProblemReportButton(
+                    buildReport = {
+                        ReportFactory.build(
+                            logger = viewModel.facade.logger,
+                            stages = listOf(state.stage.name),
+                            code = state.error?.code?.let(ErrorCatalog::byCode),
+                            detail = state.errorDetail,
+                        )
+                    },
                 )
             }
             Spacer(Modifier.height(Space.lg))
