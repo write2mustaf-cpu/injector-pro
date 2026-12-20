@@ -3,13 +3,13 @@ agp = "8.9.2"
 kotlin = "2.1.10"
 ksp = "2.1.10-1.0.29"
 hilt = "2.55"
-composeBom = "2025.02.00"
-coreKtx = "1.15.0"
+composeBom = "2026.12.00"
+coreKtx = "1.20.0"
 lifecycle = "2.8.7"
 activityCompose = "1.10.0"
-navigation = "2.8.7"
-room = "2.6.1"
-work = "2.10.0"
+navigation = "2.10.2"
+room = "2.8.5"
+work = "2.12.0"
 datastore = "1.1.2"
 coroutines = "1.9.0"
 serialization = "1.8.0"
@@ -21,10 +21,10 @@ androidxJunit = "1.2.1"
 espresso = "3.6.1"
 robolectric = "4.14.1"
 truth = "1.4.4"
-documentfile = "1.0.1"
-appcompat = "1.7.0"
-splashscreen = "1.0.1"
-security = "1.1.0-alpha06"
+documentfile = "1.1.0"
+appcompat = "1.8.0"
+splashscreen = "1.2.0"
+security = "1.1.0"
 desugarJdkLibs = "2.1.5"
 
 [libraries]
@@ -58,9 +58,9 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
 hilt-android-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "hilt" }
-hilt-navigation-compose = { module = "androidx.hilt:hilt-navigation-compose", version = "1.2.0" }
-hilt-work = { module = "androidx.hilt:hilt-work", version = "1.2.0" }
-hilt-ext-compiler = { module = "androidx.hilt:hilt-compiler", version = "1.2.0" }
+hilt-navigation-compose = { module = "androidx.hilt:hilt-navigation-compose", version = "1.4.0" }
+hilt-work = { module = "androidx.hilt:hilt-work", version = "1.4.0" }
+hilt-ext-compiler = { module = "androidx.hilt:hilt-compiler", version = "1.4.0" }
 smali-dexlib2 = { module = "com.android.tools.smali:smali-dexlib2", version.ref = "dexlib2" }
 apksig = { module = "com.android.tools.build:apksig", version.ref = "apksig" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
