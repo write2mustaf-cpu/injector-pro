@@ -47,16 +47,16 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-1.5.0-release.apk`](dist/HaqinPro-1.5.0-release.apk) | 1.5.0 (8) | 3.4 م.ب | `6d21922c1ba1e5d21377502cb3a8b6bd3dc55488d4ec253b4d19fcaf7c58a0b0` | **المفضّل** — R8، موقّع v1+v2+v3 |
-| [`HaqinPro-1.5.0-debug.apk`](dist/HaqinPro-1.5.0-debug.apk) | 1.5.0 (8) | 22.5 م.ب | `bade0f69a13ce17c0463c39b947a11001c58465cd10e7d496b3c90240e69cf1e` | بلا تصغير، للتشخيص |
+| [`HaqinPro-1.6.0-release.apk`](dist/HaqinPro-1.6.0-release.apk) | 1.6.0 (9) | 3.4 م.ب | `PENDING` | **المفضّل** — R8، موقّع v1+v2+v3 |
+| [`HaqinPro-1.6.0-debug.apk`](dist/HaqinPro-1.6.0-debug.apk) | 1.6.0 (9) | 22.5 م.ب | `PENDING` | بلا تصغير، للتشخيص |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).
 - **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest) — الملف المرفق هناك يُبنى في CI من نفس الوسم بنفس المفتاح، وبصمته منشورة مع الإصدار في `SHA256SUMS.txt` (مُتحقَّق منها بـ `apksigner`: v1 + v2 + v3).
 
 ```bash
-sha256sum HaqinPro-1.5.0-release.apk
-# 6d21922c1ba1e5d21377502cb3a8b6bd3dc55488d4ec253b4d19fcaf7c58a0b0
+sha256sum HaqinPro-1.6.0-release.apk
+# PENDING
 ```
 
 > الحزمة موقّعة بمخططات **v1 + v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر:
@@ -108,7 +108,7 @@ sha256sum HaqinPro-1.5.0-release.apk
 
 ## 5. التثبيت والاستخدام
 
-1. نزّل `HaqinPro-1.5.0-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
+1. نزّل `HaqinPro-1.6.0-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
 2. اقبل شاشة الاستخدام العادلة عند أول تشغيل.
 3. اختر التطبيق من «المثبتة» أو من ملف على الجهاز.
 4. راجع التحليل والعوائق، ثم صمّم الدايلوك أو الزر في الاستوديو.
@@ -176,8 +176,19 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 | [`release.yml`](.github/workflows/release.yml) | عند وسم `v*`: يبني، يوقّع، يتحقق، ويصدر Release مع البصمة |
 
 ```bash
-./gradlew testDebugUnitTest lintDebug qualityCheck    # 48 اختباراً + Lint + بوابة المصادر
+./gradlew testDebugUnitTest lintDebug qualityCheck    # 83 اختباراً + Lint + بوابة المصادر
 ```
+
+### ما تُختبَر عليه الأصول فعلياً
+
+`tools/make_fixtures.sh` يولّد كل الأصول من المصدر في `fixtures/`، فلا شيء يدوي:
+
+| الأصل | ما يثبته |
+|---|---|
+| `fixture.apk` | تطبيق Java بسيط + 3 شاشات + مكتبتا ELF حقيقيتان (`extractNativeLibs=false`) |
+| `fixture-splits.apks` | زوج أجزاء حقيقي من `aapt2 --split` (base + xxhdpi) لمسار الحزم المقسّمة |
+| `fixture-obfuscated.apk` | **R8 مموّه**: `BaseActivity` صار `La;` والحزمة المساعدة حُذفت وdebug info مُزال — الاختبار يثبت أن الحقن يتبع السلسلة الحقيقية فيولّد `invoke-super La;->onCreate` |
+| `app-debug.apk` (مبني) | multidex + Kotlin + Compose: اختبار حقن على تطبيق Kotlin حقيقي |
 
 ## 9. الأسئلة الشائعة
 
@@ -228,7 +239,7 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 - **Injection:** a dependency-free Java payload is compiled to its own dex, merged as `classesN.dex`, and hooked with a single `invoke-static {p0}, …/Hook;->run(Landroid/app/Activity;)V` after `super.onCreate`. The payload never crashes the host app.
 - **Modules:** `:core` (models/errors/io), `:payload` (injected runtime), `:engine` (pipeline), `:app` (Compose UI).
 - **Build:** `./gradlew assembleDebug`, `./gradlew testDebugUnitTest lintDebug qualityCheck`. JDK 17, Android SDK 35, no aapt2 required.
-- **Download:** [`dist/HaqinPro-1.5.0-release.apk`](dist/HaqinPro-1.5.0-release.apk) — sha256 `6d21922c1ba1e5d21377502cb3a8b6bd3dc55488d4ec253b4d19fcaf7c58a0b0`.
+- **Download:** [`dist/HaqinPro-1.6.0-release.apk`](dist/HaqinPro-1.6.0-release.apk) — sha256 `PENDING`.
 
 Use it only on apps you own or are explicitly authorised to modify.
 

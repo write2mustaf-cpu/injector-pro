@@ -51,6 +51,10 @@ tasks.withType<Test>().configureEach {
         ?: rootProject.file("app/build/outputs/apk/debug/app-debug.apk").takeIf { it.exists() }?.absolutePath
     if (largeApk != null) systemProperty("largeApkPath", largeApk)
     systemProperty("splitsFixturePath", file("src/test/resources/fixtures/fixture-splits.apks").absolutePath)
+    systemProperty(
+        "obfuscatedFixturePath",
+        file("src/test/resources/fixtures/fixture-obfuscated.apk").absolutePath,
+    )
     maxHeapSize = "2g"
 }
 

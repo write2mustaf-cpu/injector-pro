@@ -6,6 +6,8 @@ SDK="${ANDROID_HOME:-$(grep sdk.dir "$ROOT/local.properties" | cut -d= -f2)}"
 BT="$SDK/build-tools/35.0.0"
 AJAR="$SDK/platforms/android-35/android.jar"
 JAVA="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}/bin"
+# apksigner is a shell wrapper that needs java on PATH.
+export PATH="$JAVA:$PATH"
 OUT="$ROOT/build/fixtures"
 mkdir -p "$OUT/classes" "$OUT/dex"
 "$JAVA/javac" -source 8 -target 8 -bootclasspath "$AJAR" -d "$OUT/classes" $(find "$ROOT/fixtures/src" -name '*.java')
@@ -15,6 +17,14 @@ mkdir -p "$OUT/classes" "$OUT/dex"
 mkdir -p "$OUT/split"
 "$BT/aapt2" link -o "$OUT/split/base.apk" --manifest "$ROOT/fixtures/AndroidManifest.xml" -I "$AJAR" \
   --min-sdk-version 24 --target-sdk-version 35 --split "$OUT/split/config.xxhdpi.apk:xxhdpi"
+# Obfuscated, release-shaped fixture: R8 renames BaseActivity to a short name and strips the
+# helper, so the injector has to follow the real superclass chain instead of class names.
+mkdir -p "$OUT/r8"
+"$JAVA/java" -cp "$BT/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 24 --lib "$AJAR" \
+  --pg-conf "$ROOT/fixtures/proguard-obfuscated.pro" --output "$OUT/r8" \
+  $(find "$OUT/classes" -name '*.class')
+"$BT/aapt2" link -o "$OUT/obf-base.apk" --manifest "$ROOT/fixtures/AndroidManifestObfuscated.xml" \
+  -I "$AJAR" --min-sdk-version 24 --target-sdk-version 35
 python3 - "$OUT" "$SDK" <<'PY'
 import sys, zipfile, shutil, os
 out, sdk = sys.argv[1], sys.argv[2]
@@ -40,7 +50,11 @@ with zipfile.ZipFile(os.path.join(out, "split", "base-packed.apk"), "a", zipfile
 with zipfile.ZipFile(split_dst, "w", zipfile.ZIP_DEFLATED) as z:
     z.write(os.path.join(out, "split", "base-packed.apk"), "base.apk")
     z.write(os.path.join(out, "split", "config.xxhdpi.apk"), "config.xxhdpi.apk")
-print("packed", dst, "and", split_dst)
+obf = os.path.join(out, "fixture-obfuscated-unsigned.apk")
+shutil.copyfile(os.path.join(out, "obf-base.apk"), obf)
+with zipfile.ZipFile(obf, "a", zipfile.ZIP_DEFLATED) as z:
+    z.write(os.path.join(out, "r8", "classes.dex"), "classes.dex")
+print("packed", dst, "and", split_dst, "and", obf)
 PY
 if [ ! -f "$OUT/debug.keystore" ]; then
   "$JAVA/keytool" -genkeypair -keystore "$OUT/debug.keystore" -storepass android -keypass android \
@@ -53,4 +67,9 @@ fi
 "$BT/apksigner" verify --print-certs "$OUT/fixture.apk" | head -3
 cp "$OUT/fixture.apk" "$ROOT/engine/src/test/resources/fixtures/fixture.apk"
 cp "$OUT/fixture-splits.apks" "$ROOT/engine/src/test/resources/fixtures/fixture-splits.apks"
+"$BT/zipalign" -f -p 4096 "$OUT/fixture-obfuscated-unsigned.apk" "$OUT/fixture-obfuscated-aligned.apk"
+"$BT/apksigner" sign --ks "$OUT/debug.keystore" --ks-pass pass:android --key-pass pass:android \
+  --ks-key-alias debug --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+  --out "$OUT/fixture-obfuscated.apk" "$OUT/fixture-obfuscated-aligned.apk"
+cp "$OUT/fixture-obfuscated.apk" "$ROOT/engine/src/test/resources/fixtures/fixture-obfuscated.apk"
 ls -la "$ROOT/engine/src/test/resources/fixtures/"

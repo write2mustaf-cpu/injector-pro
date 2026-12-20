@@ -13,6 +13,10 @@ public class MainActivity extends Activity {
     }
 
     public int getCounter() {
-        return counter;
+        return Helper.doubled(counter);
+    }
+
+    public String describe() {
+        return Helper.greeting(counter);
     }
 }
