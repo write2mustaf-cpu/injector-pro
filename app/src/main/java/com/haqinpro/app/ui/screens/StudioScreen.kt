@@ -531,6 +531,7 @@ private fun FabTab(spec: com.haqinpro.core.model.InjectionSpec, viewModel: Studi
         options = FabPlacement.entries.map { it to when (it) {
             FabPlacement.OVERLAY -> "عائم قابل للسحب"
             FabPlacement.INLINE -> "داخل الواجهة"
+            FabPlacement.MENU -> "عنصر قائمة"
         } },
         selected = fab.placement,
     ) { value -> viewModel.update { it.copy(fab = fab.copy(placement = value)) } }
@@ -559,16 +560,24 @@ private fun FabTab(spec: com.haqinpro.core.model.InjectionSpec, viewModel: Studi
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
-    if (fab.placement == FabPlacement.INLINE) {
+    if (fab.placement == FabPlacement.INLINE || fab.placement == FabPlacement.MENU) {
         Spacer(Modifier.height(Space.sm))
         OutlinedTextField(
             value = fab.label,
             onValueChange = { text ->
                 viewModel.update { it.copy(fab = fab.copy(label = text.take(40))) }
             },
-            label = { Text("نص الزر") },
+            label = { Text(if (fab.placement == FabPlacement.MENU) "نص العنصر في القائمة" else "نص الزر") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    if (fab.placement == FabPlacement.MENU) {
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            "يظهر العنصر في قائمة النقاط الثلاث أعلى الشاشة، ويحتاج أن يستخدم التطبيق شريط أدوات.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
     SliderRow("الشفافية", fab.alpha, 30f..100f) { value ->

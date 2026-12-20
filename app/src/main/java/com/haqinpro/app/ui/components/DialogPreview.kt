@@ -223,6 +223,33 @@ fun DialogPreview(
                 }
             }
 
+            if (fab.enabled && fab.placement == FabPlacement.MENU) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(10.dp),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Text("\u22EE", fontSize = 16.sp, color = Color(0xFF2B2118))
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(150.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.White)
+                            .shadow(6.dp, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            fab.label.ifBlank { "عنصر القائمة" },
+                            fontSize = 12.sp,
+                            color = Color(0xFF2B2118),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
             if (fab.enabled && fab.placement == FabPlacement.OVERLAY) {
                 val color = parseHexColor(fab.color, Color(0xFFD9733B))
                 val shape = when (fab.shape) {

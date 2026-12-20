@@ -7,6 +7,8 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction23x
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -47,6 +49,9 @@ object DexInjector {
     private const val ON_CREATE = "onCreate"
     private const val ATTACH_BASE = "attachBaseContext"
     private const val CONTEXT_TYPE = "Landroid/content/Context;"
+    private const val ON_CREATE_OPTIONS_MENU = "onCreateOptionsMenu"
+    private const val MENU_TYPE = "Landroid/view/Menu;"
+    private const val MENU_CONTROLLER = "MenuController"
 
     data class Result(
         val dex: ByteArray,
@@ -60,8 +65,11 @@ object DexInjector {
         targets: Set<String>,
         applicationTargets: Set<String> = emptySet(),
         attachTargets: Set<String> = emptySet(),
+        menuTargets: Set<String> = emptySet(),
     ): Result {
-        if (targets.isEmpty() && applicationTargets.isEmpty() && attachTargets.isEmpty()) {
+        if (targets.isEmpty() && applicationTargets.isEmpty() && attachTargets.isEmpty() &&
+            menuTargets.isEmpty()
+        ) {
             return Result(dexBytes, emptyList(), emptyList())
         }
         val dexFile = try {
@@ -73,12 +81,21 @@ object DexInjector {
         val activityHook = ImmutableMethodReference(hookClass, "run", listOf(ACTIVITY_TYPE), "V")
         val applicationHook = ImmutableMethodReference(hookClass, "runApp", listOf(APPLICATION_TYPE), "V")
         val attachHook = ImmutableMethodReference(hookClass, "attachBase", listOf(ACTIVITY_TYPE), "V")
+        val menuHook = ImmutableMethodReference(
+            hookClass.removeSuffix("Hook;") + MENU_CONTROLLER + ";",
+            "inject",
+            listOf(ACTIVITY_TYPE, MENU_TYPE),
+            "Z",
+        )
 
         val present = dexFile.classes.map { it.type }.toSet()
         val activityTargets = targets.filter { present.contains(it) }.toSet()
         val appTargets = applicationTargets.filter { present.contains(it) }.toSet()
         val attachOnly = attachTargets.filter { present.contains(it) }.toSet() - activityTargets
-        if (activityTargets.isEmpty() && appTargets.isEmpty() && attachOnly.isEmpty()) {
+        val menuOnly = menuTargets.filter { present.contains(it) }.toSet()
+        if (activityTargets.isEmpty() && appTargets.isEmpty() && attachOnly.isEmpty() &&
+            menuOnly.isEmpty()
+        ) {
             return Result(dexBytes, emptyList(), emptyList())
         }
 
@@ -108,8 +125,16 @@ object DexInjector {
             }
         }
 
+        val menuPatched = if (menuOnly.isEmpty()) {
+            patched
+        } else {
+            patched.map { classDef ->
+                if (classDef.type in menuOnly) patchMenu(classDef, menuHook) else classDef
+            }
+        }
+
         val pool = DexPool(Opcodes.getDefault())
-        for (classDef in patched) {
+        for (classDef in menuPatched) {
             pool.internClass(classDef)
         }
         val store = MemoryDataStore()
@@ -117,8 +142,8 @@ object DexInjector {
         val output = store.data
         store.close()
 
-        val injected = (activityTargets + appTargets + attachOnly).toList()
-        verify(output, injected, hookClass)
+        val injected = (activityTargets + appTargets + attachOnly + menuOnly).toList()
+        verify(output, injected, hookClass, menuOnly)
         return Result(output, injected, created)
     }
 
@@ -312,8 +337,172 @@ object DexInjector {
         }
     }
 
+    private fun isMoveResult(opcode: Opcode): Boolean =
+        opcode == Opcode.MOVE_RESULT ||
+            opcode == Opcode.MOVE_RESULT_WIDE ||
+            opcode == Opcode.MOVE_RESULT_OBJECT
+
+    private fun isOnCreateOptionsMenu(method: Method): Boolean =
+        method.name == ON_CREATE_OPTIONS_MENU && method.parameterTypes.size == 1 &&
+            method.parameterTypes.first().toString() == MENU_TYPE
+
+    /** Adds (or creates) `onCreateOptionsMenu` so the payload can append its menu entry. */
+    private fun patchMenu(classDef: ClassDef, hook: MethodReference): ClassDef {
+        val existing = classDef.methods.firstOrNull(::isOnCreateOptionsMenu)
+        if (existing == null) {
+            return addOnCreateOptionsMenu(classDef, hook)
+        }
+        val implementation = existing.implementation
+            ?: throw EngineException(
+                ErrorCode.INJECTION_UNSUPPORTED,
+                "onCreateOptionsMenu في ${classDef.type} بلا جسم (abstract أو native)"
+            )
+        val rewritten = insertMenuHook(existing, implementation, hook)
+        return object : ClassDef by classDef {
+            override fun getDirectMethods(): List<Method> = replace(classDef.directMethods.toList(), rewritten)
+            override fun getVirtualMethods(): List<Method> = replace(classDef.virtualMethods.toList(), rewritten)
+            override fun getMethods(): List<Method> = getDirectMethods() + getVirtualMethods()
+        }
+    }
+
+    private fun replace(methods: List<Method>, rewritten: MethodImplementation): List<Method> =
+        methods.map { method ->
+            if (isOnCreateOptionsMenu(method)) {
+                object : Method by method {
+                    override fun getImplementation(): MethodImplementation = rewritten
+                }
+            } else {
+                method
+            }
+        }
+
+    /**
+     * Inserts the menu hook after the host's own `super.onCreateOptionsMenu(...)` and keeps the
+     * host's return value: a fresh local register receives our boolean, so nothing is overwritten.
+     */
+    private fun insertMenuHook(
+        method: Method,
+        implementation: MethodImplementation,
+        hook: MethodReference,
+    ): MethodImplementation {
+        val instructions = implementation.instructions.toList()
+        if (instructions.isEmpty()) {
+            throw EngineException(
+                ErrorCode.INJECTION_UNSUPPORTED,
+                "onCreateOptionsMenu فارغة في ${method.definingClass}"
+            )
+        }
+        val insCount = method.parameterTypes.size + 1
+        val thisRegister = implementation.registerCount - insCount
+        if (thisRegister < 0) {
+            throw EngineException(ErrorCode.INJECTION_UNSUPPORTED, "عدد سجلات غير صالح في ${method.definingClass}")
+        }
+
+        var superIndex = -1
+        var thisInSuper = thisRegister
+        for (index in instructions.indices) {
+            val instruction = instructions[index]
+            if (instruction.opcode != Opcode.INVOKE_SUPER && instruction.opcode != Opcode.INVOKE_SUPER_RANGE) {
+                continue
+            }
+            val reference = (instruction as? ReferenceInstruction)?.reference
+            if (reference is MethodReference && reference.name == ON_CREATE_OPTIONS_MENU) {
+                superIndex = index
+                thisInSuper = firstRegisterOf(instruction, thisRegister)
+                break
+            }
+        }
+        var insertAt = if (superIndex >= 0) superIndex + 1 else 0
+        // Never split invoke-super from its move-result, otherwise the host's result is lost
+        // and the verifier sees two move-result instructions in a row.
+        if (insertAt < instructions.size && isMoveResult(instructions[insertAt].opcode)) {
+            insertAt++
+        }
+        val insertAddress = addressOf(instructions, insertAt)
+        val resultRegister = implementation.registerCount
+        val invoke = buildInvokeWithResult(hook, thisInSuper)
+        val moveResult = BuilderInstruction11x(Opcode.MOVE_RESULT, resultRegister)
+        val delta = invoke.codeUnits + moveResult.codeUnits
+
+        val newInstructions = ArrayList<Instruction>(instructions.size + 2)
+        newInstructions.addAll(instructions.subList(0, insertAt))
+        newInstructions.add(invoke)
+        newInstructions.add(moveResult)
+        newInstructions.addAll(instructions.subList(insertAt, instructions.size))
+
+        val newTryBlocks = implementation.tryBlocks.map { block ->
+            var start = block.startCodeAddress
+            var count = block.codeUnitCount
+            if (start >= insertAddress) {
+                start += delta
+            } else if (start + count > insertAddress) {
+                count += delta
+            }
+            val handlers = block.exceptionHandlers.map { handler ->
+                val address = handler.handlerCodeAddress
+                ImmutableExceptionHandler(
+                    handler.exceptionType,
+                    if (address >= insertAddress) address + delta else address,
+                )
+            }
+            ImmutableTryBlock(start, count, handlers)
+        }
+
+        return ImmutableMethodImplementation(
+            implementation.registerCount + 1,
+            newInstructions,
+            newTryBlocks,
+            emptyList(),
+        )
+    }
+
+    /** Creates `onCreateOptionsMenu` when the activity inherits it: super || payload. */
+    private fun addOnCreateOptionsMenu(classDef: ClassDef, hook: MethodReference): ClassDef {
+        val superType = classDef.superclass
+            ?: throw EngineException(ErrorCode.INJECTION_UNSUPPORTED, "لا يوجد أب للفئة ${classDef.type}")
+        val superMethod = ImmutableMethodReference(superType, ON_CREATE_OPTIONS_MENU, listOf(MENU_TYPE), "Z")
+        val registers = 4 // v0, v1 locals; p0 = v2, p1 = v3
+        val instructions = listOf(
+            BuilderInstruction35c(Opcode.INVOKE_SUPER, 2, 2, 3, 0, 0, 0, superMethod),
+            BuilderInstruction11x(Opcode.MOVE_RESULT, 0),
+            BuilderInstruction35c(Opcode.INVOKE_STATIC, 2, 2, 3, 0, 0, 0, hook),
+            BuilderInstruction11x(Opcode.MOVE_RESULT, 1),
+            BuilderInstruction23x(Opcode.OR_INT, 0, 0, 1),
+            BuilderInstruction11x(Opcode.RETURN, 0),
+        )
+        val implementation = ImmutableMethodImplementation(registers, instructions, emptyList(), emptyList())
+        val newMethod = ImmutableMethod(
+            classDef.type,
+            ON_CREATE_OPTIONS_MENU,
+            listOf(ImmutableMethodParameter(MENU_TYPE, emptySet(), "menu")),
+            "Z",
+            0x1,
+            emptySet(),
+            emptySet(),
+            implementation,
+        )
+        return object : ClassDef by classDef {
+            override fun getDirectMethods(): List<Method> = classDef.directMethods.toList()
+            override fun getVirtualMethods(): List<Method> = classDef.virtualMethods.toList() + newMethod
+            override fun getMethods(): List<Method> =
+                classDef.directMethods.toList() + classDef.virtualMethods.toList() + newMethod
+        }
+    }
+
+    private fun buildInvokeWithResult(hook: MethodReference, register: Int): Instruction =
+        if (register > 14) {
+            BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, register, 2, hook)
+        } else {
+            BuilderInstruction35c(Opcode.INVOKE_STATIC, 2, register, register + 1, 0, 0, 0, hook)
+        }
+
     /** Re-parses the produced dex and checks the hook call really is there. */
-    fun verify(dex: ByteArray, targets: List<String>, hookClass: String) {
+    fun verify(
+        dex: ByteArray,
+        targets: List<String>,
+        hookClass: String,
+        menuTargets: Set<String> = emptySet(),
+    ) {
         val file = try {
             DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(dex))
         } catch (error: Throwable) {
@@ -334,6 +523,23 @@ object DexInjector {
             }
             if (!found) {
                 throw EngineException(ErrorCode.BUILD_FAILED, "لم يتم العثور على استدعاء الحمولة في $target")
+            }
+        }
+        if (menuTargets.isEmpty()) return
+        val menuClass = hookClass.removeSuffix("Hook;") + MENU_CONTROLLER + ";"
+        for (target in menuTargets) {
+            val classDef = file.classes.firstOrNull { it.type == target }
+                ?: throw EngineException(ErrorCode.BUILD_FAILED, "الفئة $target اختفت بعد الحقن")
+            val method = classDef.methods.firstOrNull(::isOnCreateOptionsMenu)
+                ?: throw EngineException(ErrorCode.BUILD_FAILED, "onCreateOptionsMenu مفقودة في $target")
+            val implementation = method.implementation
+                ?: throw EngineException(ErrorCode.BUILD_FAILED, "onCreateOptionsMenu بلا جسم في $target")
+            val found = implementation.instructions.any { instruction ->
+                instruction is ReferenceInstruction &&
+                    (instruction.reference as? MethodReference)?.definingClass == menuClass
+            }
+            if (!found) {
+                throw EngineException(ErrorCode.BUILD_FAILED, "لم يُضف استدعاء القائمة في $target")
             }
         }
     }

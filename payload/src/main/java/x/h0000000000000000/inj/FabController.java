@@ -40,6 +40,10 @@ final class FabController {
             }
             ATTACHED.put(activity, Boolean.TRUE);
         }
+        if ("MENU".equalsIgnoreCase(cfg.fab.mode)) {
+            // The menu entry is added by MenuController from onCreateOptionsMenu.
+            return;
+        }
         if ("INLINE".equalsIgnoreCase(cfg.fab.mode)) {
             attachInline(activity, cfg, content);
             return;

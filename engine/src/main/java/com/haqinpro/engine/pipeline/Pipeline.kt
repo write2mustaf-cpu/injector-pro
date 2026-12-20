@@ -3,6 +3,7 @@ package com.haqinpro.engine.pipeline
 import com.haqinpro.core.error.EngineException
 import com.haqinpro.core.error.ErrorCode
 import com.haqinpro.core.model.AnalysisReport
+import com.haqinpro.core.model.FabPlacement
 import com.haqinpro.core.model.InjectionSpec
 import com.haqinpro.core.model.PayloadConfig
 import com.haqinpro.core.model.Stage
@@ -203,6 +204,7 @@ class Pipeline(
         val targets: List<String>,
         val applicationTarget: String?,
         val attachTargets: Set<String>,
+        val menuTargets: Set<String>,
         val removals: Set<String>,
         val strippedDex: Map<String, ByteArray>,
         val pageActivity: String?,
@@ -237,6 +239,14 @@ class Pipeline(
             TargetMode.ALL -> analysis.activities.map { it.name }
             TargetMode.APPLICATION -> emptyList()
         }
+        if (spec.fab.enabled && spec.fab.placement == FabPlacement.MENU &&
+            spec.target.mode == TargetMode.APPLICATION
+        ) {
+            throw EngineException(
+                ErrorCode.CONFIG_INVALID,
+                "عنصر القائمة يُضاف إلى شاشة، لا إلى Application. اختر «الشاشة الرئيسية» أو شاشة محددة."
+            )
+        }
         val applicationTarget = if (spec.target.mode == TargetMode.APPLICATION) {
             analysis.applicationClass ?: throw EngineException(
                 ErrorCode.INJECTION_UNSUPPORTED,
@@ -262,6 +272,11 @@ class Pipeline(
         val config = PayloadConfig.build(spec, payloadPackage, targets)
         val nextDex = analysis.dexFiles.size + 1
         val attachTargets = if (spec.lock.enabled) targets.toSet() else emptySet()
+        val menuTargets = if (spec.fab.enabled && spec.fab.placement == FabPlacement.MENU) {
+            targets.toSet()
+        } else {
+            emptySet()
+        }
         val pageActivity = if (spec.page.enabled) "$payloadPackage.${PayloadConfig.PAGE_ACTIVITY}" else null
         return Plan(
             token = token,
@@ -271,6 +286,7 @@ class Pipeline(
             targets = targets,
             applicationTarget = applicationTarget,
             attachTargets = attachTargets,
+            menuTargets = menuTargets,
             removals = emptySet(),
             strippedDex = emptyMap(),
             pageActivity = pageActivity,
@@ -349,6 +365,8 @@ class Pipeline(
                 targets = inDex,
                 applicationTargets = setOfNotNull(appInDex),
                 attachTargets = inDex.filter { plan.attachTargets.contains(DexAnalyzer.classNameOf(it)) }
+                    .toSet(),
+                menuTargets = inDex.filter { plan.menuTargets.contains(DexAnalyzer.classNameOf(it)) }
                     .toSet(),
             )
             if (result.injectedClasses.isNotEmpty()) {

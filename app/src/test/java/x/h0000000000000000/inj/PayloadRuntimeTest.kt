@@ -132,6 +132,45 @@ class PayloadRuntimeTest {
     }
 
     @Test
+    fun menu_entry_is_added_once_and_carries_the_label() {
+        val menuJson = json.replace(
+            "\"btn\":{\"sh\":\"ROUNDED\"",
+            "\"btn\":{\"md\":\"MENU\",\"lb\":\"قناتنا\",\"sh\":\"ROUNDED\"",
+        )
+        val cfg = Cfg.parse(menuJson)
+        val host = activity()
+        val anchor = TextView(host)
+        host.setContentView(anchor)
+        val menu = android.widget.PopupMenu(host, anchor).menu
+
+        assertTrue("the payload must add an item", MenuController.inject(host, menu, cfg))
+        assertEquals("the item must carry the label", "قناتنا", menu.getItem(0).title)
+        assertTrue(
+            "a second call must not duplicate the entry",
+            MenuController.inject(host, menu, cfg),
+        )
+        assertEquals(1, menu.size())
+    }
+
+    @Test
+    fun menu_placement_does_not_add_a_floating_button() {
+        val menuJson = json.replace(
+            "\"btn\":{\"sh\":\"ROUNDED\"",
+            "\"btn\":{\"md\":\"MENU\",\"lb\":\"قناتنا\",\"sh\":\"ROUNDED\"",
+        )
+        val host = activity()
+        FabController.attach(host, Cfg.parse(menuJson))
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val views = mutableListOf<View>()
+        collectViews(host.findViewById(android.R.id.content), views)
+        assertTrue(
+            "menu placement must not overlay a button",
+            views.none { it is TextView && it.text?.toString() == "قناتنا" },
+        )
+    }
+
+    @Test
     fun broken_config_never_reaches_the_host_app() {
         // The parser is strict, but Hook.load wraps it in try/catch so the host never sees it.
         var thrown: Throwable? = null

@@ -137,6 +137,64 @@ class PipelineEndToEndTest {
     }
 
     @Test
+    fun `menu placement wires the payload into the host options menu`() {
+        val workRoot = createTempDir("haqin-e2e-menu")
+        val target = "com.haqinpro.fixture.MenuActivity"
+        val spec = InjectionSpec(
+            name = "قائمة",
+            target = TargetSpec(TargetMode.SPECIFIC, listOf(target)),
+            dialog = DialogSpec(title = "مرحباً", message = "نص"),
+            fab = FabSpec(
+                enabled = true,
+                placement = com.haqinpro.core.model.FabPlacement.MENU,
+                label = "قناتنا",
+                action = com.haqinpro.core.model.ButtonAction.URL,
+                value = "https://example.com",
+            ),
+        )
+        val (result, _) = runPipeline(workRoot, spec, "e2e-menu")
+        assertTrue("verification must pass: ${result.verification.errors}", result.verification.valid)
+        assertEquals(listOf(target), result.injectedTargets)
+
+        ZipArchive.open(result.output).use { archive ->
+            val hook = "L" + result.payloadPackage.replace('.', '/') + "/Hook;"
+            val classes = archive.readAll("classes.dex")!!
+            val descriptor = "L" + target.replace('.', '/') + ";"
+            DexInjector.verify(classes, listOf(descriptor), hook, setOf(descriptor))
+
+            val payload = String(archive.readAll("classes2.dex")!!, Charsets.ISO_8859_1)
+            assertTrue(
+                "payload must ship the menu controller",
+                payload.contains(result.payloadPackage.replace('.', '/') + "/MenuController"),
+            )
+
+            val manifest = AndroidManifest.parse(archive.readAll("AndroidManifest.xml")!!)
+            val meta = manifest.application.childrenNamed("meta-data")
+                .firstOrNull { it.androidText("name") == "${result.payloadPackage}.CONFIG" }
+            val config = com.haqinpro.core.model.PayloadConfig.decode(meta!!.androidText("value")!!)
+            assertEquals("MENU", config!!.btn?.md)
+            assertEquals("قناتنا", config.btn?.lb)
+        }
+    }
+
+    @Test
+    fun `menu placement rejects the application target with a clear code`() {
+        val workRoot = createTempDir("haqin-e2e-menu-app")
+        val spec = InjectionSpec(
+            name = "قائمة",
+            target = TargetSpec(TargetMode.APPLICATION),
+            dialog = DialogSpec(title = "مرحباً", message = "نص"),
+            fab = FabSpec(enabled = true, placement = com.haqinpro.core.model.FabPlacement.MENU),
+        )
+        val error = runCatching { runPipeline(workRoot, spec, "e2e-menu-app") }.exceptionOrNull()
+        assertNotNull(error)
+        assertEquals(
+            com.haqinpro.core.error.ErrorCode.CONFIG_INVALID,
+            (error as com.haqinpro.core.error.EngineException).code,
+        )
+    }
+
+    @Test
     fun `application mode targets the application class`() {
         val workRoot = createTempDir("haqin-e2e-app")
         // The fixture has no custom Application class, so this must fail with a clear code.

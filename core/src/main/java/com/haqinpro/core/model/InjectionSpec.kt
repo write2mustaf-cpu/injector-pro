@@ -93,6 +93,9 @@ enum class FabPlacement {
 
     /** Real button anchored at the bottom of the activity content. */
     @SerialName("INLINE") INLINE,
+
+    /** Entry in the activity options menu; needs an ActionBar or a Toolbar host. */
+    @SerialName("MENU") MENU,
 }
 
 @Serializable

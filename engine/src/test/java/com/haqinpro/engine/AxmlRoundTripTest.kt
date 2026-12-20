@@ -25,9 +25,10 @@ class AxmlRoundTripTest {
         assertEquals("1.7", manifest.versionName)
         assertEquals(24, manifest.minSdk)
         assertEquals(35, manifest.targetSdk)
-        assertEquals(2, manifest.activities.size)
+        assertEquals(3, manifest.activities.size)
         assertEquals("com.haqinpro.fixture.MainActivity", manifest.activities.first().fullName)
         assertTrue(manifest.activities.first().isLauncher)
+        assertTrue(manifest.activities.any { it.fullName == "com.haqinpro.fixture.MenuActivity" })
         assertEquals(listOf("android.permission.INTERNET"), manifest.permissions)
         assertEquals(false, manifest.extractNativeLibs)
     }
