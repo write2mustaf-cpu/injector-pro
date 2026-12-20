@@ -33,11 +33,20 @@ android {
     }
 
     signingConfigs {
+        // The spec requires v1 + v2 + v3 on every shipped APK, including debug builds.
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
         create("release") {
             storeFile = releaseStoreFile
             storePassword = releaseProps.getProperty("storePassword")
             keyAlias = releaseProps.getProperty("keyAlias")
             keyPassword = releaseProps.getProperty("keyPassword")
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 

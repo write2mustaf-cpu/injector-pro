@@ -1,154 +1,213 @@
-# حاقن برو — Injector Pro
+<div align="center">
 
-أداة أندرويد محلية (on-device) لحقن دايلوك أو زر عائم داخل تطبيق **تملكه أو لديك إذن صريح بتعديله**، ثم إعادة بناء الحزمة ومحاذاتها وتوقيعها والتحقق منها وتثبيتها — كل ذلك دون إنترنت ودون أي أداة خارجية على الحاسوب.
+<img src="docs/brand/banner.png" alt="حاقن برو — استوديو الحقن داخل تطبيقات أندرويد" width="100%">
 
-> **حدود الاستخدام:** التطبيق لا يوفّر أي وسيلة لتجاوز التراخيص أو الحمايات أو إخفاء سلوك عن المستخدم، ولا يجمع بيانات. شاشة موافقة إلزامية تظهر عند أول تشغيل.
+# حاقن برو · Injector Pro
+
+**استوديو أندرويد محلي لحقن دايلوك أو زر عائم داخل تطبيق تملكه، ثم إعادة بناء الحزمة وتوقيعها والتحقق منها وتثبيتها — كل ذلك على الجهاز، دون إنترنت ودون أدوات خارجية.**
+
+[![Build Status](https://github.com/write2mustaf-cpu/injector-pro/actions/workflows/build.yml/badge.svg)](https://github.com/write2mustaf-cpu/injector-pro/actions/workflows/build.yml)
+[![Tests](https://github.com/write2mustaf-cpu/injector-pro/actions/workflows/tests.yml/badge.svg)](https://github.com/write2mustaf-cpu/injector-pro/actions/workflows/tests.yml)
+[![Android Lint](https://github.com/write2mustaf-cpu/injector-pro/actions/workflows/lint.yml/badge.svg)](https://github.com/write2mustaf-cpu/injector-pro/actions/workflows/lint.yml)
+[![Code Quality](https://github.com/write2mustaf-cpu/injector-pro/actions/workflows/quality.yml/badge.svg)](https://github.com/write2mustaf-cpu/injector-pro/actions/workflows/quality.yml)
+[![Latest Release](https://img.shields.io/github/v/release/write2mustaf-cpu/injector-pro?label=release&color=D9733B)](https://github.com/write2mustaf-cpu/injector-pro/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/write2mustaf-cpu/injector-pro/total?label=downloads&color=7A8A4A)](https://github.com/write2mustaf-cpu/injector-pro/releases)
+[![License](https://img.shields.io/badge/license-Apache--2.0-2B2118)](LICENSE)
+
+[التحميل](#2-التحميل) · [المميزات](#3-المميزات) · [لقطات الشاشة](#4-لقطات-الشاشة) · [البناء](#6-البناء-من-المصدر) · [المعمارية](docs/ARCHITECTURE.md) · [الأسئلة الشائعة](docs/FAQ.md) · [English](#english)
+
+</div>
 
 ---
 
-## 1. البناء
+> **حدود الاستخدام:** الأداة مخصّصة لتعديل تطبيق **تملكه أو لديك إذن صريح بتعديله**. لا توفّر أي وسيلة لتجاوز التراخيص أو الحمايات أو إخفاء سلوك عن المستخدم، ولا تجمع أي بيانات. شاشة موافقة إلزامية تظهر عند أول تشغيل.
+
+## المحتويات
+
+| # | القسم | # | القسم |
+|---|---|---|---|
+| 1 | [نبذة](#1-نبذة) | 6 | [البناء من المصدر](#6-البناء-من-المصدر) |
+| 2 | [التحميل](#2-التحميل) | 7 | [المعمارية](#7-المعمارية) |
+| 3 | [المميزات](#3-المميزات) | 8 | [الاختبارات والجودة](#8-الاختبارات-والجودة) |
+| 4 | [لقطات الشاشة](#4-لقطات-الشاشة) | 9 | [الأسئلة الشائعة](#9-الأسئلة-الشائعة) |
+| 5 | [التثبيت والاستخدام](#5-التثبيت-والاستخدام) | 10 | [الدعم والمساهمة](#10-الدعم-والمساهمة) |
+
+## 1. نبذة
+
+«حاقن برو» تطبيق أندرويد أصلي (Kotlin + Compose، بلا WebView) يعمل بالكامل على الجهاز. تختار تطبيقاً مثبتاً أو ملف `APK/APKS/XAPK/AAB`، فيحلّله، ثم تصمّم دايلوك أو زراً عائماً أو شاشة قفل، ويُحقن الكود داخل الحزمة، ويعاد بناؤها وتوقيعها والتحقق منها وتثبيتها.
+
+```text
+اختيار → فك الحزمة → تحليل → ضبط → حقن → بناء → محاذاة → توقيع → تحقق → تثبيت
+   ✔        ✔          ✔       ✔      ✔       ✔        ✔         ✔        ✔        ✔
+```
+
+كل انتقال في هذا الخط يُسجَّل في قاعدة بيانات محلية، فإن فشل انتقال بقيت الحالة السابقة سليمة، ويمكن الاستئناف دون إعادة العمل من البداية.
+
+## 2. التحميل
+
+| الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
+|---|---|---|---|---|
+| [`HaqinPro-1.1.0-release.apk`](dist/HaqinPro-1.1.0-release.apk) | 1.1.0 (3) | 3.4 م.ب | `85206953bbec953f7c5983b588f04f35a0c247cdbcc2b8e6cc9c92e6c7bd0c80` | **المفضّل** — R8، موقّع v1+v2+v3 |
+| [`HaqinPro-1.1.0-debug.apk`](dist/HaqinPro-1.1.0-debug.apk) | 1.1.0 (3) | 23.5 م.ب | `cbae858e3551c5f4d35ac665694ca75f42c5da65ef5c23629e3a004647bea496` | بلا تصغير، للتشخيص |
+
+- **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
+- **صفحة التنزيل المُنسّقة:** [`dist/index.html`](dist/index.html)
+- **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest)
+
+```bash
+sha256sum HaqinPro-1.1.0-release.apk
+# 85206953bbec953f7c5983b588f04f35a0c247cdbcc2b8e6cc9c92e6c7bd0c80
+```
+
+> الحزمة موقّعة بمخططات **v1 + v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر:
+> `Verified using v1 scheme: true · v2: true · v3: true`. لا يوجد أي توقيع تجريبي غير موثّق.
+
+## 3. المميزات
+
+| المجال | ما تحصل عليه |
+|---|---|
+| **تحليل مبكر** | اسم الحزمة، الإصدار، min/targetSdk، عدد methods في كل dex، ABIs، الصلاحيات، الـ splits، الـ Application class، وكل الـ Activities مع تمييز الـ Launcher ونوعها (Activity / AppCompat / FragmentActivity / ComponentActivity / Compose) |
+| **كاشف عوائق** | حمايات معروفة (تشفير dex، تحقق توقيع، packer)، تطبيق ضخم أو مقسّم، نقص مساحة — مع تحذير واضح واقتراح بديل بدل الفشل الصامت، وتقدير ثقة لكل نقطة حقن |
+| **حقن الدايلوك** | عند فتح Activity محددة، عند فتح التطبيق، عند الخروج أو الرجوع، وبشروط: كل مرة، أول مرة، كل N مرات، مرة لكل إصدار، بعد تأخير X ثانية |
+| **تخصيص كامل** | عنوان ونص متعدد الأسطر (عربي/إنجليزي + روابط)، أيقونة أو صورة، ألوان الخلفية والنص والأزرار، الحواف والظل وحجم الخط، حتى 3 أزرار، قابل للإغلاق، وخانة «لا تعرض مجدداً» |
+| **إجراءات الأزرار** | إغلاق، فتح رابط، تيليجرام، واتساب، مشاركة، تقييم التطبيق، فتح Activity محددة، إغلاق التطبيق — مع سلاسل أحداث متعددة لكل زر |
+| **حقن الزر** | زر عائم قابل للسحب يتذكر موضعه، أو زر داخل الواجهة، أو عنصر قائمة؛ بتخصيص الشكل واللون والأيقونة والشفافية |
+| **شاشة قفل** | قفل رقمي أو بكلمة سر (PBKDF2-SHA1، 120 ألف دورة، ملح عشوائي) مع حد محاولات — نفس الخوارزمية في المحرر والحمولة |
+| **قوالب** | ترحيب، إعلان تحديث، شكر، تنبيه، دعم/قناة + قوالب المستخدم، وتصدير/استيراد JSON |
+| **معاينة حية** | مطابقة للنتيجة الحقيقية داخل إطار هاتف، مبنية من نفس مكوّنات المحرك |
+| **موثوقية** | سلسلة محاولات تلقائية لكل مرحلة، بناء بتغليف ZIP مباشر (بلا aapt2)، محاذاة 4KB/16KB، توقيع v1+v2+v3، فحص ZIP + `getPackageArchiveInfo` قبل التسليم |
+| **تثبيت ذكي** | PackageInstaller مع رسالة عربية وحل لكل رمز فشل (تعارض توقيع، مساحة، ABI، SDK، Play Protect، مصادر غير معروفة)، وتثبيت صامت اختياري عبر Shizuku أو الجذر |
+| **أمان** | نسخة احتياطية تلقائية قبل كل تعديل + زر تراجع، مفاتيح في Android Keystore، تصدير/استيراد JKS/PKCS12، ومعالجة تدفقية للحزم أكبر من 500 م.ب |
+| **سجل شفاف** | سجل مباشر لكل مرحلة (وقت، أمر، ناتج، سبب) قابل للنسخ، أخطاء مصنّفة بكود داخلي ورسالة بشرية وحل، وتقرير مشكلة يُصدَّر ملفاً فقط بلا أي إرسال |
+
+## 4. لقطات الشاشة
+
+<div align="center">
+
+| الترحيب والموافقة | الرئيسية | معاينة الحقن | استوديو الحقن |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/01-consent.png" width="210"> | <img src="docs/screenshots/02-home.png" width="210"> | <img src="docs/screenshots/03-dialog-preview.png" width="210"> | <img src="docs/screenshots/04-studio.png" width="210"> |
+
+</div>
+
+> اللقطات **حقيقية** ومُولَّدة من كود الواجهة نفسه عبر `ScreenshotTest` (Robolectric + Compose) في كل تشغيل لـ CI، فلا يمكن أن تتقادم.
+
+## 5. التثبيت والاستخدام
+
+1. نزّل `HaqinPro-1.1.0-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
+2. اقبل شاشة الاستخدام العادلة عند أول تشغيل.
+3. اختر التطبيق من «المثبتة» أو من ملف على الجهاز.
+4. راجع التحليل والعوائق، ثم صمّم الدايلوك أو الزر في الاستوديو.
+5. اضغط **ابنِ الآن**، وانتظر المراحل حتى التثبيت.
+6. عند تعارض التوقيع يعرض التطبيق زر «حذف الأصلي ثم تثبيت المعدّل» مع تحذير فقدان البيانات.
+
+## 6. البناء من المصدر
 
 ```bash
 export JAVA_HOME=/path/to/jdk17
 export ANDROID_SDK_ROOT=/path/to/android-sdk   # platform 35 + build-tools 35.0.0
 
-./gradlew assembleDebug          # حزمة التطبيق
-./gradlew :engine:testDebugUnitTest   # اختبارات المحرك (JVM)
+./gradlew assembleDebug            # حزمة التطبيق
+./gradlew testDebugUnitTest        # اختبارات الوحدات
+./gradlew lintDebug                # فحص Lint (التحذيرات تُعامل كأخطاء)
+./gradlew qualityCheck             # بوابة نظافة المصادر
 ```
 
-- `minSdk 24`، `targetSdk 35`، Kotlin 2.x، AGP 8.x.
-- كل الأدوات الثقيلة (aapt2، zipalign) **غير مطلوبة على الجهاز**: البناء يتم بتغليف ZIP مباشر + `apksig` + `dexlib2`.
+- `minSdk 24`، `targetSdk 35`، Kotlin 2.1، AGP 8.9، Gradle 8.13.
+- أدوات aapt2/zipalign **غير مطلوبة**: البناء بتغليف ZIP مباشر + `apksig` + `dexlib2`.
 - `:payload` يُترجم إلى dex عند البناء ويُدمج في `:app` كأصل (`assets/payload.dex`).
+- التفاصيل الكاملة وخيارات الاختبار في [`docs/BUILDING.md`](docs/BUILDING.md).
 
-### المتغيرات الاختيارية للاختبار
+## 7. المعمارية
 
-| الخاصية | الاستخدام |
+| الوحدة | المسؤولية |
 |---|---|
-| `-PlargeApkPath=/path/app.apk` | يشغّل `LargeApkInjectionTest` على حزمة حقيقية كبيرة |
-| `fixtureApkPath` / `payloadDexPath` | تُضبط تلقائياً بواسطة Gradle |
+| `:core` | النماذج، الأخطاء المصنّفة، أدوات الإدخال/الإخراج، تعمية كلمات السر |
+| `:payload` | حمولة Java مستقلة (بلا Kotlin/AndroidX) تُترجم إلى dex وتُحقن في الهدف |
+| `:engine` | Unpack / Analyze / Inject / Build / Align / Sign / Verify / Install |
+| `:app` | واجهة Compose، التنقل، ViewModels، Room، DataStore، WorkManager |
 
----
-
-## 2. المعمارية
-
-```
-:core      نماذج (InjectionSpec, PayloadConfig, AnalysisReport, Stage)، كتالوج الأخطاء، أدوات (JSON/Bytes/IO/تجزئة)
-:payload   الحمولة المحقونة: Java خالص بلا AndroidX ولا Kotlin ولا أي اعتمادية خارجية
-:engine    فك الحزمة، AXML، dex، البناء، المحاذاة، التوقيع، التحقق، التثبيت، خط المعالجة
-:app       واجهة Compose + Hilt + Room + DataStore + ForegroundService
-```
-
-### خط المعالجة (Pipeline)
-
-`SELECTED → UNPACKED → ANALYZED → CONFIGURED → INJECTED → BUILT → ALIGNED → SIGNED → VERIFIED`
-
-كل انتقال يُبلَّغ عبر `StageListener` ويُسجَّل في Room. الفشل لا يمس الحالة السابقة، وملفات كل مرحلة تبقى على القرص، فيمكن الاستئناف دون إعادة العمل.
-
-| المرحلة | ما يحدث فعلياً |
-|---|---|
-| SELECTED | نسخ الحزمة إلى مساحة معزولة داخل التطبيق + فحص المساحة |
-| UNPACKED | قراءة مركز دليل ZIP (دعم ZIP64)، رفض المدخلات المشفرة/المكررة |
-| ANALYZED | قراءة AXML، تعداد dex وعدد الدوال، ABIs، الصلاحيات، الشاشات، كشف الحمايات |
-| CONFIGURED | توليد `PayloadConfig` (JSON عربي مضغوط) وحقنه في `meta-data` بالبيان |
-| INJECTED | إنشاء `classesN.dex` للحمولة + تعديل `onCreate` في الأهداف باستدعاء واحد |
-| BUILT | إعادة تغليف ZIP مع الحفاظ على الترتيب وأسلوب الضغط (STORED للمكتبات و resources.arsc) |
-| ALIGNED | محاذاة كل مدخل غير مضغوط 4 بايت، و`.so` على 4KB/16KB |
-| SIGNED | v1 + v2 + v3 عبر `apksig` (v1 تلقائياً عند minSdk < 24) |
-| VERIFIED | `ApkVerifier` + فحص CRC لكل مدخل + `getPackageArchiveInfo` |
-
----
-
-## 3. آلية الحقن
-
-### الحمولة
-
-- حزمة فريدة لكل مشروع: `x.h<16 hex>.inj` (مشتقة من hash المشروع).
-- 9 أصناف Java: `Hook`, `Cfg`, `Json`, `Store`, `Ui`, `DialogController`, `FabController`, `Actions`, `BackInterceptor`.
-- تعتمد على `android.app.AlertDialog` و`View` مبنية برمجياً → تعمل مع أي تطبيق (Material أو لا).
-- كل استدعاء داخل `Hook.run` محاط بـ `try/catch (Throwable)`؛ فشل الدايلوك لا يُسقط التطبيق.
-- التحقق من `isFinishing`/`isDestroyed` قبل كل عرض، والعرض على `runOnUiThread`.
-
-### نقطة الحقن
+مبدأ الحقن: dex مستقل جديد يحمل الحمولة، ولا يُلمس dex الأصلي إلا بسطر واحد بعد `super.onCreate(...)`:
 
 ```smali
-invoke-super {v0, v1}, L<super>;.onCreate(Landroid/os/Bundle;)V
-invoke-static {v0}, Lx/h<hash>/inj/Hook;->run(Landroid/app/Activity;)V
+invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 ```
 
-- `DexInjector` يحلّ الوراثة فعلياً (لا يعتمد على الأسماء) ويعيد كتابة `methods`/`directMethods`/`virtualMethods` بشكل متسق.
-- إن غابت `onCreate` تُنشأ بالـ prototype الصحيح مع استدعاء `super` للأب الحقيقي.
-- الحمولة دائماً في dex مستقل (`classesN.dex`) فلا نلمس dex الأصلي إلا بسطر الحقن، ولا مشكلة 65536.
+الحمولة تتحقق من `isFinishing`/`isDestroyed`، وتعمل على `runOnUiThread`، وتلتقط كل `Throwable`، فلا يُسقط فشلُ الدايلوك التطبيقَ أبداً. التفاصيل الكاملة في [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-### الإعدادات
+## 8. الاختبارات والجودة
 
-تُمرَّر كـ JSON واحد داخل `<meta-data android:name="x.h<hash>.inj.CONFIG" android:value="{...}"/>` — لا ملفات خارجية ولا صلاحيات إضافية في التطبيق الهدف.
-
----
-
-## 4. إضافة نوع حقن جديد
-
-1. أضف الحقل إلى `InjectionSpec` في `:core` (مع `@Serializable` وقيمة افتراضية) وإلى `PayloadConfig` إن احتاج تمريراً.
-2. ترجمه في `PayloadConfig.build(...)` (اختصارات مفاتيح JSON).
-3. استهلكه في الحمولة: أضف صنفاً في `:payload` (Java فقط) واستدعه من `Hook.run` داخل `try/catch`.
-4. أضف واجهة التحرير في `StudioScreen` + معاينة في `DialogPreview`.
-5. أضف اختباراً في `:engine` يتحقق من ظهور المفتاح في meta-data ومن الحقن في dex.
-
----
-
-## 5. الموثوقية
-
-- **بناء**: تغليف مباشر بلا aapt2 (المسار الافتراضي)، مع إعادة بناء تلقائية عند اكتشاف مدخل غير محاذ أو توقيع قديم.
-- **توقيع**: `zipalign` منطقي (حشو حقل extra) قبل التوقيع، ثم تحقق داخلي بـ `apksig` **و** فحص CRC لكل مدخل.
-- **تثبيت**: `PackageInstaller` مع خريطة كاملة لرموز الفشل (`STATUS_*`) إلى رسائل عربية + حل، وفتح إعداد «المصادر غير المعروفة» عند الحاجة.
-- **تراجع**: نسخة الحزمة الأصلية تبقى في مجلد المشروع، وزر الحذف يزيل كل المخرجات.
-- **سجل**: كل مرحلة تُسجّل (وقت، مستوى، رسالة) ويُمكن تصديرها/مشاركتها كتقرير نصي.
-
----
-
-## 6. الاختبارات
-
-`./gradlew :engine:testDebugUnitTest` يشغّل:
-
-| الاختبار | ما يثبته |
+| المسار | ماذا يفعل |
 |---|---|
-| `DexInjectionUnitTest` | إنشاء `onCreate`، تجنب الحقن المزدوج، صحة عدد السجلات |
-| `AxmlRoundTripTest` | قراءة/كتابة AXML متطابقة، إضافة `meta-data` بمعرّف مورد صحيح |
-| `PipelineEndToEndTest` | الخط كاملاً على حزمة اختبارية + توقيع + تحقق |
-| `LargeApkInjectionTest` | حزمة حقيقية 23MB و26 dex: يضيف `classes27.dex` ويحقن في Activity مولّدة بـ Hilt |
+| [`build.yml`](.github/workflows/build.yml) | يبني `assembleDebug` ويرفع الحزمة كأثر (artifact) |
+| [`tests.yml`](.github/workflows/tests.yml) | يشغّل اختبارات `:core` و`:engine` و`:app` (JVM + Robolectric) |
+| [`lint.yml`](.github/workflows/lint.yml) | Android Lint لكل الوحدات مع `warningsAsErrors` |
+| [`quality.yml`](.github/workflows/quality.yml) | بوابة نظافة الكود: لا TODO/FIXME، لا WebView، لا استثناءات مكتومة |
+| [`release.yml`](.github/workflows/release.yml) | عند وسم `v*`: يبني، يوقّع، يتحقق، ويصدر Release مع البصمة |
 
-`./gradlew :app:testDebugUnitTest` يشغّل اختبارات Robolectric التي تُصيّر الشاشات الرئيسية والمعاينة الحية للتأكد من عدم وجود انهيار في التركيب (composition).
-
-### تحقق خارجي فعلي (مخرجات حقيقية)
-
-| الحزمة | الحجم | dex | النتيجة |
-|---|---|---|---|
-| `musaidi` (chat debug) | 68MB | 3 + 12 مكتبة أصلية | `classes4.dex` أُضيف، الحقن في `com.musaidi.app.MainActivity.onCreate` بعد `super`، `apksigner verify` → v2+v3 ✔ |
-| `injector-pro` (debug) | 23MB | 26 | `classes27.dex` أُضيف، الحقن في `MainActivity` (Hilt) ✔ |
-
-مقتطف من dex الناتج لتطبيق Musaidi (لاحظ `invoke-static/range` لأن السجل > 15):
-
-```smali
-invoke-super/range {v29, v30}, Lcom/musaidi/app/Hilt_MainActivity;.onCreate:(Landroid/os/Bundle;)V
-invoke-static/range {v29}, Lx/h3dc1a0f2054deef5/inj/Hook;.run(Landroid/app/Activity;)V
+```bash
+./gradlew testDebugUnitTest lintDebug qualityCheck    # 48 اختباراً + Lint + بوابة المصادر
 ```
 
-تحقق خارجي مستخدم أثناء التطوير: `apksigner verify` و`aapt2 dump xmltree` و`dexdump` على المخرجات.
+## 9. الأسئلة الشائعة
 
-> ملاحظة بيئة: مشروع Musaidi يتطلب JDK 21 لبناء نسخته (اعتمادية `litertlm`)، بينما حاقن برو نفسه يُبنى على JDK 17.
+<details>
+<summary><b>هل يحتاج التطبيق إلى إنترنت؟</b></summary>
+
+لا. كل المعالجة محلية، ولا توجد تحليلات أو تتبع.
+</details>
+
+<details>
+<summary><b>لماذا يظهر تحذير «حماية معروفة»؟</b></summary>
+
+بعض التطبيقات تستخدم تشفير dex أو تحققاً من التوقيع أو packer. التعديل قد لا يعمل عليها؛ يعرض التطبيق التحذير مسبقاً ويقترح الخيار الأنسب بدل أن يفشل بصمت.
+</details>
+
+<details>
+<summary><b>فشل التثبيت بتعارض التوقيع، ما الحل؟</b></summary>
+
+التطبيق الأصلي موقّع بمفتاح مختلف. استخدم زر «حذف الأصلي ثم تثبيت المعدّل» — مع العلم أن بيانات التطبيق الأصلي ستُفقد. البديل: استخدم نفس مفتاح التوقيع الأصلي من الإعدادات.
+</details>
+
+<details>
+<summary><b>هل يمكن تعديل تطبيق لا أملكه؟</b></summary>
+
+لا. الأداة مخصّصة للتطبيقات التي تملكها أو لديك إذن صريح بتعديلها، ولا توفّر أي وسيلة لتجاوز التراخيص أو الحمايات.
+</details>
+
+المزيد في [`docs/FAQ.md`](docs/FAQ.md).
+
+## 10. الدعم والمساهمة
+
+- **بلّغ عن خطأ:** [نموذج تقرير خطأ](https://github.com/write2mustaf-cpu/injector-pro/issues/new?template=bug_report.yml)
+- **اقترح ميزة:** [نموذج اقتراح](https://github.com/write2mustaf-cpu/injector-pro/issues/new?template=feature_request.yml)
+- **فشل بناء أو توقيع:** [نموذج فشل بناء](https://github.com/write2mustaf-cpu/injector-pro/issues/new?template=build_failure.yml)
+- **فشل تثبيت:** [نموذج فشل تثبيت](https://github.com/write2mustaf-cpu/injector-pro/issues/new?template=install_failure.yml)
+- **مشكلة في الحقن:** [نموذج مشكلة حقن](https://github.com/write2mustaf-cpu/injector-pro/issues/new?template=injection_problem.yml)
+- **سؤال:** [نموذج سؤال](https://github.com/write2mustaf-cpu/injector-pro/issues/new?template=question.yml)
+- **ثغرة أمنية:** راجع [`SECURITY.md`](SECURITY.md) — لا تفتح Issue عاماً.
+- **قبل المساهمة:** [`CONTRIBUTING.md`](CONTRIBUTING.md) و[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 ---
 
-## 7. الافتراضات والقرارات
+## English
 
-1. **لا aapt2 على الجهاز**: أسرع وأكثر موثوقية، ولا حاجة لإعادة ترجمة الموارد.
-2. **الحمولة في dex مستقل دائماً**: يبسّط التعديل ويمنع مشاكل method limit.
-3. **AXML يُعاد بناؤه بالكامل**: تجنّب تعديلات موضعية هشّة؛ يُحتفظ بترتيب العقد وقيم السمات ومعرّفات الموارد.
-4. **التوقيع بمفتاح افتراضي** إن لم يحدد المستخدم مفتاحاً (يُنشأ مرة واحدة ويُخزَّن مشفّراً).
-5. **اللغة الافتراضية عربية** مع دعم إنجليزي كامل وRTL.
-6. **الحقن في Application** يعتمد على `onCreate` الخاص به أو إنشائه إن غاب.
+**Injector Pro** is an on-device Android studio for injecting a dialog, floating button, lock screen or in-app page into an APK you own, then rebuilding, aligning, signing (v1+v2+v3), verifying and installing it — entirely offline, with no external desktop tooling.
 
----
+- **Pipeline:** `Selected → Unpacked → Analyzed → Configured → Injected → Built → Aligned → Signed → Verified → Installed`, every transition persisted and resumable.
+- **Injection:** a dependency-free Java payload is compiled to its own dex, merged as `classesN.dex`, and hooked with a single `invoke-static {p0}, …/Hook;->run(Landroid/app/Activity;)V` after `super.onCreate`. The payload never crashes the host app.
+- **Modules:** `:core` (models/errors/io), `:payload` (injected runtime), `:engine` (pipeline), `:app` (Compose UI).
+- **Build:** `./gradlew assembleDebug`, `./gradlew testDebugUnitTest lintDebug qualityCheck`. JDK 17, Android SDK 35, no aapt2 required.
+- **Download:** [`dist/HaqinPro-1.1.0-release.apk`](dist/HaqinPro-1.1.0-release.apk) — sha256 `85206953bbec953f7c5983b588f04f35a0c247cdbcc2b8e6cc9c92e6c7bd0c80`.
 
-## 8. الخصوصية
+Use it only on apps you own or are explicitly authorised to modify.
 
-لا إنترنت، لا تحليلات، لا معرّفات، لا إرسال تلقائي لأي شيء. الحزم والملفات تبقى داخل مساحة التطبيق الخاصة وتُحذف مع المشروع.
+## الترخيص
+
+[Apache License 2.0](LICENSE) — © 2026 HaqinPro contributors.
+
+<div align="center">
+<img src="docs/brand/logo.png" width="72" alt="HaqinPro logo">
+
+صُنع بعناية لتطبيقاتك أنت.
+</div>
