@@ -70,9 +70,11 @@ final class Cfg {
     }
 
     static final class Fab {
+        String mode = "OVERLAY";
         String shape = "CIRCLE";
         int color = 0xFFD9733B;
         String icon = "\u2605";
+        String label = "";
         int alpha = 100;
         float x = 0.86f;
         float y = 0.80f;
@@ -168,9 +170,11 @@ final class Cfg {
         if (fab instanceof Map) {
             Map<String, Object> f = (Map<String, Object>) fab;
             Fab button = new Fab();
+            button.mode = str(f, "md", "OVERLAY");
             button.shape = str(f, "sh", "CIRCLE");
             button.color = color(str(f, "c", "#D9733B"), 0xFFD9733B);
             button.icon = str(f, "ic", "\u2605");
+            button.label = str(f, "lb", "");
             button.alpha = Math.max(10, Math.min(100, (int) num(f, "al", 100)));
             button.x = (float) dbl(f, "x", 0.86);
             button.y = (float) dbl(f, "y", 0.80);

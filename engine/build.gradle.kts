@@ -67,6 +67,10 @@ dependencies {
     // APK signature schemes v1/v2/v3 + verifier.
     implementation(libs.apksig)
 
+    // Optional silent install through Shizuku (a rooted shell also works without it).
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
+
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 

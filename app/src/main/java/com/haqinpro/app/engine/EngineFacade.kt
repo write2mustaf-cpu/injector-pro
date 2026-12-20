@@ -201,6 +201,37 @@ class EngineFacade(
         }
     }
 
+    private val batchRunner = BatchRunner()
+    val batch: StateFlow<BatchState> = batchRunner.state
+
+    /**
+     * Runs the same job over several projects, one after another. Each item is prepared and
+     * executed through the normal pipeline, so its stages land in the project record as usual.
+     */
+    suspend fun executeBatch(requests: List<PipelineRequest>): BatchState {
+        if (requests.isEmpty()) return batch.value
+        cancelFlag.set(false)
+        logger.info("BATCH", "بدء دفعة من ${requests.size} مشروعاً")
+        val state = batchRunner.run(requests.map { it.projectId to it.spec.name.ifBlank { it.projectId } }) { index ->
+            val request = requests[index]
+            prepare(request)
+            val result = executePending()
+            val error = result.error
+            if (error == null) BatchStep.Done(result.result?.output) else BatchStep.Failed(error)
+        }
+        logger.info("BATCH", "انتهت الدفعة: ${state.succeeded}/${state.items.size} ناجح")
+        return state
+    }
+
+    fun cancelBatch() {
+        batchRunner.cancel()
+        cancelFlag.set(true)
+    }
+
+    fun resetBatch() {
+        batchRunner.reset()
+    }
+
     /** Unpacks and analyses once, caching the report next to the project workspace. */
     suspend fun analyze(projectId: String, input: File, force: Boolean = false): AnalysisReport =
         withContext(Dispatchers.IO) {

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
 import com.haqinpro.app.ui.theme.ArabicFontFamily
 import com.haqinpro.core.model.ButtonStyle
+import com.haqinpro.core.model.FabPlacement
 import com.haqinpro.core.model.FabShape
 import com.haqinpro.core.model.InjectionSpec
 
@@ -201,7 +202,28 @@ fun DialogPreview(
                 }
             }
 
-            if (fab.enabled) {
+            if (fab.enabled && fab.placement == FabPlacement.INLINE) {
+                val color = parseHexColor(fab.color, Color(0xFFD9733B))
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 16.dp, vertical = 16.dp)
+                        .fillMaxWidth()
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(color.copy(alpha = fab.alpha / 100f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        listOf(fab.iconEmoji, fab.label).filter { it.isNotBlank() }.joinToString("  ")
+                            .ifBlank { "★" },
+                        fontSize = 13.sp,
+                        color = Color.White,
+                    )
+                }
+            }
+
+            if (fab.enabled && fab.placement == FabPlacement.OVERLAY) {
                 val color = parseHexColor(fab.color, Color(0xFFD9733B))
                 val shape = when (fab.shape) {
                     FabShape.CIRCLE -> CircleShape

@@ -87,11 +87,23 @@ data class DialogSpec(
 }
 
 @Serializable
+enum class FabPlacement {
+    /** Draggable overlay pinned above the activity content. */
+    @SerialName("OVERLAY") OVERLAY,
+
+    /** Real button anchored at the bottom of the activity content. */
+    @SerialName("INLINE") INLINE,
+}
+
+@Serializable
 data class FabSpec(
     val enabled: Boolean = false,
+    val placement: FabPlacement = FabPlacement.OVERLAY,
     val shape: FabShape = FabShape.CIRCLE,
     val color: String = "#D9733B",
     val iconEmoji: String = "★",
+    /** Text shown next to the icon in the inline placement. */
+    val label: String = "",
     val alpha: Int = 100,
     val positionX: Float = 0.86f,
     val positionY: Float = 0.80f,

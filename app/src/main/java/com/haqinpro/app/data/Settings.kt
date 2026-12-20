@@ -22,6 +22,7 @@ data class AppSettings(
     val quickTest: Boolean = false,
     val autoBackup: Boolean = true,
     val verifyCrc: Boolean = true,
+    val silentInstall: Boolean = false,
 )
 
 class SettingsRepository(private val store: DataStore<Preferences>) {
@@ -38,6 +39,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             quickTest = prefs[KEY_QUICK_TEST] ?: false,
             autoBackup = prefs[KEY_AUTO_BACKUP] ?: true,
             verifyCrc = prefs[KEY_VERIFY_CRC] ?: true,
+            silentInstall = prefs[KEY_SILENT_INSTALL] ?: false,
         )
     }
 
@@ -58,6 +60,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setQuickTest(value: Boolean) = store.edit { it[KEY_QUICK_TEST] = value }
 
+    suspend fun setSilentInstall(value: Boolean) = store.edit { it[KEY_SILENT_INSTALL] = value }
+
     suspend fun setAutoBackup(value: Boolean) = store.edit { it[KEY_AUTO_BACKUP] = value }
 
     suspend fun setVerifyCrc(value: Boolean) = store.edit { it[KEY_VERIFY_CRC] = value }
@@ -71,6 +75,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val KEY_KEEP_WORKSPACE = booleanPreferencesKey("keep_workspace")
         private val KEY_ALIGN_16K = booleanPreferencesKey("align_16k")
         private val KEY_QUICK_TEST = booleanPreferencesKey("quick_test")
+        private val KEY_SILENT_INSTALL = booleanPreferencesKey("silent_install")
         private val KEY_AUTO_BACKUP = booleanPreferencesKey("auto_backup")
         private val KEY_VERIFY_CRC = booleanPreferencesKey("verify_crc")
     }

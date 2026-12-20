@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.dp
 import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.app.ui.theme.haqinPalette
 import com.haqinpro.app.ui.components.HaqinIconButton
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 
 @Composable
 fun GlassTopBar(
@@ -210,22 +212,29 @@ fun SectionTitle(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HaqinCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    selected: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(24.dp)
-    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    val elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    if (onClick != null) {
+    val colors = CardDefaults.cardColors(
+        containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surface,
+    )
+    val elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 0.dp else 1.dp)
+    if (onClick != null || onLongClick != null) {
         Card(
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = onClick ?: {}, onLongClick = onLongClick),
             shape = shape,
             colors = colors,
             elevation = elevation,
-            onClick = onClick,
         ) {
             Column(Modifier.padding(Space.md)) { content() }
         }

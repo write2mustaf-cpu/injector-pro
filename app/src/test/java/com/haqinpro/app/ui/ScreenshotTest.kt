@@ -155,10 +155,12 @@ class ScreenshotTest {
     @Test
     fun settings() {
         val deps = entryPoint()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val viewModel = SettingsViewModel(
             deps.settings(),
             deps.keys(),
-            ApplicationProvider.getApplicationContext(),
+            com.haqinpro.engine.install.SilentInstaller(context),
+            context,
         )
         compose.setContent { HaqinTheme { SettingsScreen(viewModel, onBack = {}) } }
         capture("05-settings")

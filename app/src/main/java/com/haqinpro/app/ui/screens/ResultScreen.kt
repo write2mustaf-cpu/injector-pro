@@ -53,6 +53,8 @@ import com.haqinpro.app.ui.theme.haqinPalette
 import com.haqinpro.engine.install.InstallResult
 import com.haqinpro.engine.install.InstallResultBus
 import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 @Composable
 fun ResultScreen(
@@ -64,6 +66,7 @@ fun ResultScreen(
     val state by viewModel.state.collectAsStateSafe()
     val context = LocalContext.current
     val palette = haqinPalette()
+    val scope = rememberCoroutineScope()
     var installMessage by remember { mutableStateOf<String?>(null) }
     var installError by remember { mutableStateOf<InstallResult?>(null) }
 
@@ -148,17 +151,37 @@ fun ResultScreen(
             HaqinPrimaryButton(
                 text = "تثبيت الآن",
                 onClick = {
-                    if (output != null && project != null) {
-                        val result = viewModel.facade.installer.startInstall(
-                            output,
-                            project.packageName,
-                            InstallResultReceiver::class.java,
-                        )
-                        if (!result.success) {
-                            installError = result
-                            if (result.needsUserAction) {
-                                runCatching {
-                                    context.startActivity(viewModel.facade.installer.unknownSourcesSettingsIntent())
+                    val apk = output
+                    val target = project
+                    if (apk != null && target != null) {
+                        installMessage = "جارٍ التثبيت…"
+                        scope.launch {
+                            if (viewModel.silentInstallReady()) {
+                                val silent = viewModel.installSilently(apk, target.packageName)
+                                if (silent.success) {
+                                    installMessage = "تم التثبيت بصمت"
+                                    installError = null
+                                    viewModel.markInstalled(projectId)
+                                } else {
+                                    installMessage = null
+                                    installError = silent
+                                }
+                                return@launch
+                            }
+                            installMessage = null
+                            val result = viewModel.facade.installer.startInstall(
+                                apk,
+                                target.packageName,
+                                InstallResultReceiver::class.java,
+                            )
+                            if (!result.success) {
+                                installError = result
+                                if (result.needsUserAction) {
+                                    runCatching {
+                                        context.startActivity(
+                                            viewModel.facade.installer.unknownSourcesSettingsIntent()
+                                        )
+                                    }
                                 }
                             }
                         }

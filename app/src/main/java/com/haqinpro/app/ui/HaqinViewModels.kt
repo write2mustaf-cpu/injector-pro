@@ -37,6 +37,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import javax.inject.Inject
+import com.haqinpro.app.engine.BatchState
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -322,8 +323,17 @@ class BuildViewModel @Inject constructor(
 @HiltViewModel
 class ResultViewModel @Inject constructor(
     private val projects: ProjectRepository,
+    private val settings: SettingsRepository,
+    private val silentInstaller: com.haqinpro.engine.install.SilentInstaller,
     val facade: EngineFacade,
 ) : ViewModel() {
+
+    /** True when the user enabled silent install and a shell channel is actually usable. */
+    suspend fun silentInstallReady(): Boolean =
+        settings.settings.first().silentInstall && silentInstaller.availableModes().isNotEmpty()
+
+    suspend fun installSilently(apk: File, packageName: String): com.haqinpro.engine.install.InstallResult =
+        silentInstaller.installBestEffort(apk, packageName)
 
     data class UiState(
         val project: ProjectEntity? = null,
@@ -369,14 +379,137 @@ class ProjectsViewModel @Inject constructor(
     fun delete(project: ProjectEntity) {
         viewModelScope.launch { projects.delete(project, workspace.root) }
     }
+
+    private val _selected = MutableStateFlow<Set<String>>(emptySet())
+    val selected: StateFlow<Set<String>> = _selected.asStateFlow()
+
+    fun toggleSelection(id: String) {
+        _selected.value = if (id in _selected.value) _selected.value - id else _selected.value + id
+    }
+
+    fun clearSelection() {
+        _selected.value = emptySet()
+    }
+}
+
+/**
+ * Replays one project's configuration onto a list of projects and builds them in order.
+ * The first selected project is the template; every other project gets its spec copied.
+ */
+@HiltViewModel
+class BatchViewModel @Inject constructor(
+    private val projects: ProjectRepository,
+    private val settings: SettingsRepository,
+    val facade: EngineFacade,
+    private val workspace: Workspace,
+) : ViewModel() {
+
+    data class UiState(
+        val loading: Boolean = true,
+        val template: ProjectEntity? = null,
+        val projects: List<ProjectEntity> = emptyList(),
+        val error: ErrorInfo? = null,
+    )
+
+    val batch: StateFlow<BatchState> = facade.batch
+
+    private val _state = MutableStateFlow(UiState())
+    val state: StateFlow<UiState> = _state.asStateFlow()
+
+    private var started = false
+
+    fun start(ids: List<String>) {
+        if (started) return
+        started = true
+        viewModelScope.launch {
+            val entities = ids.mapNotNull { projects.byId(it) }
+            val template = entities.firstOrNull()
+            if (template == null) {
+                _state.value = UiState(
+                    loading = false,
+                    error = ErrorCatalog.of(ErrorCode.INPUT_UNREADABLE, "لم يُعثر على المشاريع المحددة"),
+                )
+                return@launch
+            }
+            _state.value = UiState(loading = false, template = template, projects = entities)
+            try {
+                val templateSpec = runCatching {
+                    JsonCodec.json.decodeFromString<InjectionSpec>(template.specJson)
+                }.getOrDefault(InjectionSpec(name = template.name))
+                val settingsValue = settings.settings.first()
+                val key = facade.signingKey(settingsValue.defaultKeyPath, settingsValue.defaultKeyAlias)
+
+                val requests = entities.map { project ->
+                    val spec = templateSpec.copy(name = project.name)
+                    projects.saveSpec(project.id, spec.name, spec)
+                    val report = facade.cachedAnalysis(project.id)
+                        ?: runCatching { facade.analyze(project.id, File(project.inputPath)) }.getOrNull()
+                    PipelineRequest(
+                        projectId = project.id,
+                        inputApk = File(project.inputPath),
+                        spec = spec,
+                        workRoot = workspace.root,
+                        outputFile = facade.outputFor(project.id, spec.name),
+                        signingKey = key,
+                        signOptions = facade.signOptions(
+                            report?.minSdk ?: 24,
+                            settingsValue.quickTest,
+                        ),
+                        quickTest = settingsValue.quickTest,
+                        keepWorkspace = settingsValue.keepWorkspace,
+                    )
+                }
+                facade.executeBatch(requests)
+            } catch (error: Throwable) {
+                _state.value = _state.value.copy(
+                    error = (error as? EngineException)?.info
+                        ?: ErrorCatalog.of(ErrorCode.SIGN_FAILED, error.message),
+                )
+            }
+        }
+    }
+
+    fun cancel() = facade.cancelBatch()
+
+    fun reset() {
+        started = false
+        facade.resetBatch()
+    }
 }
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val keyStoreManager: com.haqinpro.engine.sign.KeyStoreManager,
+    val silentInstaller: com.haqinpro.engine.install.SilentInstaller,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
+
+    private val _silentStatus = MutableStateFlow("")
+    val silentStatus: StateFlow<String> = _silentStatus.asStateFlow()
+
+    fun refreshSilentStatus() {
+        _silentStatus.value = when {
+            silentInstaller.shizukuReady() -> "جاهز عبر Shizuku"
+            silentInstaller.shizukuInstalled() -> "Shizuku مثبّت — امنح الإذن"
+            silentInstaller.rootReady() -> "جاهز عبر الجذر"
+            else -> "غير متاح — ثبّت Shizuku أو استخدم جهازاً بجذر"
+        }
+    }
+
+    fun requestShizukuPermission() {
+        if (!silentInstaller.requestShizukuPermission(
+                com.haqinpro.engine.install.SilentInstaller.SHIZUKU_REQUEST_CODE,
+            )
+        ) {
+            _silentStatus.value = "Shizuku غير مثبّت على هذا الجهاز"
+        }
+    }
+
+    fun setSilentInstall(value: Boolean) = viewModelScope.launch {
+        settings.setSilentInstall(value)
+        refreshSilentStatus()
+    }
 
     val state: StateFlow<AppSettings?> = settings.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

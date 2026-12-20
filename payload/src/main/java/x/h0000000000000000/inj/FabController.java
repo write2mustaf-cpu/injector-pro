@@ -12,7 +12,10 @@ import android.widget.TextView;
 
 import java.util.WeakHashMap;
 
-/** Floating action button added on top of the host activity content view. */
+/**
+ * Injected button. [Cfg.Fab#mode] selects where it lives: an overlay pinned above the host
+ * content (draggable, remembers its place) or a real button anchored inside the content.
+ */
 final class FabController {
 
     private static final WeakHashMap<Activity, Boolean> ATTACHED = new WeakHashMap<Activity, Boolean>();
@@ -24,7 +27,9 @@ final class FabController {
         if (activity == null || cfg == null || cfg.fab == null) {
             return;
         }
-        final Cfg.Fab spec = cfg.fab;
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
         final ViewGroup content = activity.findViewById(android.R.id.content);
         if (content == null) {
             return;
@@ -35,7 +40,12 @@ final class FabController {
             }
             ATTACHED.put(activity, Boolean.TRUE);
         }
+        if ("INLINE".equalsIgnoreCase(cfg.fab.mode)) {
+            attachInline(activity, cfg, content);
+            return;
+        }
 
+        final Cfg.Fab spec = cfg.fab;
         final FrameLayout overlay = new FrameLayout(activity);
         overlay.setClipChildren(false);
         content.addView(overlay, new ViewGroup.LayoutParams(
@@ -120,6 +130,44 @@ final class FabController {
                 fab.setTranslationY(clampValue(y * (height - size), 0, Math.max(0, height - size)));
             }
         });
+    }
+
+    /** A non-draggable button that sits at the bottom of the host content, like a real action. */
+    private static void attachInline(final Activity activity, final Cfg cfg, final ViewGroup content) {
+        final Cfg.Fab spec = cfg.fab;
+        final TextView button = new TextView(activity);
+        String label = Ui.isBlank(spec.label) ? "" : spec.label;
+        String icon = Ui.isBlank(spec.icon) ? "" : spec.icon;
+        String text = label.isEmpty() ? icon : (icon.isEmpty() ? label : icon + "  " + label);
+        button.setText(Ui.isBlank(text) ? "\u2605" : text);
+        button.setTextSize(16);
+        button.setTextColor(0xFFFFFFFF);
+        button.setGravity(Gravity.CENTER);
+        button.setIncludeFontPadding(false);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(Ui.withAlpha(spec.color, spec.alpha / 100f));
+        if ("SQUARE".equals(spec.shape)) {
+            background.setShape(GradientDrawable.RECTANGLE);
+            background.setCornerRadius(Ui.dp(activity, 8));
+        } else {
+            background.setCornerRadius(Ui.dp(activity, 26));
+        }
+        button.setBackground(background);
+        button.setElevation(Ui.dp(activity, 4));
+        button.setClickable(true);
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Actions.perform(activity, cfg, spec.action, spec.value, null);
+            }
+        });
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(activity, 52));
+        lp.gravity = Gravity.BOTTOM;
+        int margin = Ui.dp(activity, 16);
+        lp.setMargins(margin, margin, margin, margin);
+        content.addView(button, lp);
     }
 
     private static void clamp(View view, View parent) {

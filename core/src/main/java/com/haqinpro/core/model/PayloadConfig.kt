@@ -44,9 +44,11 @@ data class PayloadConfig(
             val extras = spec.extraDialogs.map { encodeDialog(it) }
             val fab = spec.fab.takeIf { it.enabled }?.let { f ->
                 PayloadFab(
+                    md = f.placement.name,
                     sh = f.shape.name,
                     c = f.color,
                     ic = f.iconEmoji,
+                    lb = f.label,
                     al = f.alpha,
                     x = f.positionX,
                     y = f.positionY,
@@ -196,9 +198,11 @@ data class PayloadEvent(
 
 @Serializable
 data class PayloadFab(
+    val md: String = "OVERLAY",
     val sh: String = "CIRCLE",
     val c: String = "#D9733B",
     val ic: String = "★",
+    val lb: String = "",
     val al: Int = 100,
     val x: Float = 0.86f,
     val y: Float = 0.8f,

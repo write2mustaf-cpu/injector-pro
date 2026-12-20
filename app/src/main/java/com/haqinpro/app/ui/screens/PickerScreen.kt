@@ -117,6 +117,7 @@ fun PickerScreen(
                         title = state.error!!.titleAr,
                         message = state.error!!.messageAr,
                         solution = state.error!!.solutionAr,
+                    code = state.error!!.code,
                         onRetry = { viewModel.clearError(); viewModel.load() },
                     )
                 }
@@ -273,6 +274,7 @@ fun ErrorPanel(
     title: String,
     message: String,
     solution: String,
+    code: String = "",
     onRetry: (() -> Unit)? = null,
 ) {
     Column(
@@ -282,11 +284,21 @@ fun ErrorPanel(
             .background(MaterialTheme.colorScheme.errorContainer)
             .padding(Space.md),
     ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.weight(1f),
+            )
+            if (code.isNotBlank()) {
+                Text(
+                    code,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.7f),
+                )
+            }
+        }
         Spacer(Modifier.height(Space.xxs))
         Text(
             message,

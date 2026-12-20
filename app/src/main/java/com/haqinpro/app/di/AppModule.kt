@@ -18,6 +18,7 @@ import com.haqinpro.app.engine.EngineFacade
 import com.haqinpro.app.engine.Workspace
 import com.haqinpro.core.util.StorageProbe
 import com.haqinpro.engine.install.ApkInstaller
+import com.haqinpro.engine.install.SilentInstaller
 import com.haqinpro.engine.log.EngineLogger
 import com.haqinpro.engine.payload.PayloadBuilder
 import com.haqinpro.engine.pipeline.Pipeline
@@ -93,6 +94,11 @@ object AppModule {
     @Provides
     @Singleton
     fun installer(@ApplicationContext context: Context): ApkInstaller = ApkInstaller(context)
+
+    @Provides
+    @Singleton
+    fun silentInstaller(@ApplicationContext context: Context): SilentInstaller =
+        SilentInstaller(context)
 
     @Provides
     @Singleton

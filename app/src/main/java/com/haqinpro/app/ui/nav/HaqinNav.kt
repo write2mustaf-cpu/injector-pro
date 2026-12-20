@@ -28,6 +28,7 @@ import com.haqinpro.app.build.BuildService
 import com.haqinpro.app.data.ProjectEntity
 import com.haqinpro.app.engine.EngineFacade
 import com.haqinpro.app.ui.AnalysisViewModel
+import com.haqinpro.app.ui.BatchViewModel
 import com.haqinpro.app.ui.BuildViewModel
 import com.haqinpro.app.ui.HomeViewModel
 import com.haqinpro.app.ui.PickerViewModel
@@ -39,6 +40,7 @@ import com.haqinpro.app.ui.collectAsStateSafe
 import com.haqinpro.app.ui.components.FloatingNavBar
 import com.haqinpro.app.ui.components.NavItem
 import com.haqinpro.app.ui.screens.AnalysisScreen
+import com.haqinpro.app.ui.screens.BatchScreen
 import com.haqinpro.app.ui.screens.BuildScreen
 import com.haqinpro.app.ui.screens.ConsentScreen
 import com.haqinpro.app.ui.screens.HelpScreen
@@ -61,11 +63,13 @@ object Routes {
     const val STUDIO = "studio/{projectId}"
     const val BUILD = "build/{projectId}"
     const val RESULT = "result/{projectId}"
+    const val BATCH = "batch/{ids}"
 
     fun analysis(id: String) = "analysis/$id"
     fun studio(id: String) = "studio/$id"
     fun build(id: String) = "build/$id"
     fun result(id: String) = "result/$id"
+    fun batch(ids: List<String>) = "batch/${ids.joinToString(",")}"
 }
 
 private val topLevelRoutes = setOf(Routes.HOME, Routes.PROJECTS, Routes.SETTINGS, Routes.HELP)
@@ -234,6 +238,37 @@ private fun MainScaffold() {
                         viewModel = viewModel,
                         onOpen = { project -> openProject(navController, project) },
                         onNewProject = { navController.navigate(Routes.PICKER) },
+                        onBatch = { ids ->
+                            if (ids.size >= 2) navController.navigate(Routes.batch(ids))
+                        },
+                    )
+                }
+                composable(
+                    Routes.BATCH,
+                    arguments = listOf(navArgument("ids") { type = NavType.StringType }),
+                ) { entry ->
+                    val ids = entry.arguments?.getString("ids").orEmpty()
+                        .split(",")
+                        .filter { it.isNotBlank() }
+                    val viewModel: BatchViewModel = hiltViewModel()
+                    LaunchedEffect(ids) {
+                        if (ids.isNotEmpty()) {
+                            BuildService.start(context, "تعديل دفعة")
+                            viewModel.start(ids)
+                        }
+                    }
+                    BatchScreen(
+                        viewModel = viewModel,
+                        projectIds = ids,
+                        onBack = {
+                            viewModel.reset()
+                            navController.popBackStack()
+                        },
+                        onOpenResult = { id ->
+                            navController.navigate(Routes.result(id)) {
+                                popUpTo(Routes.PROJECTS)
+                            }
+                        },
                     )
                 }
                 composable(Routes.SETTINGS) {

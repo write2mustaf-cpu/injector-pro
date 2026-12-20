@@ -43,6 +43,7 @@ import com.haqinpro.app.ui.components.SectionTitle
 import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.app.ui.components.HaqinTextButton
 import com.haqinpro.app.ui.components.HaqinSegmentedRow
+import androidx.compose.runtime.LaunchedEffect
 
 @Composable
 fun SettingsScreen(
@@ -147,6 +148,29 @@ fun SettingsScreen(
                     "يفحص سلامة كل مدخل قبل التسليم.",
                     settings?.verifyCrc == true,
                 ) { viewModel.setVerifyCrc(it) }
+                ToggleRow(
+                    "تثبيت صامت",
+                    "يثبّت الناتج بلا نافذة تأكيد عبر Shizuku أو الجذر. يعود للتثبيت العادي تلقائياً إن تعذّر.",
+                    settings?.silentInstall == true,
+                ) { viewModel.setSilentInstall(it) }
+                if (settings?.silentInstall == true) {
+                    val status by viewModel.silentStatus.collectAsStateSafe()
+                    LaunchedEffect(Unit) { viewModel.refreshSilentStatus() }
+                    Text(
+                        status.ifBlank { "جارٍ الفحص…" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(Space.xs))
+                    HaqinSecondaryButton(
+                        "طلب إذن Shizuku",
+                        {
+                            viewModel.requestShizukuPermission()
+                            viewModel.refreshSilentStatus()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
 
             Spacer(Modifier.height(Space.lg))

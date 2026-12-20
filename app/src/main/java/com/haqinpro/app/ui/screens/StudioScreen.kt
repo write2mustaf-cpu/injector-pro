@@ -73,6 +73,7 @@ import com.haqinpro.core.model.ButtonAction
 import com.haqinpro.core.model.ButtonStyle
 import com.haqinpro.core.model.DialogButtonSpec
 import com.haqinpro.core.model.DialogSpec
+import com.haqinpro.core.model.FabPlacement
 import com.haqinpro.core.model.FabShape
 import com.haqinpro.core.model.FabSpec
 import com.haqinpro.core.model.TargetMode
@@ -524,6 +525,16 @@ private fun FabTab(spec: com.haqinpro.core.model.InjectionSpec, viewModel: Studi
         return
     }
     Spacer(Modifier.height(Space.sm))
+    SectionTitle("الموضع")
+    Spacer(Modifier.height(Space.xs))
+    ChipGroup(
+        options = FabPlacement.entries.map { it to when (it) {
+            FabPlacement.OVERLAY -> "عائم قابل للسحب"
+            FabPlacement.INLINE -> "داخل الواجهة"
+        } },
+        selected = fab.placement,
+    ) { value -> viewModel.update { it.copy(fab = fab.copy(placement = value)) } }
+    Spacer(Modifier.height(Space.sm))
     SectionTitle("الشكل")
     Spacer(Modifier.height(Space.xs))
     ChipGroup(
@@ -548,14 +559,28 @@ private fun FabTab(spec: com.haqinpro.core.model.InjectionSpec, viewModel: Studi
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
+    if (fab.placement == FabPlacement.INLINE) {
+        Spacer(Modifier.height(Space.sm))
+        OutlinedTextField(
+            value = fab.label,
+            onValueChange = { text ->
+                viewModel.update { it.copy(fab = fab.copy(label = text.take(40))) }
+            },
+            label = { Text("نص الزر") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     SliderRow("الشفافية", fab.alpha, 30f..100f) { value ->
         viewModel.update { it.copy(fab = fab.copy(alpha = value)) }
     }
-    SliderRow("الموضع الأفقي", (fab.positionX * 100f).toInt(), 2f..92f) { value ->
-        viewModel.update { it.copy(fab = fab.copy(positionX = value / 100f)) }
-    }
-    SliderRow("الموضع الرأسي", (fab.positionY * 100f).toInt(), 2f..92f) { value ->
-        viewModel.update { it.copy(fab = fab.copy(positionY = value / 100f)) }
+    if (fab.placement == FabPlacement.OVERLAY) {
+        SliderRow("الموضع الأفقي", (fab.positionX * 100f).toInt(), 2f..92f) { value ->
+            viewModel.update { it.copy(fab = fab.copy(positionX = value / 100f)) }
+        }
+        SliderRow("الموضع الرأسي", (fab.positionY * 100f).toInt(), 2f..92f) { value ->
+            viewModel.update { it.copy(fab = fab.copy(positionY = value / 100f)) }
+        }
     }
     Spacer(Modifier.height(Space.sm))
     SectionTitle("عند الضغط")

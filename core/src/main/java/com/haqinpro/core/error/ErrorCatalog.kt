@@ -5,12 +5,14 @@ data class ErrorInfo(
     val messageAr: String,
     val solutionAr: String,
     val retryable: Boolean = true,
+    /** Internal support code (e.g. `HAP-4001`); empty for errors raised outside the catalog. */
+    val code: String = "",
 )
 
 object ErrorCatalog {
 
     fun of(code: ErrorCode, detail: String? = null): ErrorInfo {
-        val base = table[code] ?: DEFAULT
+        val base = (table[code] ?: DEFAULT).copy(code = code.code)
         return if (detail.isNullOrBlank()) base else base.copy(messageAr = base.messageAr + " (" + detail + ")")
     }
 

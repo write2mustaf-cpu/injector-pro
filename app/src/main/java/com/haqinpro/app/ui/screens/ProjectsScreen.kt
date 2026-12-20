@@ -50,21 +50,54 @@ import com.haqinpro.core.model.Stage
 import com.haqinpro.core.util.Formatters
 import com.haqinpro.app.ui.components.HaqinIconButton
 import com.haqinpro.app.ui.components.HaqinTextButton
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 
 @Composable
 fun ProjectsScreen(
     viewModel: ProjectsViewModel,
     onOpen: (ProjectEntity) -> Unit,
     onNewProject: () -> Unit,
+    onBatch: (List<String>) -> Unit = {},
 ) {
     val projects by viewModel.list.collectAsStateSafe()
+    val selected by viewModel.selected.collectAsStateSafe()
     var pendingDelete by remember { mutableStateOf<ProjectEntity?>(null) }
 
     Column(Modifier.fillMaxSize()) {
         GlassTopBar(
-            title = "المشاريع",
-            subtitle = "${projects.size} مشروع",
+            title = if (selected.isEmpty()) "المشاريع" else "${selected.size} محدد",
+            subtitle = if (selected.isEmpty()) {
+                "${projects.size} مشروع · اضغط مطولاً لتحديد عدة مشاريع"
+            } else {
+                "الإعدادات تُنسخ من أول مشروع محدد"
+            },
             collapsed = true,
+            actions = {
+                if (selected.isNotEmpty()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Space.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HaqinIconButton(onClick = { viewModel.clearSelection() }) {
+                            Icon(
+                                Icons.Rounded.Close,
+                                contentDescription = "إلغاء التحديد",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        HaqinPrimaryButton(
+                            text = "تعديل دفعة",
+                            onClick = {
+                                val ids = projects.map { it.id }.filter { it in selected }
+                                viewModel.clearSelection()
+                                onBatch(ids)
+                            },
+                            enabled = selected.size >= 2,
+                        )
+                    }
+                }
+            },
         )
         if (projects.isEmpty()) {
             EmptyState(
@@ -82,7 +115,11 @@ fun ProjectsScreen(
                     Box(Modifier.padding(vertical = 4.dp)) {
                         ProjectCard(
                             project = project,
-                            onClick = { onOpen(project) },
+                            selected = project.id in selected,
+                            onClick = {
+                                if (selected.isEmpty()) onOpen(project) else viewModel.toggleSelection(project.id)
+                            },
+                            onLongClick = { viewModel.toggleSelection(project.id) },
                             onDelete = { pendingDelete = project },
                         )
                     }
@@ -111,7 +148,13 @@ fun ProjectsScreen(
 }
 
 @Composable
-private fun ProjectCard(project: ProjectEntity, onClick: () -> Unit, onDelete: () -> Unit) {
+private fun ProjectCard(
+    project: ProjectEntity,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val palette = haqinPalette()
     val stage = Stage.fromName(project.stage)
     val (badgeColor, badgeTextColor) = when (stage) {
@@ -119,19 +162,27 @@ private fun ProjectCard(project: ProjectEntity, onClick: () -> Unit, onDelete: (
         Stage.INSTALLED, Stage.VERIFIED -> palette.successContainer to palette.onSuccessContainer
         else -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
     }
-    HaqinCard(onClick = onClick) {
+    HaqinCard(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        selected = selected,
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
                     .size(46.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Rounded.Extension,
+                    if (selected) Icons.Rounded.Check else Icons.Rounded.Extension,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = if (selected) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.primary,
                 )
             }
             Spacer(Modifier.width(Space.sm))

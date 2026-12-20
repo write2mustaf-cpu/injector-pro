@@ -76,6 +76,7 @@ fun BuildScreen(
                     title = state.error!!.titleAr,
                     message = state.error!!.messageAr,
                     solution = state.error!!.solutionAr,
+                    code = state.error!!.code,
                 )
             }
             Spacer(Modifier.height(Space.lg))

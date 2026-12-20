@@ -105,6 +105,33 @@ class PayloadRuntimeTest {
     }
 
     @Test
+    fun inline_button_sits_inside_the_content_with_its_label() {
+        val inline = json.replace(
+            "\"btn\":{\"sh\":\"ROUNDED\"",
+            "\"btn\":{\"md\":\"INLINE\",\"lb\":\"قناتنا\",\"sh\":\"ROUNDED\"",
+        )
+        val cfg = Cfg.parse(inline)
+        assertEquals("INLINE", cfg.fab.mode)
+        assertEquals("قناتنا", cfg.fab.label)
+
+        val host = activity()
+        FabController.attach(host, cfg)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val content = host.findViewById<ViewGroup>(android.R.id.content)
+        val button = (0 until content.childCount)
+            .map { content.getChildAt(it) }
+            .filterIsInstance<TextView>()
+            .firstOrNull { it.text?.contains("قناتنا") == true }
+        assertNotNull("the inline button must be a direct child of the content view", button)
+        assertTrue("inline buttons are not draggable", button!!.hasOnClickListeners())
+        assertTrue(
+            "inline buttons keep their measured height",
+            button.layoutParams.height > 0,
+        )
+    }
+
+    @Test
     fun broken_config_never_reaches_the_host_app() {
         // The parser is strict, but Hook.load wraps it in try/catch so the host never sees it.
         var thrown: Throwable? = null
