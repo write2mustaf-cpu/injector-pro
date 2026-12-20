@@ -56,8 +56,9 @@ Gradle runs here take 2–5 minutes: background them (`... > /tmp/build.log 2>&1
 13. **Repack has two strategies.** The default copies raw compressed bytes (preserves the original methods). On `BUILD_FAILED`/`ZIP_*` the pipeline retries once with `normalize = true`, which re-encodes every entry and keeps `resources.arsc` + `.so` STORED and aligned. Never retry other codes — a storage or signing failure must surface as-is.
 14. **Container detection reads the archive layout, never the extension.** `Pipeline` copies the input as `input.<original-ext>` (it used to force `input.apk`, which silently broke `.apks`); `resolveContainer` returns "APK" only when the archive has a root `AndroidManifest.xml`, otherwise it extracts `base.apk`.
 15. **Split packages are refused at `UNPACKED` with `SPLIT_APK`.** Building only the base produces an APK that cannot install over the original; the message names the parts and the `bundletool --mode=universal` command. Universal `.apks` (single APK) still pass.
-16. **`fixture.apk` carries two real ARM ELF libs** (`arm64-v8a`, `armeabi-v7a`, `extractNativeLibs=false`) and `fixture-splits.apks` holds a genuine aapt2 split pair. Both come from `tools/make_fixtures.sh` — never edit them by hand.
-17. **Signing key is committed on purpose** (`keystore/haqin-build.p12`, alias `haqin`, password `haqinbuild`). Changing it makes every installed copy impossible to upgrade. Override with `keystore.properties` for a private key; never commit that file.
+16. **Fixtures are generated, never hand-edited.** `tools/make_fixtures.sh` builds `fixture.apk` (Java + real ARM libs), `fixture-splits.apks` (aapt2 split pair) and `fixture-obfuscated.apk` (R8 `--release`, `BaseActivity` → `La;`, helper stripped, `ObfActivity` inherits `onCreate`). It exports `PATH` because the `apksigner` wrapper needs `java`.
+17. **`fixture.apk` carries two real ARM ELF libs** (`arm64-v8a`, `armeabi-v7a`, `extractNativeLibs=false`) and `fixture-splits.apks` holds a genuine aapt2 split pair. Both come from `tools/make_fixtures.sh` — never edit them by hand.
+18. **Signing key is committed on purpose** (`keystore/haqin-build.p12`, alias `haqin`, password `haqinbuild`). Changing it makes every installed copy impossible to upgrade. Override with `keystore.properties` for a private key; never commit that file.
 
 ## Adding a new injection type
 
