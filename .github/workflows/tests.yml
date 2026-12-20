@@ -36,8 +36,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # Robolectric UI tests launch androidx.activity.ComponentActivity, which only the
+      # debug variant declares (ui-test-manifest is a debugImplementation dependency).
       - name: Run unit tests
-        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest testReleaseUnitTest
+        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest
 
       - name: Publish test report
         if: always()

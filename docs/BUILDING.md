@@ -32,6 +32,7 @@ export JAVA_HOME=/path/to/jdk17
 |---|---|
 | `./gradlew assembleDebug` | بناء حزمة التطبيق (يترجم `:payload` إلى dex أولاً) |
 | `./gradlew test` | اختبارات الوحدات لكل الوحدات |
+| `./gradlew testDebugUnitTest` | ما تشغّله CI (نسخة debug) |
 | `./gradlew lintDebug` | Android Lint مع `warningsAsErrors` |
 | `./gradlew qualityCheck` | بوابة نظافة المصادر (لا TODO/FIXME، لا WebView، لا استثناءات مكتومة) |
 | `./gradlew assembleRelease` | نسخة release مصغّرة (R8) — تُوقّع بمفتاح الإصدار إن وُجد وإلا بمفتاح debug |
@@ -56,7 +57,7 @@ keyPassword=********
 | `-PlargeApkPath=/path/app.apk` | يشغّل `LargeApkInjectionTest` على حزمة كبيرة حقيقية |
 | `fixtureApkPath` / `payloadDexPath` | تُضبط تلقائياً بواسطة Gradle من `fixtures/` و`:payload` |
 
-الاختبارات تعمل على JVM (JUnit + Robolectric)، ولا تحتاج جهازاً أو محاكياً. `ScreenshotTest` يولّد لقطات الشاشة في `docs/screenshots/` في كل تشغيل.
+الاختبارات تعمل على JVM (JUnit + Robolectric)، ولا تحتاج جهازاً أو محاكياً. اختبارات الواجهة تُشغَّل على نسخة **debug** فقط، لأن `ComponentActivity` يُعلن في manifest عبر `ui-test-manifest` (اعتمادية debug). `ScreenshotTest` يولّد لقطات الشاشة في `docs/screenshots/` في كل تشغيل.
 
 ## استكشاف أخطاء البناء
 
