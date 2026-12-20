@@ -52,7 +52,7 @@
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **صفحة التنزيل المُنسّقة:** [`dist/index.html`](dist/index.html)
-- **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest)
+- **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest) — الملف المرفق هناك يُبنى في CI من نفس الوسم، وبصمته `41720e5958fd647f4866bd95d8d320226915223d62d37252f1e151e688a52ce5` (مُتحقَّق منه بـ `apksigner`: v1 + v2 + v3).
 
 ```bash
 sha256sum HaqinPro-1.1.0-release.apk
