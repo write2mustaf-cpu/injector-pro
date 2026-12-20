@@ -47,8 +47,8 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-1.5.0-release.apk`](dist/HaqinPro-1.5.0-release.apk) | 1.5.0 (8) | 3.4 م.ب | `PENDING` | **المفضّل** — R8، موقّع v1+v2+v3 |
-| [`HaqinPro-1.5.0-debug.apk`](dist/HaqinPro-1.5.0-debug.apk) | 1.5.0 (8) | 22.5 م.ب | `PENDING` | بلا تصغير، للتشخيص |
+| [`HaqinPro-1.5.0-release.apk`](dist/HaqinPro-1.5.0-release.apk) | 1.5.0 (8) | 3.4 م.ب | `6d21922c1ba1e5d21377502cb3a8b6bd3dc55488d4ec253b4d19fcaf7c58a0b0` | **المفضّل** — R8، موقّع v1+v2+v3 |
+| [`HaqinPro-1.5.0-debug.apk`](dist/HaqinPro-1.5.0-debug.apk) | 1.5.0 (8) | 22.5 م.ب | `bade0f69a13ce17c0463c39b947a11001c58465cd10e7d496b3c90240e69cf1e` | بلا تصغير، للتشخيص |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).
@@ -56,7 +56,7 @@
 
 ```bash
 sha256sum HaqinPro-1.5.0-release.apk
-# PENDING
+# 6d21922c1ba1e5d21377502cb3a8b6bd3dc55488d4ec253b4d19fcaf7c58a0b0
 ```
 
 > الحزمة موقّعة بمخططات **v1 + v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر:
@@ -228,7 +228,7 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 - **Injection:** a dependency-free Java payload is compiled to its own dex, merged as `classesN.dex`, and hooked with a single `invoke-static {p0}, …/Hook;->run(Landroid/app/Activity;)V` after `super.onCreate`. The payload never crashes the host app.
 - **Modules:** `:core` (models/errors/io), `:payload` (injected runtime), `:engine` (pipeline), `:app` (Compose UI).
 - **Build:** `./gradlew assembleDebug`, `./gradlew testDebugUnitTest lintDebug qualityCheck`. JDK 17, Android SDK 35, no aapt2 required.
-- **Download:** [`dist/HaqinPro-1.5.0-release.apk`](dist/HaqinPro-1.5.0-release.apk) — sha256 `PENDING`.
+- **Download:** [`dist/HaqinPro-1.5.0-release.apk`](dist/HaqinPro-1.5.0-release.apk) — sha256 `6d21922c1ba1e5d21377502cb3a8b6bd3dc55488d4ec253b4d19fcaf7c58a0b0`.
 
 Use it only on apps you own or are explicitly authorised to modify.
 
