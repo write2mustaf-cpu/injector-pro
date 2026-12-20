@@ -52,7 +52,10 @@ Gradle runs here take 2–5 minutes: background them (`... > /tmp/build.log 2>&1
 9. **A silent install cannot read app-private storage.** Both shell paths push the APK through stdin (`cat > /data/local/tmp/...`) and never hand the private path to `pm`.
 10. **Menu injection must never split `invoke-super` from its `move-result`.** `insertMenuHook` inserts *after* the host's `move-result` and writes our boolean into a brand-new local register (registerCount + 1). Inserting before it yields two `move-result`s in a row — a dex the verifier rejects, which only `DexInjectionUnitTest`'s opcode-order test catches. dexlib2's `Opcode.name` is the lowercase smali mnemonic (`invoke-super`, `move-result`), never uppercase.
 11. **`ErrorInfo` carries `code`** (`HAP-xxxx`) filled by `ErrorCatalog.of`. When you add an `ErrorCode`, the panel picks the code up automatically — do not hardcode codes in screens.
-12. **Signing key is committed on purpose** (`keystore/haqin-build.p12`, alias `haqin`, password `haqinbuild`). Changing it makes every installed copy impossible to upgrade. Override with `keystore.properties` for a private key; never commit that file.
+12. **Container detection reads the archive layout, never the extension.** `Pipeline` copies the input as `input.<original-ext>` (it used to force `input.apk`, which silently broke `.apks`); `resolveContainer` returns "APK" only when the archive has a root `AndroidManifest.xml`, otherwise it extracts `base.apk`.
+13. **Split packages are refused at `UNPACKED` with `SPLIT_APK`.** Building only the base produces an APK that cannot install over the original; the message names the parts and the `bundletool --mode=universal` command. Universal `.apks` (single APK) still pass.
+14. **`fixture.apk` carries two real ARM ELF libs** (`arm64-v8a`, `armeabi-v7a`, `extractNativeLibs=false`) and `fixture-splits.apks` holds a genuine aapt2 split pair. Both come from `tools/make_fixtures.sh` — never edit them by hand.
+15. **Signing key is committed on purpose** (`keystore/haqin-build.p12`, alias `haqin`, password `haqinbuild`). Changing it makes every installed copy impossible to upgrade. Override with `keystore.properties` for a private key; never commit that file.
 
 ## Adding a new injection type
 
