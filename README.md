@@ -47,16 +47,16 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-1.3.0-release.apk`](dist/HaqinPro-1.3.0-release.apk) | 1.3.0 (6) | 3.4 م.ب | `9820f373a111acf574f1affa7f5c3b9d3c51d2c4fb4a7d20d0d4cf60326b295a` | **المفضّل** — R8، موقّع v1+v2+v3 |
-| [`HaqinPro-1.3.0-debug.apk`](dist/HaqinPro-1.3.0-debug.apk) | 1.3.0 (6) | 22.5 م.ب | `69c26819110e8ec34241b2897a868275603047e05877f7ba868b3b2d0d53ff0a` | بلا تصغير، للتشخيص |
+| [`HaqinPro-1.4.0-release.apk`](dist/HaqinPro-1.4.0-release.apk) | 1.4.0 (7) | 3.4 م.ب | `PENDING` | **المفضّل** — R8، موقّع v1+v2+v3 |
+| [`HaqinPro-1.4.0-debug.apk`](dist/HaqinPro-1.4.0-debug.apk) | 1.4.0 (7) | 22.5 م.ب | `PENDING` | بلا تصغير، للتشخيص |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).
 - **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest) — الملف المرفق هناك يُبنى في CI من نفس الوسم بنفس المفتاح، وبصمته منشورة مع الإصدار في `SHA256SUMS.txt` (مُتحقَّق منها بـ `apksigner`: v1 + v2 + v3).
 
 ```bash
-sha256sum HaqinPro-1.3.0-release.apk
-# 9820f373a111acf574f1affa7f5c3b9d3c51d2c4fb4a7d20d0d4cf60326b295a
+sha256sum HaqinPro-1.4.0-release.apk
+# PENDING
 ```
 
 > الحزمة موقّعة بمخططات **v1 + v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر:
@@ -72,7 +72,9 @@ sha256sum HaqinPro-1.3.0-release.apk
 | المجال | ما تحصل عليه |
 |---|---|
 | **تحليل مبكر** | اسم الحزمة، الإصدار، min/targetSdk، عدد methods في كل dex، ABIs، الصلاحيات، الـ splits، الـ Application class، وكل الـ Activities مع تمييز الـ Launcher ونوعها (Activity / AppCompat / FragmentActivity / ComponentActivity / Compose) |
-| **كاشف عوائق** | حمايات معروفة (تشفير dex، تحقق توقيع، packer)، تطبيق ضخم أو مقسّم، نقص مساحة — مع تحذير واضح واقتراح بديل بدل الفشل الصامت، وتقدير ثقة لكل نقطة حقن |
+| **كاشف عوائق** | حمايات معروفة (تشفير dex، تحقق توقيع، packer)، تطبيق ضخم، نقص مساحة — مع تحذير واضح واقتراح بديل بدل الفشل الصامت، وتقدير ثقة لكل نقطة حقن |
+| **حزم مقسّمة** | تُكتشف من بنية الأرشيف لا من الامتداد: `.apks`/`.xapk`/`.apk` مُعاد التسمية كلها تُقرأ صحيحاً؛ الحزمة المقسّمة تُرفض برمز `SPLIT_APK` مع أمر `bundletool --mode=universal` الجاهز بدل إنتاج حزمة لا تُثبَّت |
+| **مكتبات أصلية** | تُحفظ STORED ومحاذاة 4KB/16KB، و`extractNativeLibs` يبقى كما هو — مُختبَر على مكتبات ELF حقيقية لمعماريتَي arm64-v8a وarmeabi-v7a |
 | **حقن الدايلوك** | عند فتح Activity محددة، عند فتح التطبيق، عند الخروج أو الرجوع، وبشروط: كل مرة، أول مرة، كل N مرات، مرة لكل إصدار، بعد تأخير X ثانية |
 | **تخصيص كامل** | عنوان ونص متعدد الأسطر (عربي/إنجليزي + روابط)، أيقونة أو صورة، ألوان الخلفية والنص والأزرار، الحواف والظل وحجم الخط، حتى 3 أزرار، قابل للإغلاق، وخانة «لا تعرض مجدداً» |
 | **إجراءات الأزرار** | إغلاق، فتح رابط، تيليجرام، واتساب، مشاركة، تقييم التطبيق، فتح Activity محددة، إغلاق التطبيق — مع سلاسل أحداث متعددة لكل زر |
@@ -106,7 +108,7 @@ sha256sum HaqinPro-1.3.0-release.apk
 
 ## 5. التثبيت والاستخدام
 
-1. نزّل `HaqinPro-1.3.0-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
+1. نزّل `HaqinPro-1.4.0-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
 2. اقبل شاشة الاستخدام العادلة عند أول تشغيل.
 3. اختر التطبيق من «المثبتة» أو من ملف على الجهاز.
 4. راجع التحليل والعوائق، ثم صمّم الدايلوك أو الزر في الاستوديو.
@@ -226,7 +228,7 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 - **Injection:** a dependency-free Java payload is compiled to its own dex, merged as `classesN.dex`, and hooked with a single `invoke-static {p0}, …/Hook;->run(Landroid/app/Activity;)V` after `super.onCreate`. The payload never crashes the host app.
 - **Modules:** `:core` (models/errors/io), `:payload` (injected runtime), `:engine` (pipeline), `:app` (Compose UI).
 - **Build:** `./gradlew assembleDebug`, `./gradlew testDebugUnitTest lintDebug qualityCheck`. JDK 17, Android SDK 35, no aapt2 required.
-- **Download:** [`dist/HaqinPro-1.3.0-release.apk`](dist/HaqinPro-1.3.0-release.apk) — sha256 `9820f373a111acf574f1affa7f5c3b9d3c51d2c4fb4a7d20d0d4cf60326b295a`.
+- **Download:** [`dist/HaqinPro-1.4.0-release.apk`](dist/HaqinPro-1.4.0-release.apk) — sha256 `PENDING`.
 
 Use it only on apps you own or are explicitly authorised to modify.
 

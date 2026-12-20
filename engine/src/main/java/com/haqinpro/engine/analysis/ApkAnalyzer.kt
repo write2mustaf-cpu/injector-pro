@@ -149,9 +149,11 @@ class ApkAnalyzer {
                 Finding(
                     id = "split-package",
                     titleAr = "حزمة مقسّمة",
-                    detailAr = "تم اكتشاف أجزاء: ${unpacked.splitNames.take(4).joinToString()}",
-                    suggestionAr = "يُعدّل الجزء الأساسي فقط؛ ثبّت الحزمة الكاملة بعد الدمج.",
-                    severity = Severity.WARNING,
+                    detailAr = "تم اكتشاف أجزاء: ${unpacked.splitNames.take(4).joinToString()}" +
+                        if (unpacked.splitNames.size > 4) " و${unpacked.splitNames.size - 4} أخرى" else "",
+                    suggestionAr = "لا يمكن تعديل الحزمة المقسّمة بأمان. وحّد الأجزاء: " +
+                        "bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks.",
+                    severity = Severity.BLOCKER,
                 )
             )
         }
@@ -217,23 +219,29 @@ class ApkAnalyzer {
 
     private data class Resolved(val file: File, val container: String, val splits: List<String>)
 
+    /**
+     * Decides whether [input] is an APK or a container of APKs. The decision is made from the
+     * archive layout, never from the file name alone: a renamed `.apks` must still work, and a
+     * plain APK saved with an odd extension must not be rejected.
+     */
     private fun resolveContainer(input: File, workDir: File, log: (String) -> Unit): Resolved {
         val extension = input.extension.lowercase()
-        if (extension == "apk") return Resolved(input, "APK", emptyList())
         if (extension == "aab") {
             throw EngineException(
                 ErrorCode.INPUT_NOT_APK,
                 "ملفات AAB تحتاج تحويلاً مسبقاً (bundletool). صدّر APKS من المتجر ثم أعد المحاولة."
             )
         }
-        // .apks / .xapk / .zip: look for the base APK inside.
         ZipArchive.open(input).use { archive ->
             if (archive.contains("AndroidManifest.xml")) {
                 return Resolved(input, "APK", emptyList())
             }
             val apkEntries = archive.entries.filter { it.name.endsWith(".apk") }
             if (apkEntries.isEmpty()) {
-                throw EngineException(ErrorCode.INPUT_NOT_APK, "لا يوجد APK داخل الحاوية")
+                throw EngineException(
+                    ErrorCode.INPUT_NOT_APK,
+                    "لا يوجد AndroidManifest.xml ولا APK داخل الملف؛ تأكد أنه حزمة أندرويد سليمة."
+                )
             }
             val base = apkEntries.firstOrNull { it.name == "base.apk" }
                 ?: apkEntries.firstOrNull { it.name.contains("base-") }

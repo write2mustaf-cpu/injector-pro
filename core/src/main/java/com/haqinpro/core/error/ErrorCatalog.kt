@@ -95,8 +95,8 @@ object ErrorCatalog {
         ),
         ErrorCode.SPLIT_APK to ErrorInfo(
             "حزمة مقسّمة",
-            "هذا الملف جزء من حزمة مقسّمة ولا يعمل وحده.",
-            "اختر ملف .apks أو .xapk الكامل، أو دمج الأجزاء أولاً."
+            "الملف حزمة مقسّمة إلى أجزاء (base + config)، وتعديل الجزء الأساسي وحده ينتج حزمة لا تُثبَّت فوق الأصل.",
+            "وحّد الأجزاء أولاً: bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks ثم اختر ملف app.apks."
         ),
         ErrorCode.ANALYSIS_FAILED to ErrorInfo(
             "تعذر تحليل التطبيق",

@@ -50,6 +50,7 @@ tasks.withType<Test>().configureEach {
     val largeApk = project.findProperty("largeApkPath") as String?
         ?: rootProject.file("app/build/outputs/apk/debug/app-debug.apk").takeIf { it.exists() }?.absolutePath
     if (largeApk != null) systemProperty("largeApkPath", largeApk)
+    systemProperty("splitsFixturePath", file("src/test/resources/fixtures/fixture-splits.apks").absolutePath)
     maxHeapSize = "2g"
 }
 

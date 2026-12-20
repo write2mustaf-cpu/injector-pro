@@ -74,7 +74,10 @@ class Pipeline(
         val dexWork = File(workspace, "dex")
         val unsignedApk = File(workspace, "unsigned.apk")
         val signedApk = File(workspace, "signed.apk")
-        val localInput = File(workspace, "input.apk")
+        // Keep the original extension: container resolution depends on the archive layout,
+        // and a renamed .apks must not be mistaken for a plain APK.
+        val inputExtension = request.inputApk.extension.lowercase().ifBlank { "apk" }
+        val localInput = File(workspace, "input.$inputExtension")
 
         IoUtils.requireFreeSpace(workspace, estimateNeeded(request.inputApk), storage.availableBytes(workspace))
 
@@ -98,6 +101,15 @@ class Pipeline(
                 "الحزمة: ${result.manifest.packageName} · ${result.dexFiles.size} dex · " +
                     "${result.abis.size} معمارية · حاوية ${result.container}"
             )
+            if (result.splitNames.isNotEmpty()) {
+                throw EngineException(
+                    ErrorCode.SPLIT_APK,
+                    "هذه حزمة مقسّمة (${result.splitNames.size} جزء إضافي: " +
+                        "${result.splitNames.take(3).joinToString()}). تعديل الجزء الأساسي وحده ينتج حزمة " +
+                        "لا تُثبَّت فوق التطبيق الأصلي. وحّد الأجزاء أولاً: " +
+                        "bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks ثم اختر app.apks."
+                )
+            }
             result
         }
 
