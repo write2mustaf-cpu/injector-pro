@@ -1,0 +1,36 @@
+name: فشل تثبيت
+description: الحزمة بُنيت ووُقّعت لكن التثبيت فشل أو رُفض.
+title: "[تثبيت]: "
+labels: ["install", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        معظم حالات الفشل سببها تعارض توقيع أو Play Protect أو صلاحية «مصادر غير معروفة».
+  - type: input
+    id: reason
+    attributes:
+      label: رمز/سبب الفشل الظاهر في التطبيق
+      placeholder: INSTALL_FAILED_UPDATE_INCOMPATIBLE — تعارض توقيع
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: تفاصيل إضافية
+      description: هل التطبيق الأصلي مثبّت؟ هل جرّبت حذفه؟ هل التثبيت صامت (Shizuku/جذر)؟
+    validations:
+      required: true
+  - type: input
+    id: android-version
+    attributes:
+      label: إصدار أندرويد والجهاز
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: السجل
+      render: text
+    validations:
+      required: true

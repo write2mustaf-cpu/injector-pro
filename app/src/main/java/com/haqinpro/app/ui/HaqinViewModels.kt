@@ -1,0 +1,453 @@
+package com.haqinpro.app.ui
+
+import android.content.Context
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.haqinpro.app.data.AppCatalog
+import com.haqinpro.app.data.AppSettings
+import com.haqinpro.app.data.ProjectEntity
+import com.haqinpro.app.data.ProjectRepository
+import com.haqinpro.app.data.SettingsRepository
+import com.haqinpro.app.data.TemplateRepository
+import com.haqinpro.app.data.ThemeMode
+import com.haqinpro.app.engine.BuildState
+import com.haqinpro.app.engine.EngineFacade
+import com.haqinpro.app.engine.Workspace
+import com.haqinpro.core.error.EngineException
+import com.haqinpro.core.error.ErrorCatalog
+import com.haqinpro.core.error.ErrorCode
+import com.haqinpro.core.error.ErrorInfo
+import com.haqinpro.core.model.AnalysisReport
+import com.haqinpro.core.model.InjectionSpec
+import com.haqinpro.core.model.TargetMode
+import com.haqinpro.core.util.JsonCodec
+import com.haqinpro.engine.pipeline.PipelineRequest
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+import javax.inject.Inject
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    projects: ProjectRepository,
+    settings: SettingsRepository,
+) : ViewModel() {
+    val projects: StateFlow<List<ProjectEntity>> = projects.projects
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val settingsState: StateFlow<AppSettings?> = settings.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+}
+
+@HiltViewModel
+class PickerViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val catalog: AppCatalog,
+    private val projects: ProjectRepository,
+    private val facade: EngineFacade,
+    private val workspace: Workspace,
+) : ViewModel() {
+
+    data class UiState(
+        val loading: Boolean = true,
+        val apps: List<AppCatalog.InstalledApp> = emptyList(),
+        val error: ErrorInfo? = null,
+        val busy: Boolean = false,
+        val status: String? = null,
+    )
+
+    private val _state = MutableStateFlow(UiState())
+    val state: StateFlow<UiState> = _state.asStateFlow()
+
+    fun load() {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(loading = true, error = null)
+            val apps = withContext(Dispatchers.IO) { runCatching { catalog.load() } }
+            _state.value = apps.fold(
+                onSuccess = { _state.value.copy(loading = false, apps = it) },
+                onFailure = {
+                    _state.value.copy(
+                        loading = false,
+                        error = ErrorCatalog.of(ErrorCode.INPUT_UNREADABLE, it.message),
+                    )
+                },
+            )
+        }
+    }
+
+    fun createFromInstalled(app: AppCatalog.InstalledApp, onReady: (String) -> Unit) {
+        if (_state.value.busy) return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(busy = true, status = "جارٍ استخراج الحزمة…")
+            try {
+                val id = UUID.randomUUID().toString()
+                val dir = workspace.projectDir(id)
+                val apk = withContext(Dispatchers.IO) {
+                    catalog.extractApk(app.packageName, File(dir, "input.apk"))
+                }
+                val report = facade.analyze(id, apk)
+                projects.create(
+                    id = id,
+                    name = app.label,
+                    packageName = report.packageName,
+                    versionName = report.versionName,
+                    versionCode = report.versionCode,
+                    inputPath = apk.absolutePath,
+                    spec = InjectionSpec(name = app.label),
+                )
+                _state.value = _state.value.copy(busy = false, status = null)
+                onReady(id)
+            } catch (error: Throwable) {
+                _state.value = _state.value.copy(
+                    busy = false,
+                    status = null,
+                    error = (error as? EngineException)?.info
+                        ?: ErrorCatalog.of(ErrorCode.INPUT_UNREADABLE, error.message),
+                )
+            }
+        }
+    }
+
+    fun createFromUri(uri: Uri, onReady: (String) -> Unit) {
+        if (_state.value.busy) return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(busy = true, status = "جارٍ نسخ الملف…")
+            try {
+                val id = UUID.randomUUID().toString()
+                val dir = workspace.projectDir(id)
+                val target = File(dir, "input.apk")
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        target.outputStream().use { output -> input.copyTo(output, 256 * 1024) }
+                    } ?: throw IllegalStateException("تعذر قراءة الملف")
+                }
+                _state.value = _state.value.copy(status = "جارٍ التحليل…")
+                val report = facade.analyze(id, target)
+                val displayName = uri.lastPathSegment?.substringAfterLast('/')?.removeSuffix(".apk")
+                    ?: report.packageName
+                projects.create(
+                    id = id,
+                    name = displayName.ifBlank { report.packageName },
+                    packageName = report.packageName,
+                    versionName = report.versionName,
+                    versionCode = report.versionCode,
+                    inputPath = target.absolutePath,
+                    spec = InjectionSpec(name = displayName),
+                )
+                _state.value = _state.value.copy(busy = false, status = null)
+                onReady(id)
+            } catch (error: Throwable) {
+                _state.value = _state.value.copy(
+                    busy = false,
+                    status = null,
+                    error = (error as? EngineException)?.info
+                        ?: ErrorCatalog.of(ErrorCode.INPUT_NOT_APK, error.message),
+                )
+            }
+        }
+    }
+
+    fun clearError() {
+        _state.value = _state.value.copy(error = null)
+    }
+}
+
+@HiltViewModel
+class AnalysisViewModel @Inject constructor(
+    private val projects: ProjectRepository,
+    private val facade: EngineFacade,
+) : ViewModel() {
+
+    data class UiState(
+        val loading: Boolean = true,
+        val project: ProjectEntity? = null,
+        val report: AnalysisReport? = null,
+        val error: ErrorInfo? = null,
+    )
+
+    private val _state = MutableStateFlow(UiState())
+    val state: StateFlow<UiState> = _state.asStateFlow()
+
+    private var loadedId: String? = null
+
+    fun load(projectId: String, force: Boolean = false) {
+        if (loadedId == projectId && !force) return
+        loadedId = projectId
+        viewModelScope.launch {
+            _state.value = UiState(loading = true)
+            val project = projects.byId(projectId)
+            if (project == null) {
+                _state.value = UiState(
+                    loading = false,
+                    error = ErrorCatalog.of(ErrorCode.INPUT_UNREADABLE, "المشروع غير موجود"),
+                )
+                return@launch
+            }
+            try {
+                val report = facade.analyze(projectId, File(project.inputPath), force)
+                _state.value = UiState(loading = false, project = project, report = report)
+            } catch (error: Throwable) {
+                _state.value = UiState(
+                    loading = false,
+                    project = project,
+                    error = (error as? EngineException)?.info
+                        ?: ErrorCatalog.of(ErrorCode.ANALYSIS_FAILED, error.message),
+                )
+            }
+        }
+    }
+}
+
+@HiltViewModel
+class StudioViewModel @Inject constructor(
+    private val projects: ProjectRepository,
+    private val templates: TemplateRepository,
+    private val facade: EngineFacade,
+    private val settings: SettingsRepository,
+    private val workspace: Workspace,
+) : ViewModel() {
+
+    private val _spec = MutableStateFlow(InjectionSpec())
+    val spec: StateFlow<InjectionSpec> = _spec.asStateFlow()
+
+    private val _report = MutableStateFlow<AnalysisReport?>(null)
+    val report: StateFlow<AnalysisReport?> = _report.asStateFlow()
+
+    private val _project = MutableStateFlow<ProjectEntity?>(null)
+    val project: StateFlow<ProjectEntity?> = _project.asStateFlow()
+
+    val templatesList = templates.templates.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        emptyList(),
+    )
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    fun load(projectId: String) {
+        viewModelScope.launch {
+            val project = projects.byId(projectId) ?: return@launch
+            _project.value = project
+            _spec.value = runCatching {
+                JsonCodec.json.decodeFromString<InjectionSpec>(project.specJson)
+            }.getOrDefault(InjectionSpec(name = project.name))
+            _report.value = facade.cachedAnalysis(projectId)
+                ?: runCatching { facade.analyze(projectId, File(project.inputPath)) }.getOrNull()
+        }
+    }
+
+    fun update(transform: (InjectionSpec) -> InjectionSpec) {
+        _spec.value = transform(_spec.value)
+    }
+
+    fun applyTemplate(template: TemplateRepository.Template) {
+        val current = _spec.value
+        _spec.value = template.spec.copy(
+            name = current.name,
+            target = current.target,
+        )
+        _message.value = "طُبّق القالب: ${template.name}"
+    }
+
+    fun saveAsTemplate(name: String) {
+        if (name.isBlank()) {
+            _message.value = "اكتب اسماً للقالب"
+            return
+        }
+        viewModelScope.launch {
+            templates.save(name, _spec.value)
+            _message.value = "حُفظ القالب: $name"
+        }
+    }
+
+    fun consumeMessage() {
+        _message.value = null
+    }
+
+    fun startBuild(projectId: String, onStarted: () -> Unit, onError: (ErrorInfo) -> Unit) {
+        val project = _project.value ?: return
+        val spec = _spec.value
+        viewModelScope.launch {
+            try {
+                projects.saveSpec(projectId, spec.name, spec)
+                val settingsValue = settings.settings.first()
+                val key = facade.signingKey(settingsValue.defaultKeyPath, settingsValue.defaultKeyAlias)
+                val output = facade.outputFor(projectId, spec.name)
+                val request = PipelineRequest(
+                    projectId = projectId,
+                    inputApk = File(project.inputPath),
+                    spec = spec,
+                    workRoot = workspace.root,
+                    outputFile = output,
+                    signingKey = key,
+                    signOptions = facade.signOptions(_report.value?.minSdk ?: 24, settingsValue.quickTest),
+                    quickTest = settingsValue.quickTest,
+                    keepWorkspace = settingsValue.keepWorkspace,
+                )
+                facade.prepare(request)
+                onStarted()
+            } catch (error: Throwable) {
+                onError(
+                    (error as? EngineException)?.info
+                        ?: ErrorCatalog.of(ErrorCode.SIGN_FAILED, error.message)
+                )
+            }
+        }
+    }
+}
+
+@HiltViewModel
+class BuildViewModel @Inject constructor(
+    val facade: EngineFacade,
+) : ViewModel() {
+    val state: StateFlow<BuildState> = facade.state
+
+    fun cancel() = facade.cancel()
+
+    fun reset() = facade.reset()
+}
+
+@HiltViewModel
+class ResultViewModel @Inject constructor(
+    private val projects: ProjectRepository,
+    val facade: EngineFacade,
+) : ViewModel() {
+
+    data class UiState(
+        val project: ProjectEntity? = null,
+        val output: File? = null,
+        val installMessage: String? = null,
+    )
+
+    private val _state = MutableStateFlow(UiState())
+    val state: StateFlow<UiState> = _state.asStateFlow()
+
+    fun load(projectId: String) {
+        viewModelScope.launch {
+            val project = projects.byId(projectId)
+            _state.value = UiState(
+                project = project,
+                output = project?.outputPath?.let { File(it) }?.takeIf { it.exists() },
+            )
+        }
+    }
+
+    fun markInstalled(projectId: String) {
+        viewModelScope.launch {
+            projects.recordStage(
+                id = projectId,
+                stage = com.haqinpro.core.model.Stage.INSTALLED,
+                status = com.haqinpro.core.model.StageStatus.SUCCEEDED,
+                message = "تم التثبيت",
+            )
+            load(projectId)
+        }
+    }
+}
+
+@HiltViewModel
+class ProjectsViewModel @Inject constructor(
+    private val projects: ProjectRepository,
+    private val workspace: Workspace,
+) : ViewModel() {
+
+    val list: StateFlow<List<ProjectEntity>> = projects.projects
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun delete(project: ProjectEntity) {
+        viewModelScope.launch { projects.delete(project, workspace.root) }
+    }
+}
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val settings: SettingsRepository,
+    private val keyStoreManager: com.haqinpro.engine.sign.KeyStoreManager,
+    @ApplicationContext private val context: Context,
+) : ViewModel() {
+
+    val state: StateFlow<AppSettings?> = settings.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    fun acceptConsent() {
+        viewModelScope.launch {
+            settings.acceptConsent()
+            ensureDefaultKey()
+        }
+    }
+
+    fun setTheme(mode: ThemeMode) = viewModelScope.launch { settings.setTheme(mode) }
+
+    fun setLanguage(language: String) = viewModelScope.launch { settings.setLanguage(language) }
+
+    fun setQuickTest(value: Boolean) = viewModelScope.launch { settings.setQuickTest(value) }
+
+    fun setKeepWorkspace(value: Boolean) = viewModelScope.launch { settings.setKeepWorkspace(value) }
+
+    fun setAlign16k(value: Boolean) = viewModelScope.launch { settings.setPageAlignment16k(value) }
+
+    fun setVerifyCrc(value: Boolean) = viewModelScope.launch { settings.setVerifyCrc(value) }
+
+    fun ensureDefaultKey() {
+        viewModelScope.launch {
+            runCatching { keyStoreManager.ensureDefaultKeyStore() }
+                .onSuccess { _message.value = "المفتاح الافتراضي جاهز: ${it.name}" }
+                .onFailure { _message.value = "تعذر إنشاء المفتاح: ${it.message}" }
+        }
+    }
+
+    fun createKey(alias: String, password: String) {
+        viewModelScope.launch {
+            if (alias.isBlank() || password.length < 6) {
+                _message.value = "الاسم مطلوب وكلمة المرور 6 أحرف على الأقل"
+                return@launch
+            }
+            runCatching {
+                keyStoreManager.createKey(alias, password.toCharArray())
+            }.onSuccess { file ->
+                settings.setDefaultKey(file.absolutePath, alias)
+                _message.value = "أُنشئ المفتاح $alias وحُفظ في ${file.name}"
+            }.onFailure {
+                _message.value = "تعذر إنشاء المفتاح: ${it.message}"
+            }
+        }
+    }
+
+    fun importKey(uri: Uri, password: String, alias: String?) {
+        viewModelScope.launch {
+            runCatching {
+                val temp = File(context.cacheDir, "import-${System.currentTimeMillis()}.p12")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    temp.outputStream().use { output -> input.copyTo(output) }
+                } ?: throw IllegalStateException("تعذر قراءة الملف")
+                val imported = keyStoreManager.importKey(temp, password.toCharArray())
+                val key = keyStoreManager.readKey(imported, password.toCharArray(), alias)
+                settings.setDefaultKey(imported.absolutePath, key.alias)
+                imported
+            }.onSuccess {
+                _message.value = "تم استيراد المفتاح: ${it.name}"
+            }.onFailure {
+                _message.value = "فشل الاستيراد: ${it.message}"
+            }
+        }
+    }
+
+    fun consumeMessage() {
+        _message.value = null
+    }
+}

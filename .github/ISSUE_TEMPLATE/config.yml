@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: الأسئلة الشائعة والدعم
+    url: https://github.com/write2mustaf-cpu/injector-pro/blob/main/docs/FAQ.md
+    about: راجع الأسئلة الشائعة أولاً — قد تجد الحل فوراً.
+  - name: سياسة الأمان
+    url: https://github.com/write2mustaf-cpu/injector-pro/security/policy
+    about: لا تفتح Issue عاماً لثغرة أمنية. استخدم التقرير الخاص.
+  - name: أحدث إصدار
+    url: https://github.com/write2mustaf-cpu/injector-pro/releases/latest
+    about: نزّل أحدث حزمة موقّعة ومُتحقَّق منها.

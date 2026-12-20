@@ -1,0 +1,114 @@
+package x.h0000000000000000.inj
+
+import android.app.Activity
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+
+/**
+ * Exercises the payload that is injected into the host app: the dialog must really appear
+ * with its buttons, and the floating button must be attached to the activity content.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class PayloadRuntimeTest {
+
+    private val json = """
+        {"v":1,"pkg":"com.example.host","onOpen":false,"onExit":false,"targets":[],
+         "dlg":{"t":"عنوان الدايلوك","m":"نص الرسالة","ic":"★","bg":"#FFFDF8","fg":"#2B2118",
+                "ac":"#D9733B","cr":24,"el":12,"fs":16,"cc":true,"dna":true,
+                "w":"OPEN","f":"EVERY","n":3,"dl":0,
+                "b":[{"l":"حسناً","a":"DISMISS","v":"","s":1},{"l":"زيارة","a":"URL","v":"https://example.com","s":0}]},
+         "btn":{"sh":"ROUNDED","c":"#D9733B","ic":"؟","al":100,"x":0.86,"y":0.8,"a":"DISMISS","v":""}}
+    """.trimIndent()
+
+    private fun activity(): Activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+
+    @Test
+    fun config_parses_the_dialog_and_its_buttons() {
+        val cfg = Cfg.parse(json)
+        assertNotNull(cfg.dialog)
+        assertEquals("عنوان الدايلوك", cfg.dialog.title)
+        assertEquals(2, cfg.dialog.buttons.size)
+        assertEquals("زيارة", cfg.dialog.buttons[1].label)
+        assertEquals("URL", cfg.dialog.buttons[1].action)
+        assertEquals("https://example.com", cfg.dialog.buttons[1].value)
+        assertTrue("primary flag survives parsing", cfg.dialog.buttons[0].primary)
+        assertNotNull("floating button config", cfg.fab)
+        assertEquals("؟", cfg.fab.icon)
+    }
+
+    @Test
+    fun dialog_is_shown_with_title_message_and_buttons() {
+        val host = activity()
+        DialogController.show(host, Cfg.parse(json), false)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val dialog = ShadowDialog.getLatestDialog()
+        assertNotNull("the injected dialog must be shown", dialog)
+        assertTrue("dialog must be visible", dialog!!.isShowing)
+
+        val texts = mutableListOf<String>()
+        collectTexts(dialog.window!!.decorView, texts)
+        assertTrue("title must be rendered, found $texts", texts.contains("عنوان الدايلوك"))
+        assertTrue("message must be rendered, found $texts", texts.contains("نص الرسالة"))
+        assertTrue("expected both buttons, found $texts", texts.containsAll(listOf("حسناً", "زيارة")))
+    }
+
+    @Test
+    fun floating_button_is_attached_to_the_host_content() {
+        val host = activity()
+        FabController.attach(host, Cfg.parse(json))
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val views = mutableListOf<View>()
+        collectViews(host.findViewById(android.R.id.content), views)
+        assertTrue(
+            "the overlay button must be attached to android.R.id.content",
+            views.any { it is TextView && it.text?.toString() == "؟" },
+        )
+    }
+
+    @Test
+    fun broken_config_never_reaches_the_host_app() {
+        // The parser is strict, but Hook.load wraps it in try/catch so the host never sees it.
+        var thrown: Throwable? = null
+        try {
+            Cfg.parse("{not valid json")
+        } catch (error: Throwable) {
+            thrown = error
+        }
+        assertNotNull("strict parser rejects corrupt json", thrown)
+
+        val host = activity()
+        Hook.run(host)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("host activity survives a payload call without config", !host.isFinishing)
+    }
+
+    private fun collectTexts(root: View, out: MutableList<String>) {
+        if (root is TextView) out.add(root.text?.toString().orEmpty())
+        if (root is ViewGroup) {
+            for (index in 0 until root.childCount) collectTexts(root.getChildAt(index), out)
+        }
+    }
+
+    private fun collectViews(root: View?, out: MutableList<View>) {
+        if (root == null) return
+        out.add(root)
+        if (root is ViewGroup) {
+            for (index in 0 until root.childCount) collectViews(root.getChildAt(index), out)
+        }
+    }
+}

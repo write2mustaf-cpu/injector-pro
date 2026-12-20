@@ -1,0 +1,23 @@
+name: سؤال أو استفسار
+description: كيف أفعل شيئاً، أو معنى خيار، أو تفسير رسالة.
+title: "[سؤال]: "
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: سؤالك
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: سياق إضافي
+      description: ماذا حاولت؟ ما النتيجة؟ ما الشاشة التي تقف عندها؟
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: تأكيد
+      options:
+        - label: راجعت README و docs/FAQ.md قبل السؤال.
+          required: true

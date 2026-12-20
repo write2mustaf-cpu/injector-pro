@@ -1,0 +1,303 @@
+package com.haqinpro.app.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import com.haqinpro.app.install.InstallResultReceiver
+import com.haqinpro.app.ui.ResultViewModel
+import com.haqinpro.app.ui.collectAsStateSafe
+import com.haqinpro.app.ui.components.DividerSoft
+import com.haqinpro.app.ui.components.GlassTopBar
+import com.haqinpro.app.ui.components.HaqinCard
+import com.haqinpro.app.ui.components.HaqinPrimaryButton
+import com.haqinpro.app.ui.components.HaqinSecondaryButton
+import com.haqinpro.app.ui.formatBytes
+import com.haqinpro.app.ui.theme.Space
+import com.haqinpro.app.ui.theme.haqinPalette
+import com.haqinpro.engine.install.InstallResult
+import com.haqinpro.engine.install.InstallResultBus
+import kotlinx.coroutines.flow.collectLatest
+
+@Composable
+fun ResultScreen(
+    projectId: String,
+    viewModel: ResultViewModel,
+    onBack: () -> Unit,
+    onOpenProjects: () -> Unit,
+) {
+    val state by viewModel.state.collectAsStateSafe()
+    val context = LocalContext.current
+    val palette = haqinPalette()
+    var installMessage by remember { mutableStateOf<String?>(null) }
+    var installError by remember { mutableStateOf<InstallResult?>(null) }
+
+    LaunchedEffect(projectId) { viewModel.load(projectId) }
+    LaunchedEffect(Unit) {
+        InstallResultBus.stream.collectLatest { result ->
+            if (result.success) {
+                installMessage = "تم التثبيت بنجاح"
+                installError = null
+                viewModel.markInstalled(projectId)
+            } else {
+                installError = result
+                installMessage = null
+            }
+        }
+    }
+
+    val project = state.project
+    val output = state.output
+
+    Column(Modifier.fillMaxSize()) {
+        GlassTopBar(title = "النتيجة", subtitle = project?.name, collapsed = true, onBack = onBack)
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(Space.screen),
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(Space.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .size(84.dp)
+                        .clip(CircleShape)
+                        .background(palette.successContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = palette.success,
+                        modifier = Modifier.size(44.dp),
+                    )
+                }
+                Spacer(Modifier.height(Space.md))
+                Text("الحزمة جاهزة", style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(Space.xxs))
+                Text(
+                    "حُقنت وأُعيد بناؤها ووُقّعت وتحقّقت بنجاح",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                if (output != null) {
+                    Spacer(Modifier.height(Space.sm))
+                    Text(
+                        "${output.name} · ${formatBytes(output.length())}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(Space.md))
+            HaqinCard {
+                InfoRow("اسم الحزمة", project?.packageName ?: "—")
+                DividerSoft(Modifier.padding(vertical = Space.xs))
+                InfoRow("الإصدار", "${project?.versionName ?: "—"} (${project?.versionCode ?: 0})")
+                DividerSoft(Modifier.padding(vertical = Space.xs))
+                InfoRow("التوقيع", project?.signatureSha256?.take(16)?.plus("…") ?: "افتراضي")
+                DividerSoft(Modifier.padding(vertical = Space.xs))
+                InfoRow("المسار", output?.parent ?: "—")
+            }
+
+            Spacer(Modifier.height(Space.lg))
+            HaqinPrimaryButton(
+                text = "تثبيت الآن",
+                onClick = {
+                    if (output != null && project != null) {
+                        val result = viewModel.facade.installer.startInstall(
+                            output,
+                            project.packageName,
+                            InstallResultReceiver::class.java,
+                        )
+                        if (!result.success) {
+                            installError = result
+                            if (result.needsUserAction) {
+                                runCatching {
+                                    context.startActivity(viewModel.facade.installer.unknownSourcesSettingsIntent())
+                                }
+                            }
+                        }
+                    }
+                },
+                enabled = output != null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(Space.sm))
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                HaqinSecondaryButton(
+                    "مشاركة",
+                    onClick = {
+                        if (output != null) {
+                            val uri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.files",
+                                output,
+                            )
+                            val share = Intent(Intent.ACTION_SEND).apply {
+                                type = "application/vnd.android.package-archive"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            runCatching { context.startActivity(Intent.createChooser(share, "مشاركة الحزمة")) }
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                HaqinSecondaryButton(
+                    "فتح التطبيق",
+                    onClick = {
+                        project?.let { p ->
+                            viewModel.facade.installer.launchIntent(p.packageName)?.let {
+                                runCatching { context.startActivity(it) }
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            if (installMessage != null) {
+                Spacer(Modifier.height(Space.md))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(palette.successContainer)
+                        .padding(Space.sm),
+                ) {
+                    Text(installMessage!!, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (installError != null) {
+                Spacer(Modifier.height(Space.md))
+                ErrorPanel(
+                    title = installError!!.code?.let {
+                        com.haqinpro.core.error.ErrorCatalog.of(it).titleAr
+                    } ?: "تعذر التثبيت",
+                    message = installError!!.code?.let {
+                        com.haqinpro.core.error.ErrorCatalog.of(it).messageAr
+                    } ?: (installError!!.detail ?: ""),
+                    solution = installError!!.code?.let {
+                        com.haqinpro.core.error.ErrorCatalog.of(it).solutionAr
+                    } ?: "جرّب حذف النسخة الأصلية ثم أعد التثبيت.",
+                )
+                if (installError!!.code == com.haqinpro.core.error.ErrorCode.INSTALL_SIGNATURE_MISMATCH) {
+                    Spacer(Modifier.height(Space.sm))
+                    HaqinSecondaryButton(
+                        "حذف النسخة الأصلية",
+                        onClick = {
+                            project?.let {
+                                runCatching {
+                                    context.startActivity(viewModel.facade.installer.uninstallIntent(it.packageName))
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(Space.lg))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Rounded.SystemUpdate,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(Space.xs))
+                Text(
+                    "بعد التثبيت افتح التطبيق للتأكد من ظهور الدايلوك أو الزر.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(Space.md))
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                HaqinSecondaryButton("كل المشاريع", onOpenProjects, Modifier.weight(1f))
+                HaqinSecondaryButton(
+                    "مشاركة الملف",
+                    onClick = {
+                        if (output != null) {
+                            val uri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.files",
+                                output,
+                            )
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "application/octet-stream"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            runCatching { context.startActivity(Intent.createChooser(send, "إرسال")) }
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(90.dp),
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}

@@ -1,0 +1,64 @@
+name: فشل بناء أو توقيع
+description: فشل في مرحلة Build أو Align أو Sign أو Verify.
+title: "[بناء]: "
+labels: ["build", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        أرفق المرحلة التي فشلت ورمز الخطأ الظاهر، فهذا يحدد السبب فوراً.
+  - type: dropdown
+    id: stage
+    attributes:
+      label: المرحلة التي فشلت
+      options:
+        - Selected (فك الحزمة)
+        - Unpacked
+        - Analyzed
+        - Configured
+        - Injected
+        - Built
+        - Aligned
+        - Signed
+        - Verified
+        - Installed
+    validations:
+      required: true
+  - type: input
+    id: error-code
+    attributes:
+      label: رمز الخطأ الداخلي
+      placeholder: BUILD_ZIP_DUPLICATE_ENTRY أو SIGN_KEY_PASSWORD
+    validations:
+      required: true
+  - type: textarea
+    id: message
+    attributes:
+      label: نص الخطأ كما ظهر
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: target-apk
+    attributes:
+      label: وصف الحزمة الهدف
+      description: الحجم، عدد dex، هل فيها native libs، هل هي مقسّمة أو AAB محوّل؟
+      placeholder: 68 م.ب، 4 dex، فيها libs/arm64-v8a، غير مقسّمة
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: السجل الكامل
+      description: زر «نسخ السجل» ثم الصق هنا.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: ما جرّبته
+      options:
+        - label: جرّبت زر «حل بديل» أو «إعادة المحاولة».
+        - label: جرّبت مفتاح التوقيع الافتراضي بدل مفتاحي.
+        - label: جرّبت «وضع الاختبار السريع».

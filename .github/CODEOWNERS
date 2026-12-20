@@ -1,0 +1,8 @@
+# المالك الافتراضي لكل المسارات
+* @write2mustaf-cpu
+
+# مسارات حسّاسة تحتاج مراجعة إضافية
+/engine/            @write2mustaf-cpu
+/payload/           @write2mustaf-cpu
+/.github/workflows/ @write2mustaf-cpu
+/SECURITY.md        @write2mustaf-cpu

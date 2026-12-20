@@ -1,0 +1,4 @@
+-keep class com.haqinpro.** { *; }
+-dontwarn org.jf.dexlib2.**
+-dontwarn com.google.common.**
+-keep class com.google.common.** { *; }

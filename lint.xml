@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!--
+      Dependency-update hints stay visible in every report but never gate a build: moving to AGP 9
+      and the 2026 AndroidX line requires compileSdk 36 and Gradle 9, which is tracked as separate
+      work. Every other check is enforced with warnings treated as errors.
+    -->
+    <issue id="GradleDependency" severity="informational" />
+    <issue id="AndroidGradlePluginVersion" severity="informational" />
+</lint>

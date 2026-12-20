@@ -1,0 +1,404 @@
+package com.haqinpro.engine.pipeline
+
+import com.haqinpro.core.error.EngineException
+import com.haqinpro.core.error.ErrorCode
+import com.haqinpro.core.model.AnalysisReport
+import com.haqinpro.core.model.InjectionSpec
+import com.haqinpro.core.model.PayloadConfig
+import com.haqinpro.core.model.Stage
+import com.haqinpro.core.model.StageStatus
+import com.haqinpro.core.model.TargetMode
+import com.haqinpro.core.util.IoUtils
+import com.haqinpro.core.util.StorageProbe
+import com.haqinpro.engine.analysis.ApkAnalyzer
+import com.haqinpro.engine.analysis.UnpackedApk
+import com.haqinpro.engine.dex.DexAnalyzer
+import com.haqinpro.engine.dex.DexInjector
+import com.haqinpro.engine.dex.InjectionScanner
+import com.haqinpro.engine.log.EngineLogger
+import com.haqinpro.engine.payload.PayloadBuilder
+import com.haqinpro.engine.sign.ApkSignerWrapper
+import com.haqinpro.engine.sign.SignOptions
+import com.haqinpro.engine.sign.SigningKey
+import com.haqinpro.engine.verify.ApkVerifierWrapper
+import com.haqinpro.engine.verify.VerifyReport
+import java.io.File
+
+data class PipelineRequest(
+    val projectId: String,
+    val inputApk: File,
+    val spec: InjectionSpec,
+    val workRoot: File,
+    val outputFile: File,
+    val signingKey: SigningKey,
+    val signOptions: SignOptions = SignOptions(),
+    val quickTest: Boolean = false,
+    val keepWorkspace: Boolean = false,
+)
+
+data class PipelineResult(
+    val output: File,
+    val analysis: AnalysisReport,
+    val verification: VerifyReport,
+    val repack: RepackStats,
+    val signSchemes: List<String>,
+    val payloadPackage: String,
+    val injectedTargets: List<String>,
+    val durationMs: Long,
+)
+
+interface StageListener {
+    fun onStage(stage: Stage, status: StageStatus, message: String, detail: String? = null)
+}
+
+/**
+ * The processing line. Every stage is explicit, logged, and leaves its artifacts on
+ * disk, so a failure at (for example) signing can be retried without repeating the
+ * injection work.
+ */
+class Pipeline(
+    private val payloadBuilder: PayloadBuilder,
+    private val logger: EngineLogger,
+    private val storage: StorageProbe,
+    private val analyzer: ApkAnalyzer = ApkAnalyzer(),
+    private val builder: ApkBuilder = ApkBuilder(),
+    private val signer: ApkSignerWrapper = ApkSignerWrapper(),
+    private val verifier: ApkVerifierWrapper = ApkVerifierWrapper(),
+) {
+
+    fun execute(request: PipelineRequest, listener: StageListener): PipelineResult {
+        val startedAt = System.currentTimeMillis()
+        val workspace = File(request.workRoot, request.projectId)
+        workspace.mkdirs()
+        val dexWork = File(workspace, "dex")
+        val unsignedApk = File(workspace, "unsigned.apk")
+        val signedApk = File(workspace, "signed.apk")
+        val localInput = File(workspace, "input.apk")
+
+        IoUtils.requireFreeSpace(workspace, estimateNeeded(request.inputApk), storage.availableBytes(workspace))
+
+        val input = stage(Stage.SELECTED, listener) {
+            if (request.inputApk.absolutePath != localInput.absolutePath) {
+                request.inputApk.inputStream().use { inputStream ->
+                    localInput.outputStream().use { output ->
+                        IoUtils.copy(inputStream, output)
+                    }
+                }
+            }
+            logger.info("SELECTED", "نسخ المدخل (${localInput.length()} بايت) إلى مساحة العمل")
+            localInput
+        }
+
+        val unpacked = stage(Stage.UNPACKED, listener) {
+            IoUtils.deleteRecursively(dexWork)
+            val result = analyzer.unpack(input, workspace) { logger.info("UNPACKED", it) }
+            logger.info(
+                "UNPACKED",
+                "الحزمة: ${result.manifest.packageName} · ${result.dexFiles.size} dex · " +
+                    "${result.abis.size} معمارية · حاوية ${result.container}"
+            )
+            result
+        }
+
+        val analysis = stage(Stage.ANALYZED, listener) {
+            val report = analyzer.analyze(unpacked) { logger.info("ANALYZED", it) }
+            report.blockers.forEach { logger.warn("ANALYZED", "${it.titleAr}: ${it.detailAr}") }
+            report
+        }
+
+        val plan = stage(Stage.CONFIGURED, listener) { buildPlan(request.spec, analysis, request.projectId) }
+
+        val injection = stage(Stage.INJECTED, listener) {
+            inject(unpacked, plan, dexWork)
+        }
+
+        val repack = stage(Stage.BUILT, listener) {
+            IoUtils.deleteRecursively(unsignedApk)
+            val pageAlignment = 16 * 1024
+            val stats = builder.build(
+                RepackRequest(
+                    input = unpacked.sourceApk,
+                    output = unsignedApk,
+                    replacements = injection.replacements,
+                    additions = mapOf(plan.payloadDexName to injection.payloadDex),
+                    removals = injection.removals,
+                    stripSignatures = true,
+                    pageAlignment = pageAlignment,
+                )
+            )
+            logger.info("BUILT", "أُعيد بناء الحزمة: ${stats.entryCount} مدخل، ${stats.bytes} بايت")
+            stats
+        }
+
+        stage(Stage.ALIGNED, listener) {
+            val misaligned = ApkBuilder.misalignedEntries(unsignedApk)
+            if (misaligned.isNotEmpty()) {
+                logger.warn("ALIGNED", "${misaligned.size} مدخل غير محاذ، إعادة بناء")
+                builder.build(
+                    RepackRequest(
+                        input = unsignedApk,
+                        output = File(workspace, "aligned.apk"),
+                        stripSignatures = false,
+                        pageAlignment = 16 * 1024,
+                    )
+                )
+                File(workspace, "aligned.apk").copyTo(unsignedApk, overwrite = true)
+                val again = ApkBuilder.misalignedEntries(unsignedApk)
+                if (again.isNotEmpty()) {
+                    throw EngineException(ErrorCode.ALIGN_FAILED, "${again.size} مدخل")
+                }
+            }
+            logger.info("ALIGNED", "جميع المدخلات محاذاة على 4KB/16KB")
+            repack
+        }
+
+        val signResult = stage(Stage.SIGNED, listener) {
+            IoUtils.deleteRecursively(signedApk)
+            val result = signer.sign(
+                unsignedApk,
+                signedApk,
+                request.signingKey,
+                request.signOptions.copy(minSdk = maxOf(analysis.minSdk, 21)),
+            )
+            logger.info("SIGNED", "وُقّعت الحزمة: ${result.schemes.joinToString(", ")}")
+            result
+        }
+
+        val verification = stage(Stage.VERIFIED, listener) {
+            val report = verifier.verify(signedApk, maxOf(analysis.minSdk, 21), checkCrc = !request.quickTest)
+            if (!report.valid) {
+                logger.error("VERIFIED", report.summaryAr())
+                throw EngineException(ErrorCode.VERIFY_FAILED, report.errors.firstOrNull())
+            }
+            logger.success("VERIFIED", report.summaryAr())
+            report
+        }
+
+        request.outputFile.parentFile?.mkdirs()
+        signedApk.copyTo(request.outputFile, overwrite = true)
+        logger.success("VERIFIED", "الحزمة النهائية: ${request.outputFile.absolutePath}")
+
+        if (!request.keepWorkspace) {
+            IoUtils.deleteRecursively(dexWork)
+            IoUtils.deleteRecursively(unsignedApk)
+        }
+
+        return PipelineResult(
+            output = request.outputFile,
+            analysis = analysis,
+            verification = verification,
+            repack = repack,
+            signSchemes = signResult.schemes,
+            payloadPackage = plan.payloadPackage,
+            injectedTargets = plan.targets,
+            durationMs = System.currentTimeMillis() - startedAt,
+        )
+    }
+
+    data class Plan(
+        val token: String,
+        val payloadPackage: String,
+        val payloadDexName: String,
+        val hookClass: String,
+        val targets: List<String>,
+        val applicationTarget: String?,
+        val attachTargets: Set<String>,
+        val removals: Set<String>,
+        val strippedDex: Map<String, ByteArray>,
+        val pageActivity: String?,
+        val removePrevious: Boolean,
+        val previousInjections: List<InjectionScanner.Found>,
+        val config: PayloadConfig,
+        val metaKey: String,
+    )
+
+    data class InjectionOutput(
+        val replacements: Map<String, ByteArray>,
+        val payloadDex: ByteArray,
+        val removals: Set<String> = emptySet(),
+    )
+
+    private fun buildPlan(spec: InjectionSpec, analysis: AnalysisReport, projectId: String): Plan {
+        val token = PayloadBuilder.tokenFor(analysis.packageName, analysis.versionCode, projectId)
+        val payloadPackage = payloadBuilder.payloadPackage(token)
+        val hookClass = payloadBuilder.hookClass(token)
+
+        val targets: List<String> = when (spec.target.mode) {
+            TargetMode.LAUNCHER -> listOfNotNull(analysis.launcherActivity?.name)
+                .ifEmpty {
+                    throw EngineException(
+                        ErrorCode.ACTIVITY_NOT_FOUND,
+                        "لا توجد شاشة رئيسية معلنة؛ اختر «كل الشاشات» أو شاشة محددة."
+                    )
+                }
+            TargetMode.SPECIFIC -> spec.target.activities.ifEmpty {
+                throw EngineException(ErrorCode.CONFIG_INVALID, "لم يتم اختيار أي شاشة")
+            }
+            TargetMode.ALL -> analysis.activities.map { it.name }
+            TargetMode.APPLICATION -> emptyList()
+        }
+        val applicationTarget = if (spec.target.mode == TargetMode.APPLICATION) {
+            analysis.applicationClass ?: throw EngineException(
+                ErrorCode.INJECTION_UNSUPPORTED,
+                "التطبيق لا يعرّف Application خاصة؛ اختر شاشة بدلاً من ذلك."
+            )
+        } else {
+            null
+        }
+        if (spec.isEmpty()) {
+            throw EngineException(ErrorCode.CONFIG_INVALID, "لا يوجد دايلوك ولا زر ولا قفل ولا صفحة للحقن")
+        }
+        val dialog = spec.dialog
+        if (dialog != null && dialog.title.isBlank() && dialog.message.isBlank()) {
+            throw EngineException(ErrorCode.CONFIG_INVALID, "الدايلوك بلا عنوان أو نص")
+        }
+        if (spec.lock.enabled && !spec.lock.hasPassword) {
+            throw EngineException(ErrorCode.CONFIG_INVALID, "القفل مفعّل بلا كلمة مرور")
+        }
+        if (spec.page.enabled && spec.page.title.isBlank() && spec.page.message.isBlank()) {
+            throw EngineException(ErrorCode.CONFIG_INVALID, "الصفحة بلا عنوان أو نص")
+        }
+
+        val config = PayloadConfig.build(spec, payloadPackage, targets)
+        val nextDex = analysis.dexFiles.size + 1
+        val attachTargets = if (spec.lock.enabled) targets.toSet() else emptySet()
+        val pageActivity = if (spec.page.enabled) "$payloadPackage.${PayloadConfig.PAGE_ACTIVITY}" else null
+        return Plan(
+            token = token,
+            payloadPackage = payloadPackage,
+            payloadDexName = "classes$nextDex.dex",
+            hookClass = hookClass,
+            targets = targets,
+            applicationTarget = applicationTarget,
+            attachTargets = attachTargets,
+            removals = emptySet(),
+            strippedDex = emptyMap(),
+            pageActivity = pageActivity,
+            removePrevious = spec.target.removePrevious,
+            previousInjections = emptyList(),
+            config = config,
+            metaKey = payloadPackage + PayloadConfig.META_SUFFIX,
+        )
+    }
+
+    private fun inject(unpacked: UnpackedApk, plan: Plan, dexWork: File): InjectionOutput {
+        val manifest = unpacked.manifest
+        val previous = InjectionScanner.scan(manifest.metaDataNames(), unpacked.dexFiles)
+        val removals = mutableSetOf<String>()
+        val stripped = mutableMapOf<String, ByteArray>()
+        if (previous.isNotEmpty()) {
+            logger.warn(
+                "INJECTED",
+                "حقن سابق: " + previous.joinToString(" ، ") { it.summaryAr }
+            )
+        }
+        if (previous.isNotEmpty() && plan.removePrevious) {
+            val packages = previous.map { it.packageName }.toSet()
+            stripped.putAll(InjectionScanner.strip(unpacked.dexFiles, packages))
+            previous.forEach { found ->
+                removals.addAll(found.payloadDexFiles)
+                manifest.removeMetaDataWhere { key -> found.metaKeys.contains(key) }
+                if (found.packageName == plan.payloadPackage) {
+                    manifest.removeActivity(found.packageName + "." + PayloadConfig.PAGE_ACTIVITY)
+                }
+            }
+            logger.info(
+                "INJECTED",
+                "أُزيل الحقن السابق: ${removals.size} dex · ${stripped.size} ملف معدّل"
+            )
+        }
+
+        manifest.addMetaData(plan.metaKey, plan.config.toJson())
+        if (plan.pageActivity != null) {
+            manifest.addActivity(plan.pageActivity, exported = false)
+            logger.info("INJECTED", "سُجّلت الصفحة المحقونة: ${plan.pageActivity}")
+        }
+        if (plan.config.lock?.bio == true) {
+            manifest.addPermission("android.permission.USE_BIOMETRIC")
+        }
+        val manifestBytes = manifest.toBytes()
+
+        val replacements = mutableMapOf<String, ByteArray>()
+        replacements.putAll(stripped)
+        replacements["AndroidManifest.xml"] = manifestBytes
+
+        val remaining = plan.targets.toMutableSet()
+        for ((name, file) in unpacked.dexFiles) {
+            // Stripped dex (previous payload removed) must be the base for new injection.
+            val bytes = replacements[name] ?: file.readBytes()
+            val inDex = plan.targets.map { DexAnalyzer.descriptorOf(it) }.filter { descriptor ->
+                try {
+                    DexAnalyzer.containsClass(file, descriptor)
+                } catch (error: Throwable) {
+                    logger.warn("INJECTED", "تعذر فحص $name: ${error.javaClass.simpleName} ${error.message}")
+                    false
+                }
+            }.toSet()
+            val appInDex = plan.applicationTarget
+                ?.let { DexAnalyzer.descriptorOf(it) }
+                ?.takeIf { descriptor ->
+                    runCatching { DexAnalyzer.containsClass(file, descriptor) }.getOrDefault(false)
+                }
+            if (inDex.isEmpty() && appInDex == null) continue
+            if (!DexInjector.hasMethodRoom(bytes)) {
+                throw EngineException(ErrorCode.METHOD_LIMIT, name)
+            }
+            val result = DexInjector.inject(
+                dexBytes = bytes,
+                hookClass = plan.hookClass,
+                targets = inDex,
+                applicationTargets = setOfNotNull(appInDex),
+                attachTargets = inDex.filter { plan.attachTargets.contains(DexAnalyzer.classNameOf(it)) }
+                    .toSet(),
+            )
+            if (result.injectedClasses.isNotEmpty()) {
+                replacements[name] = result.dex
+                remaining.removeAll(result.injectedClasses.map { DexAnalyzer.classNameOf(it) })
+                logger.info(
+                    "INJECTED",
+                    "$name: ${result.injectedClasses.size} نقطة حقن" +
+                        if (result.createdMethods.isNotEmpty()) " (أُنشئت onCreate في ${result.createdMethods.size})" else ""
+                )
+            }
+        }
+        if (remaining.isNotEmpty()) {
+            throw EngineException(
+                ErrorCode.ACTIVITY_NOT_FOUND,
+                remaining.take(3).joinToString() + " | " +
+                    logger.snapshot().takeLast(5).joinToString(" ; ") { it.message }
+            )
+        }
+        if (plan.applicationTarget != null && replacements.size == 1) {
+            throw EngineException(ErrorCode.ACTIVITY_NOT_FOUND, plan.applicationTarget)
+        }
+
+        val payloadDex = payloadBuilder.buildDex(plan.token)
+        dexWork.mkdirs()
+        File(dexWork, plan.payloadDexName).writeBytes(payloadDex)
+        logger.info("INJECTED", "الحمولة: ${plan.payloadDexName} (${payloadDex.size} بايت) باسم ${plan.payloadPackage}")
+        return InjectionOutput(replacements, payloadDex, removals)
+    }
+
+    private fun estimateNeeded(input: File): Long {
+        val size = if (input.exists()) input.length() else 0L
+        return size * 3 + 96L * 1024 * 1024
+    }
+
+    private fun <T> stage(stage: Stage, listener: StageListener, block: () -> T): T {
+        listener.onStage(stage, StageStatus.STARTED, stage.labelAr)
+        val start = System.currentTimeMillis()
+        try {
+            val result = block()
+            val elapsed = System.currentTimeMillis() - start
+            logger.success(stage.name, "${stage.labelAr} (${elapsed}ms)")
+            listener.onStage(stage, StageStatus.SUCCEEDED, stage.labelAr, "${elapsed}ms")
+            return result
+        } catch (error: Throwable) {
+            val engineError = error as? EngineException
+                ?: EngineException.wrap(ErrorCode.UNKNOWN, error, error.message)
+            logger.error(stage.name, "${engineError.code.code} ${engineError.info.titleAr}: ${engineError.detail ?: ""}")
+            listener.onStage(stage, StageStatus.FAILED, engineError.info.titleAr, engineError.detail)
+            throw engineError
+        }
+    }
+}

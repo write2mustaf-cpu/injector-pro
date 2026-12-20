@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاقن برو — التحميل</title>
+<style>
+  :root{
+    --cream:#FBF6EC; --surface:#FFFFFF; --ink:#2B2118; --muted:#7A6A5B;
+    --primary:#D9733B; --primary2:#E9955C; --olive:#6E8B4A; --line:#EDE3D2;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:
+      radial-gradient(900px 420px at 85% -10%, #F6E7D2 0%, transparent 60%),
+      radial-gradient(700px 380px at 0% 0%, #F3EADB 0%, transparent 55%),
+      var(--cream);
+    color:var(--ink); font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,system-ui,sans-serif;
+    line-height:1.7; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:860px; margin:0 auto; padding:40px 20px 72px}
+  header{display:flex; align-items:center; gap:14px; margin-bottom:34px}
+  .logo{
+    width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;
+    background:linear-gradient(135deg,var(--primary),var(--primary2)); color:#fff;
+    box-shadow:0 10px 24px rgba(217,115,59,.28);
+  }
+  h1{font-size:30px;margin:0;font-weight:800;letter-spacing:-.3px}
+  .sub{color:var(--muted);font-size:14px;margin-top:2px}
+  .hero{
+    background:var(--surface); border:1px solid var(--line); border-radius:24px;
+    padding:26px 24px; box-shadow:0 18px 40px rgba(43,33,24,.06); margin-bottom:26px;
+  }
+  .hero p{margin:0 0 18px; color:#4A3D31}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:10px;
+    height:52px; padding:0 26px; border-radius:999px; text-decoration:none; font-weight:700;
+    color:#fff; background:linear-gradient(135deg,var(--primary),var(--primary2));
+    box-shadow:0 12px 26px rgba(217,115,59,.30); transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover{transform:translateY(-2px); box-shadow:0 16px 30px rgba(217,115,59,.36)}
+  .btn.ghost{
+    background:#fff; color:var(--ink); border:1px solid var(--line); box-shadow:none;
+  }
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:24px;
+    padding:22px 22px 20px; box-shadow:0 12px 30px rgba(43,33,24,.05); margin-bottom:18px;
+  }
+  .card h2{font-size:19px;margin:0 0 4px; font-weight:800}
+  .meta{color:var(--muted); font-size:13px; margin-bottom:16px}
+  .row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+  .badge{
+    font-size:12px; padding:5px 12px; border-radius:999px; background:#F3EDE2; color:#6B5A49;
+    border:1px solid var(--line);
+  }
+  .badge.ok{background:#EEF4E6; color:#4F6B2F; border-color:#DCE8CC}
+  code{
+    display:block; font-size:12px; word-break:break-all; color:#6B5A49; background:#FAF5EC;
+    border:1px dashed var(--line); border-radius:12px; padding:10px 12px; margin-top:12px;
+    font-family:ui-monospace,Menlo,Consolas,monospace; direction:ltr; text-align:left;
+  }
+  ol{padding-inline-start:20px; margin:8px 0 0}
+  li{margin-bottom:6px}
+  footer{color:var(--muted); font-size:12.5px; text-align:center; margin-top:34px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">◆</div>
+    <div>
+      <h1>حاقن برو</h1>
+      <div class="sub">Haqin Pro · 1.1.0 · استوديو حقن متقدّم (سلاسل أحداث + قفل + صفحة)</div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div style="background:#EEF4E6;border:1px solid #DCE8CC;color:#4F6B2F;border-radius:16px;padding:12px 16px;margin-bottom:16px;font-size:14px">
+      <strong>تحديث 1.1.0:</strong> أزرار موحّدة المقاس، ومنشئ سلاسل أحداث لكل زر (نقرة + نقرة مطوّلة، مع شروط وتأخير ونسخ ومشاركة وBroadcast)، وقفل كلمة مرور/نمط/بصمة، وصفحة كاملة محقونة، وإزالة الحقن السابق تلقائياً. حمّل هذه النسخة بدل السابقة.
+    </div>
+    <p><strong>حاقن برو</strong> — أداة أندرويد محلية لحقن دايلوك أو زر عائم في تطبيق تملكه، مع إعادة البناء والتوقيع والتحقق والتثبيت. كل المعالجة على الجهاز، بلا إنترنت.</p>
+    <div class="row">
+      <a class="btn" href="HaqinPro-1.1.0-debug.apk" download>⬇ تحميل التطبيق (23MB)</a>
+      <a class="btn ghost" href="Musaidi-1.3.0-injected.apk" download>تحميل نموذج معدّل (68MB)</a>
+    </div>
+  </section>
+
+  <div class="card">
+    <h2>حاقن برو 1.1.0</h2>
+    <div class="meta">الحزمة: com.haqinpro.app.debug · minSdk 24 · targetSdk 35 · موقّع v2</div>
+    <div class="row">
+      <span class="badge ok">✔ اجتاز التحقق</span>
+      <span class="badge">23,436,842 بايت</span>
+      <span class="badge">34 اختباراً ناجحاً</span>
+    </div>
+    <code>sha256: 98075b8efd4d9d65ab4436c7704cd2b4e24d2851910ebdb3625b02f7f6c86513</code>
+  </div>
+
+  <div class="card">
+    <h2>موسيدي 1.3.0 — نسخة معدّلة للتجربة</h2>
+    <div class="meta">ناتج حقيقي من خط المعالجة: أُضيف classes4.dex، وحُقن Hook.run بعد super.onCreate في MainActivity</div>
+    <div class="row">
+      <span class="badge ok">✔ apksigner: v2+v3</span>
+      <span class="badge">68,257,385 بايت</span>
+      <span class="badge">توقيع مختلف عن الأصلي</span>
+    </div>
+    <code>sha256: 41d9c3e7a2010ba067b3ecd9e0350c33da06c59599f16b57ecb66f1d8dd3ef28</code>
+  </div>
+
+  <div class="card">
+    <h2>طريقة التثبيت</h2>
+    <ol>
+      <li>حمّل ملف <strong>HaqinPro</strong> وثبّته (اسمح بـ«تثبيت تطبيقات غير معروفة» لمدير الملفات).</li>
+      <li>اقبل شاشة الموافقة عند أول تشغيل — التعديل مسموح فقط لتطبيق تملكه أو لديك إذن به.</li>
+      <li>اختر التطبيق ← راجع التحليل ← اضغط «متابعة إلى الاستوديو» ← صمّم الدايلوك وأزراره ← «ابنِ الآن» ← ثبّت.</li>
+      <li>داخل الاستوديو: أزرار <strong>+ زر عادي</strong>، <strong>+ زر رابط</strong>، <strong>+ تقييم</strong>، <strong>+ مشاركة</strong>، ولكل زر قائمة إجراءات وحقل رابط.</li>
+    </ol>
+    <div class="meta" style="margin-top:12px">
+      نسخة Musaidi المعدّلة موقّعة بمفتاح مختلف، لذلك ستحتاج حذف النسخة الأصلية أولاً (ستفقد بياناتها) — أو استخدم زر «حذف الأصلي ثم تثبيت المعدّل» داخل التطبيق.
+    </div>
+  </div>
+
+  <footer>حاقن برو · لا إنترنت · لا تحليلات · لا جمع بيانات</footer>
+</div>
+</body>
+</html>

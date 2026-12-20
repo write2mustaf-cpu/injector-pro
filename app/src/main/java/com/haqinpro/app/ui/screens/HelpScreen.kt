@@ -1,0 +1,222 @@
+package com.haqinpro.app.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.haqinpro.app.engine.EngineFacade
+import com.haqinpro.app.ui.components.AccordionItem
+import com.haqinpro.app.ui.components.GlassTopBar
+import com.haqinpro.app.ui.components.HaqinCard
+import com.haqinpro.app.ui.components.HaqinPrimaryButton
+import com.haqinpro.app.ui.components.HaqinSecondaryButton
+import com.haqinpro.app.ui.components.SectionTitle
+import com.haqinpro.app.ui.theme.Space
+import com.haqinpro.core.model.AnalysisReport
+import com.haqinpro.engine.analysis.ApkAnalyzer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+@Composable
+fun HelpScreen(
+    facade: EngineFacade,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var diagnosis by remember { mutableStateOf<AnalysisReport?>(null) }
+    var diagnosisError by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            busy = true
+            diagnosisError = null
+            diagnosis = null
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val temp = File(context.cacheDir, "diag.apk")
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            temp.outputStream().use { output -> input.copyTo(output, 256 * 1024) }
+                        } ?: error("تعذر قراءة الملف")
+                        val analyzer = ApkAnalyzer()
+                        val work = File(context.cacheDir, "diag")
+                        val unpacked = analyzer.unpack(temp, work)
+                        analyzer.analyze(unpacked)
+                    }
+                }
+                result.onSuccess { diagnosis = it }
+                    .onFailure { diagnosisError = it.message ?: it.javaClass.simpleName }
+                busy = false
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        GlassTopBar(title = "المساعدة والتشخيص", collapsed = true, onBack = onBack)
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(Space.screen),
+        ) {
+            SectionTitle("الأسئلة الشائعة")
+            Spacer(Modifier.height(Space.xs))
+            AccordionItem(
+                "ما الذي يحدث بالضبط عند البناء؟",
+                "يُفك ضغط الحزمة، يُقرأ البيان وملفات dex، يُضاف dex صغير للحمولة، يُعدّل onCreate في الشاشات المختارة باستدعاء واحد، ثم يُعاد التغليف والمحاذاة والتوقيع والتحقق.",
+                initiallyExpanded = true,
+            )
+            Spacer(Modifier.height(Space.xs))
+            AccordionItem(
+                "لماذا فشل التثبيت بخطأ توقيع؟",
+                "توقيع النسخة المعدّلة يختلف عن الأصلية. احذف الأصلية أولاً (سيتم فقدان بياناتها) ثم ثبّت المعدّلة، أو استخدم مفتاح التوقيع الأصلي إن كان متاحاً.",
+            )
+            Spacer(Modifier.height(Space.xs))
+            AccordionItem(
+                "الدايلوك لا يظهر — ماذا أفعل؟",
+                "تأكد أن الشاشة المستهدفة هي التي تفتحها فعلاً. بعض التطبيقات تستخدم شاشات وسيطة أو حماية. جرّب «كل الشاشات» أو «التطبيق كامل».",
+            )
+            Spacer(Modifier.height(Space.xs))
+            AccordionItem(
+                "هل يمكن تعديل تطبيق مقسّم (splits)؟",
+                "نعم للجزء الأساسي، لكن يجب تثبيت الحزمة كاملة بعد الدمج. المحلل ينبّهك عند اكتشاف أجزاء.",
+            )
+
+            Spacer(Modifier.height(Space.lg))
+            SectionTitle("تشخيص ملف")
+            Spacer(Modifier.height(Space.xs))
+            HaqinCard {
+                Text(
+                    "افحص أي حزمة قبل تعديلها لمعرفة العوائق المحتملة.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(Space.sm))
+                HaqinPrimaryButton(
+                    text = if (busy) "جارٍ الفحص…" else "اختر ملفاً للفحص",
+                    onClick = { launcher.launch(arrayOf("*/*")) },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (busy) {
+                    Spacer(Modifier.height(Space.sm))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.height(16.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.height(Space.xs))
+                        Text("يُحلّل الآن…", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (diagnosisError != null) {
+                    Spacer(Modifier.height(Space.sm))
+                    Text(
+                        diagnosisError!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                val report = diagnosis
+                if (report != null) {
+                    Spacer(Modifier.height(Space.sm))
+                    Text("${report.packageName} · ${report.versionName}", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "${report.dexFiles.size} dex · ${report.totalMethods} دالة · ${report.activities.size} شاشة · ${report.abis.size} معمارية",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (report.findings.isEmpty()) {
+                        Text(
+                            "لا عوائق معروفة.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    } else {
+                        report.findings.forEach { finding ->
+                            Spacer(Modifier.height(Space.xs))
+                            Text(
+                                "• ${finding.titleAr}: ${finding.detailAr}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(Space.lg))
+            SectionTitle("السجل")
+            Spacer(Modifier.height(Space.xs))
+            val log = facade.logger.toText().ifBlank { "لا توجد أحداث بعد." }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.inverseSurface)
+                    .padding(Space.sm),
+            ) {
+                Text(
+                    log.takeLast(4000),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp)
+                        .verticalScroll(rememberScrollState())
+                        .horizontalScroll(rememberScrollState()),
+                )
+            }
+            Spacer(Modifier.height(Space.sm))
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                HaqinSecondaryButton(
+                    "مشاركة السجل",
+                    {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, "تقرير حاقن برو")
+                            putExtra(Intent.EXTRA_TEXT, facade.logger.toText())
+                        }
+                        runCatching { context.startActivity(Intent.createChooser(intent, "مشاركة السجل")) }
+                    },
+                    Modifier.weight(1f),
+                )
+                HaqinSecondaryButton(
+                    "مسح السجل",
+                    { facade.logger.clear() },
+                    Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(Space.xxl))
+        }
+    }
+}

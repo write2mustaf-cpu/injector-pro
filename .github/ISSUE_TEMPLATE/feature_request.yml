@@ -1,0 +1,49 @@
+name: اقتراح ميزة
+description: فكرة أو تحسين تريده في «حاقن برو».
+title: "[ميزة]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        الاقتراحات التي تسهّل تجاوز التراخيص أو الحمايات أو إخفاء السلوك عن المستخدم مرفوضة.
+  - type: textarea
+    id: problem
+    attributes:
+      label: المشكلة التي تحلها الميزة
+      placeholder: أحتاج إلى حقن دايلوك في أكثر من Activity بنفس الإعدادات دون تكرار العمل.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: الحل المقترح
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: بدائل جربتها
+  - type: dropdown
+    id: area
+    attributes:
+      label: المجال
+      options:
+        - واجهة الاستوديو
+        - حقن الدايلوك
+        - حقن الزر
+        - البناء والتوقيع
+        - التثبيت
+        - التحليل والتشخيص
+        - المشاريع والقوالب
+        - الإعدادات والخصوصية
+        - أخرى
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: تأكيد
+      options:
+        - label: الاقتراح لا يتضمن تجاوز تراخيص أو حمايات أو جمع بيانات.
+          required: true

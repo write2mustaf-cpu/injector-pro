@@ -1,0 +1,35 @@
+# Gradle
+.gradle/
+build/
+!dist/build/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+captures/
+.cxx/
+.externalNativeBuild/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# OS / editor
+*~
+*.swp
+.vscode/
+
+# Generated runtime artifacts
+app/build/generated/
+dist/*.aab
+
+# Agent scratch
+.agent_tmp/
+
+# Local tool state
+.kotlin/
+.openhands/
+
+# Third-party sample output stays on the developer machine, never in the public repo
+dist/Musaidi-*.apk

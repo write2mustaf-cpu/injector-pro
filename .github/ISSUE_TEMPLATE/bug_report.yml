@@ -1,0 +1,64 @@
+name: تقرير خطأ
+description: سلوك غير صحيح داخل التطبيق (انهيار، شاشة فارغة، نتيجة خاطئة).
+title: "[خطأ]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        شكراً على التقرير. املأ الحقول بدقة — التقرير الناقص يُغلق عادةً.
+        **لا تُرفق حزمة APK تحتوي بيانات شخصية أو مفاتيح توقيع.**
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: ما الذي حدث؟
+      description: وصف مباشر للسلوك الفعلي.
+      placeholder: عند الضغط على «ابنِ الآن» تظهر شاشة بيضاء ولا تتقدم المراحل.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: ما المتوقع؟
+      placeholder: تبدأ المراحل من Selected وتصل إلى Verified.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: خطوات إعادة الإنتاج
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: إصدار حاقن برو
+      placeholder: 1.1.0 (3)
+    validations:
+      required: true
+  - type: input
+    id: android-version
+    attributes:
+      label: إصدار أندرويد والجهاز
+      placeholder: Android 13 — Xiaomi Redmi Note 10
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: السجل أو تقرير التشخيص
+      description: من داخل التطبيق «سجل مباشر» أو «تشخيص المشاكل»، ثم الصق النص.
+      render: text
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: تأكيدات
+      options:
+        - label: التطبيق الذي أحاول تعديله أملكه أو لدي إذن صريح بتعديله.
+          required: true
+        - label: بحثت في الـ Issues المفتوحة والمغلقة عن نفس المشكلة.
+          required: true

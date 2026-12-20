@@ -1,0 +1,224 @@
+package com.haqinpro.app.engine
+
+import com.haqinpro.app.data.ProjectRepository
+import com.haqinpro.app.data.SettingsRepository
+import com.haqinpro.core.error.EngineException
+import com.haqinpro.core.error.ErrorCatalog
+import com.haqinpro.core.error.ErrorCode
+import com.haqinpro.core.error.ErrorInfo
+import com.haqinpro.core.model.AnalysisReport
+import com.haqinpro.core.model.Stage
+import com.haqinpro.core.model.StageStatus
+import com.haqinpro.engine.install.ApkInstaller
+import com.haqinpro.engine.log.EngineLogger
+import com.haqinpro.engine.pipeline.Pipeline
+import com.haqinpro.engine.pipeline.PipelineRequest
+import com.haqinpro.engine.pipeline.PipelineResult
+import com.haqinpro.engine.pipeline.StageListener
+import com.haqinpro.engine.sign.KeyStoreManager
+import com.haqinpro.engine.sign.SignOptions
+import com.haqinpro.engine.sign.SigningKey
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import com.haqinpro.core.util.JsonCodec
+import com.haqinpro.engine.analysis.ApkAnalyzer
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+
+class Workspace(val root: File, val outputs: File) {
+    fun projectDir(projectId: String): File = File(root, projectId).apply { mkdirs() }
+
+    fun outputFile(name: String): File {
+        outputs.mkdirs()
+        val safe = name.replace(Regex("[^\\p{L}\\p{N}._-]"), "_").take(64).ifBlank { "haqin" }
+        return File(outputs, "$safe-signed.apk")
+    }
+
+}
+
+data class BuildState(
+    val projectId: String? = null,
+    val running: Boolean = false,
+    val stage: Stage = Stage.SELECTED,
+    val status: StageStatus? = null,
+    val message: String = "",
+    val detail: String? = null,
+    val result: PipelineResult? = null,
+    val error: ErrorInfo? = null,
+    val errorDetail: String? = null,
+    val finished: Boolean = false,
+) {
+    val progress: Float
+        get() {
+            val base = if (status == StageStatus.SUCCEEDED) stage.order + 1 else stage.order
+            return (base.toFloat() / 9f).coerceIn(0f, 1f)
+        }
+}
+
+/**
+ * Glue between the UI and the engine: resolves the signing key, drives the pipeline,
+ * persists every transition and exposes one observable build state.
+ */
+class EngineFacade(
+    private val pipeline: Pipeline,
+    val logger: EngineLogger,
+    private val keyStoreManager: KeyStoreManager,
+    private val projects: ProjectRepository,
+    private val settings: SettingsRepository,
+    val workspace: Workspace,
+    val installer: ApkInstaller,
+) {
+
+    private val _state = MutableStateFlow(BuildState())
+    val state: StateFlow<BuildState> = _state.asStateFlow()
+
+    private val cancelFlag = AtomicBoolean(false)
+    @Volatile
+    private var pending: PipelineRequest? = null
+
+    fun prepare(request: PipelineRequest) {
+        pending = request
+        cancelFlag.set(false)
+        _state.value = BuildState(projectId = request.projectId, running = false)
+    }
+
+    fun cancel() {
+        cancelFlag.set(true)
+    }
+
+    fun signingKey(preferredPath: String?, alias: String?): SigningKey {
+        if (preferredPath != null) {
+            val file = File(preferredPath)
+            if (file.exists()) {
+                val password = KeyStoreManager.DEFAULT_PASSWORD.toCharArray()
+                runCatching { keyStoreManager.readKey(file, password, alias) }
+                    .onSuccess { return it }
+            }
+        }
+        return keyStoreManager.defaultKey()
+    }
+
+    suspend fun executePending(): BuildState {
+        val request = pending ?: return _state.value
+        val settingsValue = runCatching { settings.settings.first() }.getOrNull()
+        _state.value = BuildState(projectId = request.projectId, running = true, message = "جارٍ البدء…")
+
+        val listener = object : StageListener {
+            override fun onStage(stage: Stage, status: StageStatus, message: String, detail: String?) {
+                if (cancelFlag.get()) throw CancellationException("أُلغي بواسطة المستخدم")
+                _state.value = _state.value.copy(
+                    stage = stage,
+                    status = status,
+                    message = message,
+                    detail = detail,
+                    running = true,
+                )
+            }
+        }
+
+        return try {
+            val result = pipeline.execute(request, listener)
+            _state.value = _state.value.copy(
+                running = false,
+                finished = true,
+                result = result,
+                stage = Stage.VERIFIED,
+                status = StageStatus.SUCCEEDED,
+                message = "تم البناء والتوقيع والتحقق بنجاح",
+            )
+            projects.recordStage(
+                id = request.projectId,
+                stage = Stage.VERIFIED,
+                status = StageStatus.SUCCEEDED,
+                message = "الحزمة النهائية جاهزة",
+                detail = result.output.absolutePath,
+                outputPath = result.output.absolutePath,
+            )
+            projects.recordSignature(request.projectId, result.verification.signerSha256)
+            if (settingsValue?.keepWorkspace == true) {
+                logger.info("BUILD", "أُبقي مجلد العمل حسب الإعدادات")
+            }
+            _state.value
+        } catch (cancelled: CancellationException) {
+            val info = ErrorCatalog.of(ErrorCode.CANCELLED)
+            projects.recordStage(
+                id = request.projectId,
+                stage = Stage.FAILED,
+                status = StageStatus.FAILED,
+                message = info.titleAr,
+                detail = null,
+                errorCode = ErrorCode.CANCELLED.code,
+            )
+            _state.value = _state.value.copy(
+                running = false,
+                finished = true,
+                error = info,
+                stage = Stage.FAILED,
+                status = StageStatus.FAILED,
+            )
+            _state.value
+        } catch (error: Throwable) {
+            val engineError = error as? EngineException
+                ?: EngineException.wrap(ErrorCode.UNKNOWN, error, error.message)
+            projects.recordStage(
+                id = request.projectId,
+                stage = _state.value.stage,
+                status = StageStatus.FAILED,
+                message = engineError.info.titleAr,
+                detail = engineError.detail,
+                errorCode = engineError.code.code,
+            )
+            _state.value = _state.value.copy(
+                running = false,
+                finished = true,
+                error = engineError.info,
+                errorDetail = engineError.detail,
+                status = StageStatus.FAILED,
+            )
+            _state.value
+        }
+    }
+
+    /** Unpacks and analyses once, caching the report next to the project workspace. */
+    suspend fun analyze(projectId: String, input: File, force: Boolean = false): AnalysisReport =
+        withContext(Dispatchers.IO) {
+            val dir = workspace.projectDir(projectId)
+            val cache = File(dir, "analysis.json")
+            if (!force && cache.exists()) {
+                runCatching {
+                    JsonCodec.json.decodeFromString<AnalysisReport>(cache.readText())
+                }.getOrNull()?.let { return@withContext it }
+            }
+            val analyzer = ApkAnalyzer()
+            val unpacked = analyzer.unpack(input, dir) { logger.info("ANALYZE", it) }
+            val report = analyzer.analyze(unpacked) { logger.info("ANALYZE", it) }
+            runCatching { cache.writeText(JsonCodec.json.encodeToString(report)) }
+            report
+        }
+
+    fun cachedAnalysis(projectId: String): AnalysisReport? {
+        val cache = File(workspace.projectDir(projectId), "analysis.json")
+        if (!cache.exists()) return null
+        return runCatching { JsonCodec.json.decodeFromString<AnalysisReport>(cache.readText()) }.getOrNull()
+    }
+
+    fun reset() {
+        pending = null
+        _state.value = BuildState()
+    }
+
+    fun signOptions(minSdk: Int, quickTest: Boolean): SignOptions = SignOptions(
+        v1 = true,
+        v2 = true,
+        v3 = true,
+        minSdk = minSdk.coerceAtLeast(21),
+    )
+
+    fun outputFor(projectId: String, label: String): File =
+        workspace.outputFile("$label-${projectId.take(8)}")
+}

@@ -1,0 +1,58 @@
+name: مشكلة في الحقن
+description: الحزمة ثُبّتت لكن الدايلوك أو الزر أو شاشة القفل لا تظهر، أو تظهر بشكل خاطئ.
+title: "[حقن]: "
+labels: ["injection", "bug"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: نوع الحقن
+      options:
+        - دايلوك عند فتح Activity
+        - دايلوك عند فتح التطبيق
+        - دايلوك عند الخروج/الرجوع
+        - زر عائم (FAB)
+        - زر داخل الواجهة
+        - عنصر قائمة
+        - شاشة قفل
+        - صفحة داخل التطبيق
+    validations:
+      required: true
+  - type: textarea
+    id: symptom
+    attributes:
+      label: ما الذي يحدث فعلياً؟
+      placeholder: التطبيق يفتح طبيعياً دون أي دايلوك، ولا يظهر خطأ.
+    validations:
+      required: true
+  - type: input
+    id: activity
+    attributes:
+      label: Activity الهدف (إن وُجد)
+      placeholder: com.example.app.ui.MainActivity
+  - type: dropdown
+    id: protection
+    attributes:
+      label: هل أظهر كاشف العوائق تحذيراً؟
+      options:
+        - لا، لا توجد حمايات
+        - نعم، تشفير dex
+        - نعم، تحقق من التوقيع
+        - نعم، packer
+        - لا أعرف
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: سجل المراحل
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: ownership
+    attributes:
+      label: تأكيد
+      options:
+        - label: التطبيق المستهدف أملكه أو لدي إذن صريح بتعديله.
+          required: true
