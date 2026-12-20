@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <lint>
     <!--
-      Dependency-update hints stay visible in every report but never gate a build: moving to AGP 9
-      and the 2026 AndroidX line requires compileSdk 36 and Gradle 9, which is tracked as separate
-      work. Every other check is enforced with warnings treated as errors.
+      Dependency-update hints stay visible in every report but never gate a build: moving to AGP 9,
+      compileSdk 36 and the 2026 AndroidX line is tracked as separate work (it needs Gradle 9 and a
+      Room/KSP migration). Every other check is enforced with warnings treated as errors.
     -->
     <issue id="GradleDependency" severity="informational" />
     <issue id="AndroidGradlePluginVersion" severity="informational" />
+    <!--
+      targetSdk 35 is deliberate until compileSdk 36 + AGP 9 land: raising it flips platform
+      behaviour (edge-to-edge, foreground service types) that needs on-device verification first.
+    -->
+    <issue id="OldTargetApi" severity="informational" />
 </lint>

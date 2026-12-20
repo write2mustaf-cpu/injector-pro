@@ -59,6 +59,12 @@ keyPassword=********
 
 الاختبارات تعمل على JVM (JUnit + Robolectric)، ولا تحتاج جهازاً أو محاكياً. اختبارات الواجهة تُشغَّل على نسخة **debug** فقط، لأن `ComponentActivity` يُعلن في manifest عبر `ui-test-manifest` (اعتمادية debug). `ScreenshotTest` يولّد لقطات الشاشة في `docs/screenshots/` في كل تشغيل.
 
+## ملاحظة عن إصدارات SDK
+
+`compileSdk`/`targetSdk` مثبّتان على 35 عمداً. رفعهما إلى 36 يحتاج Gradle 9 + AGP 9 ومراجعة سلوك
+الحافة (edge-to-edge) وخدمات المقدمة على جهاز حقيقي، ولذلك يُصنَّف `OldTargetApi` في `lint.xml`
+كـ `informational` مع بقاء كل الفحوصات الأخرى أخطاءً. الترقية مسجّلة كعمل منفصل.
+
 ## استكشاف أخطاء البناء
 
 | العرض | الحل |
