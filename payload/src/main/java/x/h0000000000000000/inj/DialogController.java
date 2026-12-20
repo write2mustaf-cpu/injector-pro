@@ -15,6 +15,8 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.method.LinkMovementMethod;
+import android.text.util.Linkify;
 import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
@@ -136,6 +138,10 @@ final class DialogController {
             TextView message = Ui.text(activity, spec.message,
                     Ui.mix(spec.fg, spec.bg, 0.15f), spec.textSizeSp, false);
             message.setGravity(Gravity.CENTER);
+            message.setAutoLinkMask(Linkify.WEB_URLS | Linkify.EMAIL_ADDRESSES | Linkify.PHONE_NUMBERS);
+            message.setLinkTextColor(spec.accent);
+            message.setLinksClickable(true);
+            message.setMovementMethod(LinkMovementMethod.getInstance());
             LinearLayout.LayoutParams lp = Ui.params(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = Ui.dp(activity, 10);

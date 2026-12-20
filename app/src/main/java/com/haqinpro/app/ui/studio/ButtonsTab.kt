@@ -44,6 +44,8 @@ import com.haqinpro.core.model.DialogButtonSpec
 import com.haqinpro.core.model.EventSpec
 import com.haqinpro.core.model.EventType
 import com.haqinpro.core.model.InjectionSpec
+import com.haqinpro.app.ui.components.HaqinTextButton
+import com.haqinpro.app.ui.components.HaqinIconButton
 
 /**
  * One visual contract for every button in the studio: same height, same radius, same font
@@ -163,7 +165,7 @@ fun DialogButtonsTab(
                 )
             }
             Box {
-                TextButton(
+                HaqinTextButton(
                     onClick = { addOpen = true },
                     enabled = dialog.buttons.size < 3,
                     modifier = Modifier.testTag("add_button_menu"),
@@ -247,13 +249,13 @@ private fun ButtonCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(
+                HaqinTextButton(
                     onClick = { expanded = !expanded },
                     modifier = Modifier.testTag("toggle_button_$index"),
                 ) {
                     Text(if (expanded) "إخفاء" else "تحرير")
                 }
-                androidx.compose.material3.IconButton(
+                HaqinIconButton(
                     onClick = onRemove,
                     modifier = Modifier.testTag("remove_button_$index"),
                 ) {

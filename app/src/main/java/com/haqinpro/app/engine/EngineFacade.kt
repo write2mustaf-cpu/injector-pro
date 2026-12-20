@@ -33,6 +33,20 @@ import java.util.concurrent.atomic.AtomicBoolean
 class Workspace(val root: File, val outputs: File) {
     fun projectDir(projectId: String): File = File(root, projectId).apply { mkdirs() }
 
+    /** Keeps one untouched copy of the input package so the user can always roll back. */
+    fun keepOriginal(projectId: String, input: File): File? {
+        if (!input.exists()) return null
+        val target = File(projectDir(projectId), ORIGINAL_NAME)
+        if (target.exists() && target.length() == input.length()) return target
+        input.inputStream().use { source ->
+            target.outputStream().use { sink -> source.copyTo(sink, DEFAULT_BUFFER_SIZE) }
+        }
+        return target
+    }
+
+    fun originalApk(projectId: String): File? =
+        File(projectDir(projectId), ORIGINAL_NAME).takeIf { it.exists() && it.length() > 0 }
+
     fun outputFile(name: String): File {
         outputs.mkdirs()
         val safe = name.replace(Regex("[^\\p{L}\\p{N}._-]"), "_").take(64).ifBlank { "haqin" }
@@ -121,6 +135,9 @@ class EngineFacade(
             }
         }
 
+        runCatching { workspace.keepOriginal(request.projectId, request.inputApk) }
+            .onFailure { logger.info("BACKUP", "تعذّر حفظ نسخة أصلية: ${it.message ?: "خطأ غير معروف"}") }
+
         return try {
             val result = pipeline.execute(request, listener)
             _state.value = _state.value.copy(
@@ -201,6 +218,8 @@ class EngineFacade(
             report
         }
 
+    fun originalApk(projectId: String): File? = workspace.originalApk(projectId)
+
     fun cachedAnalysis(projectId: String): AnalysisReport? {
         val cache = File(workspace.projectDir(projectId), "analysis.json")
         if (!cache.exists()) return null
@@ -222,3 +241,5 @@ class EngineFacade(
     fun outputFor(projectId: String, label: String): File =
         workspace.outputFile("$label-${projectId.take(8)}")
 }
+
+private const val ORIGINAL_NAME = "original.apk"

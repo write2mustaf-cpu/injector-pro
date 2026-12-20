@@ -67,6 +67,30 @@ class PayloadRuntimeTest {
     }
 
     @Test
+    fun dialog_message_links_are_clickable() {
+        val withLink = json.replace(
+            "نص الرسالة",
+            "زوروا قناتنا https://example.com/channel للمزيد",
+        )
+        val host = activity()
+        DialogController.show(host, Cfg.parse(withLink), false)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val dialog = ShadowDialog.getLatestDialog()
+        assertNotNull(dialog)
+        val views = mutableListOf<View>()
+        collectViews(dialog!!.window!!.decorView, views)
+        val message = views.filterIsInstance<TextView>()
+            .firstOrNull { it.text?.contains("example.com") == true }
+        assertNotNull("message view must exist", message)
+        assertTrue("links must be clickable", message!!.linksClickable)
+        assertTrue(
+            "autoLink must install a movement method",
+            message.movementMethod is android.text.method.LinkMovementMethod,
+        )
+    }
+
+    @Test
     fun floating_button_is_attached_to_the_host_content() {
         val host = activity()
         FabController.attach(host, Cfg.parse(json))

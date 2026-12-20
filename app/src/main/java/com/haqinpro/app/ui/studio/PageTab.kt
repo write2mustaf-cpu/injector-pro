@@ -26,6 +26,10 @@ import com.haqinpro.core.model.ButtonStyle
 import com.haqinpro.core.model.DialogButtonSpec
 import com.haqinpro.core.model.InjectionSpec
 import com.haqinpro.core.model.PageSpec
+import com.haqinpro.app.ui.components.HaqinOutlineButton
+import com.haqinpro.app.ui.components.HaqinTextButton
+import com.haqinpro.app.ui.components.HaqinIconButton
+import com.haqinpro.app.ui.components.HaqinChip
 
 @Composable
 fun PageTab(
@@ -121,7 +125,7 @@ fun PageTab(
                 modifier = Modifier.weight(1f),
             )
             androidx.compose.foundation.layout.Box {
-                androidx.compose.material3.TextButton(
+                HaqinTextButton(
                     onClick = { addOpen = true },
                     modifier = Modifier.testTag("page_add_button"),
                 ) {
@@ -170,7 +174,7 @@ fun PageTab(
                         current.copy(buttons = list)
                     }
                 }
-                androidx.compose.material3.IconButton(onClick = {
+                HaqinIconButton(onClick = {
                     write { current ->
                         current.copy(buttons = current.buttons.filterIndexed { i, _ -> i != index })
                     }
@@ -233,12 +237,7 @@ fun PageTab(
 
 @Composable
 private fun PageTemplateChip(text: String, onClick: () -> Unit) {
-    androidx.compose.material3.OutlinedButton(
-        onClick = onClick,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-    ) {
-        Text(text, maxLines = 1)
-    }
+    HaqinChip(text = text, selected = false, onClick = onClick)
 }
 
 /** Default page used by the template chips. */

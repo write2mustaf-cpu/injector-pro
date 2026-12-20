@@ -32,3 +32,6 @@ dist/*.aab
 
 # Third-party sample output stays on the developer machine, never in the public repo
 dist/Musaidi-*.apk
+
+# The demo build key is public and must be versioned so releases share one certificate.
+!keystore/haqin-build.p12

@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.app.ui.theme.haqinPalette
+import com.haqinpro.app.ui.components.HaqinIconButton
 
 @Composable
 fun GlassTopBar(
@@ -89,7 +90,7 @@ fun GlassTopBar(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
+                HaqinIconButton(onClick = onBack) {
                     Icon(Icons.Rounded.ArrowBack, contentDescription = "رجوع")
                 }
                 Spacer(Modifier.width(Space.xxs))
@@ -130,44 +131,7 @@ fun HaqinPrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "btn-scale")
-    val gradient = Brush.horizontalGradient(
-        listOf(
-            MaterialTheme.colorScheme.primary,
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.86f),
-        )
-    )
-    Box(
-        modifier = modifier
-            .heightIn(min = Space.buttonHeight)
-            .scale(scale)
-            .clip(CircleShape)
-            .background(if (enabled) gradient else Brush.horizontalGradient(
-                listOf(
-                    MaterialTheme.colorScheme.surfaceVariant,
-                    MaterialTheme.colorScheme.surfaceVariant,
-                )
-            ))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = Space.lg),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
-                Spacer(Modifier.width(Space.xs))
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
+) = HaqinButton(text, onClick, modifier, HaqinButtonVariant.Primary, enabled, icon)
 
 @Composable
 fun HaqinSecondaryButton(
@@ -175,23 +139,8 @@ fun HaqinSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-) {
-    Box(
-        modifier = modifier
-            .heightIn(min = Space.buttonHeight)
-            .clip(CircleShape)
-            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), CircleShape)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = Space.lg),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
-}
+    icon: ImageVector? = null,
+) = HaqinButton(text, onClick, modifier, HaqinButtonVariant.Secondary, enabled, icon)
 
 @Composable
 fun SearchField(

@@ -10,12 +10,17 @@ import androidx.test.core.app.ApplicationProvider
 import com.haqinpro.app.data.ProjectEntity
 import com.haqinpro.app.data.ProjectRepository
 import com.haqinpro.app.data.SettingsRepository
+import com.haqinpro.app.data.AppCatalog
 import com.haqinpro.app.data.TemplateRepository
 import com.haqinpro.app.engine.EngineFacade
 import com.haqinpro.app.engine.Workspace
 import com.haqinpro.app.ui.components.DialogPreview
 import com.haqinpro.app.ui.screens.ConsentScreen
+import com.haqinpro.app.ui.screens.HelpScreen
 import com.haqinpro.app.ui.screens.HomeScreen
+import com.haqinpro.app.ui.screens.PickerScreen
+import com.haqinpro.app.ui.screens.ProjectsScreen
+import com.haqinpro.app.ui.screens.SettingsScreen
 import com.haqinpro.app.ui.screens.StudioScreen
 import com.haqinpro.app.ui.theme.HaqinTheme
 import com.haqinpro.core.model.ButtonAction
@@ -25,6 +30,7 @@ import com.haqinpro.core.model.DialogSpec
 import com.haqinpro.core.model.FabShape
 import com.haqinpro.core.model.FabSpec
 import com.haqinpro.core.model.InjectionSpec
+import com.haqinpro.engine.sign.KeyStoreManager
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -67,6 +73,8 @@ class ScreenshotTest {
         fun facade(): EngineFacade
         fun settings(): SettingsRepository
         fun workspace(): Workspace
+        fun catalog(): AppCatalog
+        fun keys(): KeyStoreManager
     }
 
     private lateinit var projectId: String
@@ -142,6 +150,61 @@ class ScreenshotTest {
             HaqinTheme { StudioScreen(projectId, viewModel, onBack = {}, onBuild = {}) }
         }
         capture("04-studio")
+    }
+
+    @Test
+    fun settings() {
+        val deps = entryPoint()
+        val viewModel = SettingsViewModel(
+            deps.settings(),
+            deps.keys(),
+            ApplicationProvider.getApplicationContext(),
+        )
+        compose.setContent { HaqinTheme { SettingsScreen(viewModel, onBack = {}) } }
+        capture("05-settings")
+    }
+
+    @Test
+    fun projects() {
+        val deps = entryPoint()
+        runBlocking {
+            deps.projects().create(
+                name = "مساعدي 1.3.0",
+                packageName = "com.musaidi.app",
+                versionName = "1.3.0",
+                versionCode = 5,
+                inputPath = "/tmp/a.apk",
+                spec = InjectionSpec(),
+            )
+        }
+        val viewModel = ProjectsViewModel(deps.projects(), deps.workspace())
+        compose.setContent {
+            HaqinTheme { ProjectsScreen(viewModel, onOpen = {}, onNewProject = {}) }
+        }
+        capture("06-projects")
+    }
+
+    @Test
+    fun help() {
+        val deps = entryPoint()
+        compose.setContent { HaqinTheme { HelpScreen(deps.facade(), onBack = {}) } }
+        capture("07-help")
+    }
+
+    @Test
+    fun picker() {
+        val deps = entryPoint()
+        val viewModel = PickerViewModel(
+            ApplicationProvider.getApplicationContext(),
+            deps.catalog(),
+            deps.projects(),
+            deps.facade(),
+            deps.workspace(),
+        )
+        compose.setContent {
+            HaqinTheme { PickerScreen(viewModel, onBack = {}, onReady = {}) }
+        }
+        capture("08-picker")
     }
 
     private fun entryPoint(): Deps = dagger.hilt.android.EntryPointAccessors.fromApplication(

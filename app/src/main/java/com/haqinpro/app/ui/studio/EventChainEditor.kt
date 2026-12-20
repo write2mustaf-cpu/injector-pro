@@ -49,6 +49,8 @@ import androidx.compose.ui.zIndex
 import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.core.model.EventSpec
 import com.haqinpro.core.model.EventType
+import com.haqinpro.app.ui.components.HaqinIconButton
+import com.haqinpro.app.ui.components.HaqinTextButton
 
 private val ROW_HEIGHT = 64.dp
 
@@ -178,16 +180,16 @@ fun EventChainEditor(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                IconButton(onClick = { expanded = if (expanded == "e$index") null else "e$index" }) {
+                HaqinIconButton(onClick = { expanded = if (expanded == "e$index") null else "e$index" }) {
                     Icon(Icons.Rounded.Edit, contentDescription = "تحرير الحدث")
                 }
-                IconButton(onClick = { move(index, index - 1) }, enabled = index > 0) {
+                HaqinIconButton(onClick = { move(index, index - 1) }, enabled = index > 0) {
                     Icon(Icons.Rounded.ArrowUpward, contentDescription = "تحريك لأعلى")
                 }
-                IconButton(onClick = { move(index, index + 1) }, enabled = index < events.lastIndex) {
+                HaqinIconButton(onClick = { move(index, index + 1) }, enabled = index < events.lastIndex) {
                     Icon(Icons.Rounded.ArrowDownward, contentDescription = "تحريك لأسفل")
                 }
-                IconButton(onClick = { onChange(events.filterIndexed { i, _ -> i != index }) }) {
+                HaqinIconButton(onClick = { onChange(events.filterIndexed { i, _ -> i != index }) }) {
                     Icon(Icons.Rounded.Close, contentDescription = "حذف الحدث")
                 }
             }
@@ -274,7 +276,7 @@ private fun AddEventMenu(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        TextButton(
+        HaqinTextButton(
             onClick = { open = true },
             modifier = Modifier.testTag(testTag),
         ) {

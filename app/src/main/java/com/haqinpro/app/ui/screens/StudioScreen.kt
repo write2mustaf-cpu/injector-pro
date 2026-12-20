@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
@@ -37,8 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -80,6 +79,18 @@ import com.haqinpro.core.model.TargetMode
 import com.haqinpro.core.model.TargetSpec
 import com.haqinpro.core.model.TriggerFrequency
 import com.haqinpro.core.model.TriggerWhen
+import com.haqinpro.app.ui.components.HaqinIconButton
+import com.haqinpro.app.ui.components.HaqinTextButton
+import com.haqinpro.app.ui.components.HaqinChip
+import com.haqinpro.app.ui.components.HaqinTabStrip
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import com.haqinpro.app.ui.components.decodeBase64Image
+import com.haqinpro.app.ui.components.encodeImageForPayload
 
 private val SURFACE_COLORS = listOf("#FFFDF8", "#FFFFFF", "#FDF1E7", "#F3F7EC", "#1F1A15")
 private val ACCENT_COLORS = listOf("#D9733B", "#6B7F4E", "#B3402F", "#3B6EA5", "#8C5BA8")
@@ -116,7 +127,7 @@ fun StudioScreen(
             collapsed = true,
             onBack = onBack,
             actions = {
-                IconButton(onClick = { showTemplateDialog = true }) {
+                HaqinIconButton(onClick = { showTemplateDialog = true }) {
                     Icon(Icons.Rounded.Bookmark, contentDescription = "حفظ كقالب")
                 }
             },
@@ -152,20 +163,11 @@ fun StudioScreen(
                 }
             }
             item {
-                TabRow(
-                    selectedTabIndex = tab,
-                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                    divider = {},
-                ) {
-                    listOf("الدايلوك", "الأزرار", "الزر", "القفل", "الصفحة", "الهدف", "القوالب")
-                        .forEachIndexed { index, label ->
-                        Tab(
-                            selected = tab == index,
-                            onClick = { tab = index },
-                            text = { Text(label, style = MaterialTheme.typography.labelMedium) },
-                        )
-                    }
-                }
+                HaqinTabStrip(
+                    labels = listOf("الدايلوك", "الأزرار", "الزر", "القفل", "الصفحة", "الهدف", "القوالب"),
+                    selectedIndex = tab,
+                    onSelect = { tab = it },
+                )
             }
             item {
                 Column(Modifier.padding(horizontal = Space.screen)) {
@@ -246,14 +248,14 @@ fun StudioScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                HaqinTextButton(onClick = {
                     viewModel.saveAsTemplate(templateName)
                     templateName = ""
                     showTemplateDialog = false
                 }) { Text("حفظ") }
             },
             dismissButton = {
-                TextButton(onClick = { showTemplateDialog = false }) { Text("إلغاء") }
+                HaqinTextButton(onClick = { showTemplateDialog = false }) { Text("إلغاء") }
             },
         )
     }
@@ -312,6 +314,48 @@ private fun DialogTab(spec: com.haqinpro.core.model.InjectionSpec, viewModel: St
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
     )
+    Spacer(Modifier.height(Space.sm))
+    val context = LocalContext.current
+    val pickImage = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val encoded = encodeImageForPayload(context, uri)
+            if (encoded != null) {
+                viewModel.update { it.copy(dialog = dialog.copy(imageBase64 = encoded)) }
+            }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("صورة علوية", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                if (dialog.imageBase64.isBlank()) "اختياري — تُضغط الصورة قبل دمجها" else "صورة مضافة (${dialog.imageBase64.length / 1024} كيلوبايت)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        HaqinSecondaryButton("اختيار صورة", { pickImage.launch("image/*") })
+        if (dialog.imageBase64.isNotBlank()) {
+            Spacer(Modifier.width(Space.xs))
+            HaqinSecondaryButton("إزالة", {
+                viewModel.update { it.copy(dialog = dialog.copy(imageBase64 = "")) }
+            })
+        }
+    }
+    decodeBase64Image(dialog.imageBase64)?.let { image ->
+        Spacer(Modifier.height(Space.xs))
+        Image(
+            bitmap = image,
+            contentDescription = "معاينة الصورة",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+                .clip(RoundedCornerShape(14.dp)),
+        )
+    }
+
     Spacer(Modifier.height(Space.md))
     ColorChoiceRow(
         "لون الخلفية",
@@ -416,18 +460,17 @@ private fun ButtonEditor(
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = onDelete) {
+            HaqinIconButton(onClick = onDelete) {
                 Icon(Icons.Rounded.Delete, contentDescription = "حذف")
             }
         }
         Spacer(Modifier.height(Space.xs))
         Box {
-            AssistChip(
+            HaqinChip(
+                text = actionLabel(button.action),
+                selected = false,
                 onClick = { menuOpen = true },
-                label = { Text(actionLabel(button.action)) },
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                ),
+                leadingIcon = Icons.Rounded.Bolt,
             )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 ButtonAction.entries.forEach { action ->
@@ -519,9 +562,11 @@ private fun FabTab(spec: com.haqinpro.core.model.InjectionSpec, viewModel: Studi
     Spacer(Modifier.height(Space.xs))
     var menuOpen by remember { mutableStateOf(false) }
     Box {
-        AssistChip(
+        HaqinChip(
+            text = actionLabel(fab.action),
+            selected = false,
             onClick = { menuOpen = true },
-            label = { Text(actionLabel(fab.action)) },
+            leadingIcon = Icons.Rounded.Bolt,
         )
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             ButtonAction.entries.forEach { action ->
@@ -718,11 +763,7 @@ private fun <T> ChipGroup(options: List<Pair<T, String>>, selected: T, onSelect:
         horizontalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
         options.forEach { (value, label) ->
-            FilterChip(
-                selected = value == selected,
-                onClick = { onSelect(value) },
-                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-            )
+            HaqinChip(text = label, selected = value == selected, onClick = { onSelect(value) })
         }
     }
 }

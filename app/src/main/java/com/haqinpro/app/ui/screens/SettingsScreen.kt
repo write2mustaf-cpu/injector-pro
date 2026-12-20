@@ -41,6 +41,8 @@ import com.haqinpro.app.ui.components.HaqinPrimaryButton
 import com.haqinpro.app.ui.components.HaqinSecondaryButton
 import com.haqinpro.app.ui.components.SectionTitle
 import com.haqinpro.app.ui.theme.Space
+import com.haqinpro.app.ui.components.HaqinTextButton
+import com.haqinpro.app.ui.components.HaqinSegmentedRow
 
 @Composable
 fun SettingsScreen(
@@ -69,32 +71,24 @@ fun SettingsScreen(
         ) {
             SectionTitle("المظهر")
             Spacer(Modifier.height(Space.xs))
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                listOf(
+            HaqinSegmentedRow(
+                options = listOf(
                     ThemeMode.LIGHT to "فاتح",
                     ThemeMode.DARK to "داكن",
                     ThemeMode.SYSTEM to "النظام",
-                ).forEach { (mode, label) ->
-                    FilterChip(
-                        selected = settings?.theme == mode,
-                        onClick = { viewModel.setTheme(mode) },
-                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                    )
-                }
-            }
+                ),
+                selected = settings?.theme,
+                onSelect = { viewModel.setTheme(it) },
+            )
 
             Spacer(Modifier.height(Space.lg))
             SectionTitle("اللغة")
             Spacer(Modifier.height(Space.xs))
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                listOf("ar" to "العربية", "en" to "English").forEach { (code, label) ->
-                    FilterChip(
-                        selected = settings?.language == code,
-                        onClick = { viewModel.setLanguage(code) },
-                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                    )
-                }
-            }
+            HaqinSegmentedRow(
+                options = listOf("ar" to "العربية", "en" to "English"),
+                selected = settings?.language,
+                onSelect = { viewModel.setLanguage(it) },
+            )
 
             Spacer(Modifier.height(Space.lg))
             SectionTitle("مفاتيح التوقيع")
@@ -204,7 +198,7 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                HaqinTextButton(onClick = {
                     viewModel.createKey(alias, password)
                     alias = ""
                     password = ""
@@ -212,7 +206,7 @@ fun SettingsScreen(
                 }) { Text("إنشاء") }
             },
             dismissButton = {
-                TextButton(onClick = { showCreateKey = false }) { Text("إلغاء") }
+                HaqinTextButton(onClick = { showCreateKey = false }) { Text("إلغاء") }
             },
         )
     }

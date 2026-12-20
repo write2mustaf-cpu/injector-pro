@@ -18,6 +18,13 @@ val releaseProps = Properties().apply {
 }
 val releaseStoreFile: File? = releaseProps.getProperty("storeFile")?.let { rootProject.file(it) }
 
+// Public demo key committed on purpose so CI and every clone produce the same certificate.
+// It is not a secret and must not be used for a Play Store upload; override it with
+// keystore.properties (storeFile/storePassword/keyAlias/keyPassword) for a private key.
+val buildKeyStore = rootProject.file("keystore/haqin-build.p12")
+val buildKeyAlias = "haqin"
+val buildKeyPassword = "haqinbuild"
+
 android {
     namespace = "com.haqinpro.app"
     compileSdk = 35
@@ -26,24 +33,29 @@ android {
         applicationId = "com.haqinpro.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.1.1"
         androidResources.localeFilters += setOf("ar", "en")
         vectorDrawables.useSupportLibrary = true
     }
 
     signingConfigs {
-        // The spec requires v1 + v2 + v3 on every shipped APK, including debug builds.
+        // Every shipped APK needs v1 + v2 + v3, and the certificate must stay identical
+        // between releases or Android refuses to upgrade an installed copy.
         getByName("debug") {
+            storeFile = buildKeyStore
+            storePassword = buildKeyPassword
+            keyAlias = buildKeyAlias
+            keyPassword = buildKeyPassword
             enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = true
         }
         create("release") {
-            storeFile = releaseStoreFile
-            storePassword = releaseProps.getProperty("storePassword")
-            keyAlias = releaseProps.getProperty("keyAlias")
-            keyPassword = releaseProps.getProperty("keyPassword")
+            storeFile = releaseStoreFile ?: buildKeyStore
+            storePassword = releaseProps.getProperty("storePassword") ?: buildKeyPassword
+            keyAlias = releaseProps.getProperty("keyAlias") ?: buildKeyAlias
+            keyPassword = releaseProps.getProperty("keyPassword") ?: buildKeyPassword
             enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = true
@@ -95,6 +107,15 @@ android {
         abortOnError = true
         checkReleaseBuilds = true
         warningsAsErrors = true
+    }
+}
+
+// The Compose test manifest ships with the debug variant only, so release unit tests cannot
+// launch a ComponentActivity. They add no coverage, so the variant's unit tests are switched off
+// instead of shipping a manifest that only tests need.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        variant.enableUnitTest = false
     }
 }
 

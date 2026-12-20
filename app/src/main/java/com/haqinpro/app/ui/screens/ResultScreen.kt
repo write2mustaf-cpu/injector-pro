@@ -258,6 +258,28 @@ fun ResultScreen(
                 )
             }
             Spacer(Modifier.height(Space.md))
+            val original = project?.let { viewModel.facade.originalApk(it.id) }
+            HaqinSecondaryButton(
+                text = if (original != null) "استعادة النسخة الأصلية" else "لا توجد نسخة أصلية محفوظة",
+                onClick = {
+                    if (original != null && project != null) {
+                        val result = viewModel.facade.installer.startInstall(
+                            original,
+                            project.packageName,
+                            InstallResultReceiver::class.java,
+                        )
+                        if (!result.success) {
+                            installError = result
+                        } else {
+                            installMessage = "جارٍ تثبيت النسخة الأصلية…"
+                        }
+                    }
+                },
+                enabled = original != null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(Modifier.height(Space.md))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 HaqinSecondaryButton("كل المشاريع", onOpenProjects, Modifier.weight(1f))
                 HaqinSecondaryButton(

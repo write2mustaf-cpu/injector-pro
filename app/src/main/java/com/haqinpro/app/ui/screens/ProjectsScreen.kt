@@ -48,6 +48,8 @@ import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.app.ui.theme.haqinPalette
 import com.haqinpro.core.model.Stage
 import com.haqinpro.core.util.Formatters
+import com.haqinpro.app.ui.components.HaqinIconButton
+import com.haqinpro.app.ui.components.HaqinTextButton
 
 @Composable
 fun ProjectsScreen(
@@ -96,13 +98,13 @@ fun ProjectsScreen(
             title = { Text("حذف المشروع") },
             text = { Text("سيُحذف المشروع وملفاته المؤقتة ونسخته الناتجة. لا يمكن التراجع.") },
             confirmButton = {
-                TextButton(onClick = {
+                HaqinTextButton(onClick = {
                     viewModel.delete(toDelete)
                     pendingDelete = null
                 }) { Text("حذف") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("إلغاء") }
+                HaqinTextButton(onClick = { pendingDelete = null }) { Text("إلغاء") }
             },
         )
     }
@@ -169,7 +171,7 @@ private fun ProjectCard(project: ProjectEntity, onClick: () -> Unit, onDelete: (
                     )
                 }
             }
-            IconButton(onClick = onDelete) {
+            HaqinIconButton(onClick = onDelete) {
                 Icon(
                     Icons.Rounded.Delete,
                     contentDescription = "حذف",
