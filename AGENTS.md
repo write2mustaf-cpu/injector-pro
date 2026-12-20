@@ -1,0 +1,62 @@
+# AGENTS.md
+
+Instructions for AI agents and new contributors working in this repository. Keep it short, factual and up to date.
+
+## What this is
+
+On-device Android APK injection studio. Kotlin + Compose UI, a dependency-free Java payload compiled to its own dex, and a pipeline that unpacks, analyzes, injects, rebuilds, aligns, signs, verifies and installs an APK the user owns. No network, no telemetry, no WebView.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `core/` | Models, classified errors, IO helpers, password hashing |
+| `payload/` | `Hook`, dialog/button/lock runtime — **plain Java only** |
+| `engine/` | `unpack/ analyze/ inject/ build/ align/ sign/ verify/ install/` |
+| `app/` | Compose UI, navigation, ViewModels, Room, DataStore, WorkManager |
+| `docs/` | Architecture, build guide, FAQ, brand assets, screenshots |
+| `tools/` | `check_policy.py` (source gate), `brand_assets.py` (branding) |
+
+## Commands
+
+```bash
+export JAVA_HOME=/path/to/jdk17
+export ANDROID_SDK_ROOT=/path/to/android-sdk     # platform 35 + build-tools 35.0.0
+
+./gradlew assembleDebug          # payload is compiled to dex and embedded first
+./gradlew testDebugUnitTest      # JVM + Robolectric; this is what CI runs
+./gradlew lintDebug              # warnings are errors
+./gradlew qualityCheck           # policy gate, fails on TODO/WebView/swallowed exceptions
+```
+
+Gradle runs here take 2–5 minutes: background them (`... > /tmp/build.log 2>&1 &`) and poll the log instead of blocking on the tool timeout.
+
+## Hard rules
+
+- **No `TODO`/`FIXME`/`XXX`, no empty `catch` blocks, no `WebView`, no `printStackTrace`, no `System.out`** — `qualityCheck` fails the build. Swallow through `payload/.../Logs.java` or the engine logger so the reason is recorded.
+- `:payload` must never gain Kotlin, AndroidX, or third-party dependencies. It is merged into third-party APKs and any extra class can collide with the host app.
+- `:payload` package names are rewritten per project (`x.<hash>.inj`). Never hardcode a package name in engine code that writes smali.
+- Injection failures must never crash the host app: the payload catches `Throwable`, checks `isFinishing`/`isDestroyed`, and posts to the UI thread.
+- Only modify apps the user owns or is authorised to modify. Do not add anything that bypasses licensing or protection, hides behaviour from the user, or collects data.
+
+## Gotchas that have already cost time
+
+1. **`.gitignore`**: Gradle rules must be anchored (`/build/`, `/*/build/`). A bare `build/` also matches `app/src/main/java/com/haqinpro/app/build/` and silently drops source files. Verify with `git check-ignore -v <path>`.
+2. **Robolectric UI tests only run on the debug variant** — `ComponentActivity` is declared by `ui-test-manifest`, which is a `debugImplementation` dependency. `testReleaseUnitTest` cannot launch it.
+3. **`apksigner verify` reports v1 as `false` for `minSdk 24`** because it skips JAR-signature verification there. Use `--min-sdk-version 21` to prove v1 is present.
+4. **`lint.xml` classifies three checks as `informational`** (`GradleDependency`, `AndroidGradlePluginVersion`, `OldTargetApi`). They are version suggestions tied to the pending AGP 9 / compileSdk 36 migration. Do not silence anything else.
+5. **Dependabot is limited to patch updates** for AndroidX/Kotlin/KSP/AGP; minor and major bumps break Room + KSP on the current toolchain.
+6. **Screenshot tests freeze the clock** (`mainClock.autoAdvance = false`) because the UI has infinite animations that make `captureToImage` hang.
+
+## Adding a new injection type
+
+1. Add the model in `core/` (serializable, versioned) and a default in the template catalog.
+2. Extend the payload: new behaviour inside `payload/.../Hook.java` or a sibling class, reading its settings from the embedded JSON config.
+3. Teach the injector (`engine/inject/`) to emit the smali call and, if needed, the manifest entry.
+4. Add the editor screen section in `app/ui/studio/` and a preview that renders from the same components.
+5. Cover it: a unit test in `engine` that parses the produced dex (`PipelineEndToEndTest` is the reference), and a screenshot test if the UI changed.
+6. Run `./gradlew testDebugUnitTest lintDebug qualityCheck` before opening a PR.
+
+## Pull requests
+
+Branch protection on `main` requires a review, linear history, and the four checks (`assemble`, `unit-tests`, `lint`, `quality`). Keep commits scoped and the description factual: what changed, why, and how it was verified.
