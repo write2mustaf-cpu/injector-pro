@@ -48,7 +48,10 @@ Gradle runs here take 2–5 minutes: background them (`... > /tmp/build.log 2>&1
 5. **Dependabot is limited to patch updates** for AndroidX/Kotlin/KSP/AGP; minor and major bumps break Room + KSP on the current toolchain.
 6. **Screenshot tests freeze the clock** (`mainClock.autoAdvance = false`) because the UI has infinite animations that make `captureToImage` hang.
 7. **Every button must be `HaqinButton`** (`ui/components/Buttons.kt`). Raw `Button`/`OutlinedButton`/`TextButton`/`IconButton`/`FilterChip` differ in height and padding, which is exactly the inconsistency users reported. Chips use `HaqinChip`, tab rows use `HaqinTabStrip`.
-8. **Signing key is committed on purpose** (`keystore/haqin-build.p12`, alias `haqin`, password `haqinbuild`). Changing it makes every installed copy impossible to upgrade. Override with `keystore.properties` for a private key; never commit that file.
+8. **Shizuku's shell factory is private** (`rikka.shizuku.Shizuku#newProcess` is not public in 13.x), so `SilentInstaller` reaches it reflectively and `proguard-rules.pro` keeps `rikka.shizuku.**`. If a future Shizuku release renames it, only the Shizuku mode degrades — root and the system installer still work, so never make it a hard dependency.
+9. **A silent install cannot read app-private storage.** Both shell paths push the APK through stdin (`cat > /data/local/tmp/...`) and never hand the private path to `pm`.
+10. **`ErrorInfo` carries `code`** (`HAP-xxxx`) filled by `ErrorCatalog.of`. When you add an `ErrorCode`, the panel picks the code up automatically — do not hardcode codes in screens.
+11. **Signing key is committed on purpose** (`keystore/haqin-build.p12`, alias `haqin`, password `haqinbuild`). Changing it makes every installed copy impossible to upgrade. Override with `keystore.properties` for a private key; never commit that file.
 
 ## Adding a new injection type
 

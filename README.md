@@ -47,16 +47,16 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-1.1.1-release.apk`](dist/HaqinPro-1.1.1-release.apk) | 1.1.1 (4) | 3.4 م.ب | `7decac7ea1687daea79443850d52a495163adfe898d7085c50a2be828abc94cf` | **المفضّل** — R8، موقّع v1+v2+v3 |
-| [`HaqinPro-1.1.1-debug.apk`](dist/HaqinPro-1.1.1-debug.apk) | 1.1.1 (4) | 23.5 م.ب | `d0e7f9fb4784a7d7c750c9e736de21b9ebacf5c4874f64574e04bf1e4cd84e68` | بلا تصغير، للتشخيص |
+| [`HaqinPro-1.2.0-release.apk`](dist/HaqinPro-1.2.0-release.apk) | 1.2.0 (5) | 3.4 م.ب | `2787c5dabaefe66af8f7f2938a6ffd706855d7e012ed3c64176c2a5c7e60fc7a` | **المفضّل** — R8، موقّع v1+v2+v3 |
+| [`HaqinPro-1.2.0-debug.apk`](dist/HaqinPro-1.2.0-debug.apk) | 1.2.0 (5) | 22.5 م.ب | `09b3a9a600e276a05c77140770186dedf480214d9d6039ce68fa2a31a5146271` | بلا تصغير، للتشخيص |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).
 - **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest) — الملف المرفق هناك يُبنى في CI من نفس الوسم بنفس المفتاح، وبصمته منشورة مع الإصدار في `SHA256SUMS.txt` (مُتحقَّق منها بـ `apksigner`: v1 + v2 + v3).
 
 ```bash
-sha256sum HaqinPro-1.1.1-release.apk
-# 7decac7ea1687daea79443850d52a495163adfe898d7085c50a2be828abc94cf
+sha256sum HaqinPro-1.2.0-release.apk
+# 2787c5dabaefe66af8f7f2938a6ffd706855d7e012ed3c64176c2a5c7e60fc7a
 ```
 
 > الحزمة موقّعة بمخططات **v1 + v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر:
@@ -65,7 +65,7 @@ sha256sum HaqinPro-1.1.1-release.apk
 > **مفتاح البناء ثابت ومُودَع في المستودع** (`keystore/haqin-build.p12`، alias `haqin`) حتى يخرج
 > كل إصدار بنفس الشهادة (`SHA-256: f11bb290…1c5df5`) فيعمل التحديث فوق النسخة المثبتة بلا حذف.
 > إن أردت مفتاحك الخاص: أنشئ `keystore.properties` بمفاتيح `storeFile/storePassword/keyAlias/keyPassword`.
-> **تنبيه:** إصدار 1.1.0 وُقّع بمفتاح مؤقت مختلف، فمن ثبّته يحتاج حذفه مرة واحدة قبل تثبيت 1.1.1.
+> **تنبيه:** إصدار 1.1.0 وُقّع بمفتاح مؤقت مختلف، فمن ثبّته يحتاج حذفه مرة واحدة قبل تثبيت 1.1.1 أو أحدث.
 
 ## 3. المميزات
 
@@ -226,7 +226,7 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 - **Injection:** a dependency-free Java payload is compiled to its own dex, merged as `classesN.dex`, and hooked with a single `invoke-static {p0}, …/Hook;->run(Landroid/app/Activity;)V` after `super.onCreate`. The payload never crashes the host app.
 - **Modules:** `:core` (models/errors/io), `:payload` (injected runtime), `:engine` (pipeline), `:app` (Compose UI).
 - **Build:** `./gradlew assembleDebug`, `./gradlew testDebugUnitTest lintDebug qualityCheck`. JDK 17, Android SDK 35, no aapt2 required.
-- **Download:** [`dist/HaqinPro-1.1.1-release.apk`](dist/HaqinPro-1.1.1-release.apk) — sha256 `7decac7ea1687daea79443850d52a495163adfe898d7085c50a2be828abc94cf`.
+- **Download:** [`dist/HaqinPro-1.2.0-release.apk`](dist/HaqinPro-1.2.0-release.apk) — sha256 `2787c5dabaefe66af8f7f2938a6ffd706855d7e012ed3c64176c2a5c7e60fc7a`.
 
 Use it only on apps you own or are explicitly authorised to modify.
 
