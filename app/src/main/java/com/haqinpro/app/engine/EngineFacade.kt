@@ -285,7 +285,11 @@ class EngineFacade(
         var freed = 0L
         dir.listFiles()?.forEach { file ->
             if (file.name in keep) return@forEach
-            freed += if (file.isDirectory) file.walkBottomUp().sumOf { it.length() } else file.length()
+            freed += if (file.isDirectory) {
+                file.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+            } else {
+                file.length()
+            }
             if (!file.deleteRecursively()) {
                 logger.info("CLEAN", "تعذّر حذف ${file.name}")
             }

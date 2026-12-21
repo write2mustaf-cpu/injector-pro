@@ -314,8 +314,13 @@ class StudioViewModel @Inject constructor(
     }
 
     fun clearTemp(projectId: String) {
-        val freed = facade.clearTemp(projectId)
-        _message.value = "حُرِّر ${freed / (1024 * 1024)} م.ب من الملفات المؤقتة"
+        viewModelScope.launch {
+            // Deleting an unpacked APK tree takes seconds; never do it on the UI thread.
+            val freed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                facade.clearTemp(projectId)
+            }
+            _message.value = "حُرِّر ${freed / (1024 * 1024)} م.ب من الملفات المؤقتة"
+        }
     }
 
     fun deleteTemplate(id: String) {
@@ -329,13 +334,33 @@ class StudioViewModel @Inject constructor(
 
     fun importTemplates(raw: String) {
         viewModelScope.launch {
-            val payload = runCatching { templates.importJson(raw) }.getOrNull()
-            if (payload.isNullOrEmpty()) {
-                _message.value = "ملف القوالب غير صالح"
+            val payload = runCatching { templates.importJson(raw) }.getOrElse { error ->
+                _message.value = "ملف القوالب غير صالح: ${error.message ?: "JSON غير متوقّع"}"
                 return@launch
             }
-            payload.forEach { templates.save(it.name, it.spec) }
-            _message.value = "استُوردت ${payload.size} قوالب"
+            if (payload.isEmpty()) {
+                _message.value = "ملف القوالب لا يحوي أي قالب"
+                return@launch
+            }
+            val plan = templates.planImport(templatesList.value.map { it.name }, payload)
+            plan.accepted.forEach { templates.save(it.name, it.spec) }
+            _message.value = when {
+                plan.accepted.isEmpty() -> "لم يُستورد شيء: كل القوالب موجودة أو فارغة"
+                plan.skipped > 0 -> "استُوردت ${plan.accepted.size} وتُخطّي ${plan.skipped} (موجودة أو فارغة)"
+                else -> "استُوردت ${plan.accepted.size} قوالب"
+            }
+        }
+    }
+
+    /** Re-adds the built-in presets after the user deleted them. */
+    fun restoreBuiltInTemplates() {
+        viewModelScope.launch {
+            val restored = templates.restoreBuiltIns()
+            _message.value = if (restored == 0) {
+                "كل القوالب المدمجة موجودة بالفعل"
+            } else {
+                "أُعيد ${restored} من القوالب المدمجة"
+            }
         }
     }
 
@@ -462,7 +487,22 @@ class ProjectsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun delete(project: ProjectEntity) {
-        viewModelScope.launch { projects.delete(project, workspace.root) }
+        viewModelScope.launch {
+            projects.delete(project, workspace.root)
+            refreshStorage()
+        }
+    }
+
+    private val _storageBytes = MutableStateFlow<Long?>(null)
+    val storageBytes: StateFlow<Long?> = _storageBytes.asStateFlow()
+
+    /** Total bytes of every project's workspace plus its produced APK. Computed off the UI thread. */
+    suspend fun totalStorage(): Long = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        projects.projects.first().sumOf { projects.storageBytes(it, workspace.root) }
+    }
+
+    fun refreshStorage() {
+        viewModelScope.launch { _storageBytes.value = totalStorage() }
     }
 
     private val _selected = MutableStateFlow<Set<String>>(emptySet())

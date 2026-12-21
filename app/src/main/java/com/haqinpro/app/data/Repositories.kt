@@ -11,8 +11,11 @@ import com.haqinpro.core.model.Stage
 import com.haqinpro.core.model.StageStatus
 import com.haqinpro.core.model.TargetSpec
 import com.haqinpro.core.util.JsonCodec
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import java.io.File
@@ -103,16 +106,60 @@ class ProjectRepository(private val dao: ProjectDao) {
 
     suspend fun recordSignature(id: String, sha: String?) = dao.updateSignature(id, sha)
 
-    suspend fun delete(project: ProjectEntity, workspacesRoot: File) {
+    /**
+     * Removes the project, its stage history, its workspace and its built APK. The file deletes go
+     * to the IO dispatcher: a 500 MB workspace removed on the main thread freezes the UI.
+     */
+    suspend fun delete(project: ProjectEntity, workspacesRoot: File) = withContext(Dispatchers.IO) {
         dao.clearEvents(project.id)
         dao.delete(project.id)
         File(workspacesRoot, project.id).deleteRecursively()
         project.outputPath?.let { runCatching { File(it).delete() } }
+        Unit
     }
+
+    /** Bytes occupied by a project: workspace plus the APK it produced. */
+    suspend fun storageBytes(project: ProjectEntity, workspacesRoot: File): Long =
+        withContext(Dispatchers.IO) {
+            // Directory inodes report 4 KB on ext4; counting them inflates the total badly.
+            val workspaceBytes = File(workspacesRoot, project.id).walkBottomUp()
+                .filter { it.isFile }
+                .sumOf { it.length() }
+            val outputBytes = project.outputPath?.let { File(it).length() } ?: 0L
+            workspaceBytes + outputBytes
+        }
 }
 
 @Serializable
 data class TemplatePayload(val name: String, val spec: InjectionSpec)
+
+/** Result of [TemplateRepository.planImport]: what to write, and how much was refused. */
+data class TemplatePlan(val accepted: List<TemplatePayload>, val skipped: Int)
+
+const val MAX_TEMPLATE_NAME = 40
+
+/**
+ * Decides what an import actually writes: blank names and duplicates (against the library or
+ * earlier in the same file) are skipped instead of silently cloning presets on every import.
+ */
+fun planTemplateImport(existingNames: List<String>, payloads: List<TemplatePayload>): TemplatePlan {
+    val taken = existingNames.map { it.trim() }.toMutableSet()
+    val accepted = mutableListOf<TemplatePayload>()
+    var skipped = 0
+    payloads.forEach { payload ->
+        val name = payload.name.trim().take(MAX_TEMPLATE_NAME)
+        when {
+            name.isEmpty() -> skipped++
+            name in taken -> skipped++
+            payload.spec.isEmpty() && payload.spec.extraDialogs.isEmpty() -> skipped++
+            else -> {
+                taken += name
+                accepted += payload.copy(name = name)
+            }
+        }
+    }
+    return TemplatePlan(accepted, skipped)
+}
 
 class TemplateRepository(private val dao: TemplateDao) {
 
@@ -124,6 +171,24 @@ class TemplateRepository(private val dao: TemplateDao) {
                 .getOrNull() ?: return@mapNotNull null
             Template(entity.id, entity.name, spec, entity.builtIn)
         }
+    }
+
+    /** Re-adds built-in presets the user deleted, leaving personal templates untouched. */
+    suspend fun restoreBuiltIns(): Int {
+        val existing = dao.observeTemplates().first().map { it.name }.toSet()
+        val missing = builtIns().filterNot { it.first in existing }
+        missing.forEach { (name, spec) ->
+            dao.insert(
+                TemplateEntity(
+                    id = UUID.randomUUID().toString(),
+                    name = name,
+                    specJson = JsonCodec.json.encodeToString(spec),
+                    builtIn = true,
+                    createdAt = System.currentTimeMillis(),
+                )
+            )
+        }
+        return missing.size
     }
 
     suspend fun seedBuiltIns() {
@@ -160,6 +225,9 @@ class TemplateRepository(private val dao: TemplateDao) {
 
     fun importJson(raw: String): List<TemplatePayload> =
         JsonCodec.json.decodeFromString<List<TemplatePayload>>(raw)
+
+    fun planImport(existingNames: List<String>, payloads: List<TemplatePayload>): TemplatePlan =
+        planTemplateImport(existingNames, payloads)
 
     private fun builtIns(): List<Pair<String, InjectionSpec>> = listOf(
         "ترحيب" to InjectionSpec(

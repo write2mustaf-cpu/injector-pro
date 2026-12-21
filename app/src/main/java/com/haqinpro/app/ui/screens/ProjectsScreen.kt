@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,7 +63,11 @@ fun ProjectsScreen(
 ) {
     val projects by viewModel.list.collectAsStateSafe()
     val selected by viewModel.selected.collectAsStateSafe()
+    val storage by viewModel.storageBytes.collectAsStateSafe()
     var pendingDelete by remember { mutableStateOf<ProjectEntity?>(null) }
+
+    // Sizes are read from disk, so refresh whenever the project list changes or after a delete.
+    LaunchedEffect(projects.size) { viewModel.refreshStorage() }
 
     Column(Modifier.fillMaxSize()) {
         GlassTopBar(
@@ -111,6 +116,22 @@ fun ProjectsScreen(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(Space.screen, bottom = 120.dp),
             ) {
+                item(key = "storage") {
+                    HaqinCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("المساحة المستخدمة", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    storage?.let { "${Formatters.bytes(it)} داخل مساحة التطبيق (مجلدات العمل والحزم الناتجة)" }
+                                        ?: "جارٍ الحساب…",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            HaqinTextButton(onClick = { viewModel.refreshStorage() }) { Text("تحديث") }
+                        }
+                    }
+                }
                 items(projects, key = { it.id }) { project ->
                     Box(Modifier.padding(vertical = 4.dp)) {
                         ProjectCard(

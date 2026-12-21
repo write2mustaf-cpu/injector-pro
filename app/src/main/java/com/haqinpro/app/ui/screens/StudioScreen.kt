@@ -446,6 +446,7 @@ fun StudioScreen(
                         onSave = { showTemplateDialog = true },
                         exportJson = viewModel::exportTemplates,
                         importJson = viewModel::importTemplates,
+                        onRestoreBuiltIns = viewModel::restoreBuiltInTemplates,
                     )
                 }
             }
@@ -1156,6 +1157,7 @@ private fun TemplatesSection(
     onSave: () -> Unit,
     exportJson: () -> String,
     importJson: (String) -> Unit,
+    onRestoreBuiltIns: () -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1211,6 +1213,7 @@ private fun TemplatesSection(
         StyleChip("حفظ الحالي كقالب", selected = false, onClick = onSave)
         StyleChip("تصدير JSON", selected = false) { exportLauncher.launch("haqin-templates.json") }
         StyleChip("استيراد JSON", selected = false) { importLauncher.launch("application/json") }
+        StyleChip("استعادة القوالب المدمجة", selected = false) { onRestoreBuiltIns() }
     }
     DisabledNote("القوالب المدمجة لا تُحذف. التطبيق يستبدل إعدادات الحقن ويُبقي اسم المشروع وهدفه.")
 }
