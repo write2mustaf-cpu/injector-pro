@@ -47,8 +47,8 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-1.7.0-release.apk`](dist/HaqinPro-1.7.0-release.apk) | 1.7.0 (10) | 3.4 م.ب | `PENDING` | **المفضّل** — R8، موقّع v1+v2+v3 |
-| [`HaqinPro-1.7.0-debug.apk`](dist/HaqinPro-1.7.0-debug.apk) | 1.7.0 (10) | 22.5 م.ب | `PENDING` | بلا تصغير، للتشخيص |
+| [`HaqinPro-1.7.0-release.apk`](dist/HaqinPro-1.7.0-release.apk) | 1.7.0 (10) | 3.4 م.ب | `309f6845ca8ae781e16e59afdfbe589afa59cb4d18339e578f70d648f582c6db` | **المفضّل** — R8، موقّع v1+v2+v3 |
+| [`HaqinPro-1.7.0-debug.apk`](dist/HaqinPro-1.7.0-debug.apk) | 1.7.0 (10) | 22.5 م.ب | `78df1313a2a1762a13e16c7c8799dc3ab075f51e4082bd30810d931edb1b9e90` | بلا تصغير، للتشخيص |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).
@@ -56,7 +56,7 @@
 
 ```bash
 sha256sum HaqinPro-1.7.0-release.apk
-# PENDING
+# 309f6845ca8ae781e16e59afdfbe589afa59cb4d18339e578f70d648f582c6db
 ```
 
 > الحزمة موقّعة بمخططات **v1 + v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر:
@@ -240,7 +240,7 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 - **Injection:** a dependency-free Java payload is compiled to its own dex, merged as `classesN.dex`, and hooked with a single `invoke-static {p0}, …/Hook;->run(Landroid/app/Activity;)V` after `super.onCreate`. The payload never crashes the host app.
 - **Modules:** `:core` (models/errors/io), `:payload` (injected runtime), `:engine` (pipeline), `:app` (Compose UI).
 - **Build:** `./gradlew assembleDebug`, `./gradlew testDebugUnitTest lintDebug qualityCheck`. JDK 17, Android SDK 35, no aapt2 required.
-- **Download:** [`dist/HaqinPro-1.7.0-release.apk`](dist/HaqinPro-1.7.0-release.apk) — sha256 `PENDING`.
+- **Download:** [`dist/HaqinPro-1.7.0-release.apk`](dist/HaqinPro-1.7.0-release.apk) — sha256 `309f6845ca8ae781e16e59afdfbe589afa59cb4d18339e578f70d648f582c6db`.
 
 Use it only on apps you own or are explicitly authorised to modify.
 
