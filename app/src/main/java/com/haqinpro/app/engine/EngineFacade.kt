@@ -263,6 +263,21 @@ class EngineFacade(
             report
         }
 
+    /**
+     * Analysed a package the user only wants to inspect: everything happens in a scratch folder
+     * that is removed before returning, so repeated diagnosis cannot fill the cache.
+     */
+    suspend fun diagnose(input: File): AnalysisReport = withContext(Dispatchers.IO) {
+        val report = ApkAnalyzer().diagnose(input, File(workspace.root, "tmp")) {
+            logger.info("DIAGNOSE", it)
+        }
+        logger.info(
+            "DIAGNOSE",
+            "${report.packageName} · ${report.dexFiles.size} dex · ${report.findings.size} ملاحظة",
+        )
+        report
+    }
+
     fun originalApk(projectId: String): File? = workspace.originalApk(projectId)
 
     /** Copies the untouched input back into the outputs folder, so a rollback is one tap. */

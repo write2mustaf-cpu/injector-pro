@@ -94,6 +94,19 @@ class ApkAnalyzer {
         }
     }
 
+    /**
+     * Unpacks and analyses a package the user only wants to inspect. The scratch tree is removed
+     * even when the package is unreadable, so a repeated diagnosis cannot fill the disk.
+     */
+    fun diagnose(input: File, scratchRoot: File, log: (String) -> Unit = {}): AnalysisReport {
+        val scratch = File(scratchRoot, "diag-" + java.util.UUID.randomUUID()).apply { mkdirs() }
+        return try {
+            analyze(unpack(input, scratch, log), log)
+        } finally {
+            com.haqinpro.core.util.IoUtils.deleteRecursively(scratch)
+        }
+    }
+
     fun analyze(unpacked: UnpackedApk, log: (String) -> Unit = {}): AnalysisReport {
         val manifest = unpacked.manifest
         val index = DexAnalyzer.buildIndex(unpacked.dexFiles)

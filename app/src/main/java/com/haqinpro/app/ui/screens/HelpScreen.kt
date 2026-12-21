@@ -45,7 +45,9 @@ import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.app.report.ReportFactory
 import com.haqinpro.core.error.ErrorCatalog
 import com.haqinpro.core.model.AnalysisReport
-import com.haqinpro.engine.analysis.ApkAnalyzer
+import com.haqinpro.core.error.EngineException
+import com.haqinpro.core.error.ErrorCode
+import com.haqinpro.core.util.IoUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -59,7 +61,7 @@ fun HelpScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var diagnosis by remember { mutableStateOf<AnalysisReport?>(null) }
-    var diagnosisError by remember { mutableStateOf<String?>(null) }
+    var diagnosisError by remember { mutableStateOf<com.haqinpro.core.error.ErrorInfo?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -68,21 +70,47 @@ fun HelpScreen(
             diagnosisError = null
             diagnosis = null
             scope.launch {
-                val result = withContext(Dispatchers.IO) {
+                // The copy lives in a unique cache file that is deleted no matter how the run ends.
+                val copy = File(context.cacheDir, "diag-" + java.util.UUID.randomUUID() + ".apk")
+                try {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching {
+                            context.contentResolver.openInputStream(uri)?.use { input ->
+                                copy.outputStream().use { output -> input.copyTo(output, 256 * 1024) }
+                            } ?: throw EngineException(
+                                ErrorCode.INPUT_UNREADABLE,
+                                "لم يُعد النظام مسار قراءة للملف المختار",
+                            )
+                            facade.diagnose(copy)
+                        }
+                    }
+                    result.onSuccess { diagnosis = it }
+                        .onFailure { diagnosisError = (it as? EngineException)?.info }
+                    if (diagnosisError == null && diagnosis == null) {
+                        diagnosisError = ErrorCatalog.of(
+                            ErrorCode.INPUT_NOT_APK,
+                            result.exceptionOrNull()?.message,
+                        )
+                    }
+                } finally {
+                    withContext(Dispatchers.IO) { IoUtils.deleteRecursively(copy) }
+                    busy = false
+                }
+            }
+        }
+    }
+
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val report = diagnosis
+        if (uri != null && report != null) {
+            scope.launch {
+                withContext(Dispatchers.IO) {
                     runCatching {
-                        val temp = File(context.cacheDir, "diag.apk")
-                        context.contentResolver.openInputStream(uri)?.use { input ->
-                            temp.outputStream().use { output -> input.copyTo(output, 256 * 1024) }
-                        } ?: error("تعذر قراءة الملف")
-                        val analyzer = ApkAnalyzer()
-                        val work = File(context.cacheDir, "diag")
-                        val unpacked = analyzer.unpack(temp, work)
-                        analyzer.analyze(unpacked)
+                        context.contentResolver.openOutputStream(uri)?.use { stream ->
+                            stream.write(ReportFactory.diagnosis(report).toByteArray())
+                        }
                     }
                 }
-                result.onSuccess { diagnosis = it }
-                    .onFailure { diagnosisError = it.message ?: it.javaClass.simpleName }
-                busy = false
             }
         }
     }
@@ -142,12 +170,14 @@ fun HelpScreen(
                         Text("يُحلّل الآن…", style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                if (diagnosisError != null) {
+                val failure = diagnosisError
+                if (failure != null) {
                     Spacer(Modifier.height(Space.sm))
-                    Text(
-                        diagnosisError!!,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                    ErrorPanel(
+                        title = failure.titleAr,
+                        message = failure.messageAr,
+                        solution = failure.solutionAr,
+                        code = failure.code,
                     )
                 }
                 val report = diagnosis
@@ -172,8 +202,24 @@ fun HelpScreen(
                                 "• ${finding.titleAr}: ${finding.detailAr}",
                                 style = MaterialTheme.typography.bodySmall,
                             )
+                            Text(
+                                "   الحل: ${finding.suggestionAr}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
+                    Text(
+                        "الحِزمة المفحوصة حُذفت من مساحة التطبيق بعد التحليل؛ لا تُخزَّن أي نسخة.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(Space.sm))
+                    HaqinSecondaryButton(
+                        text = "حفظ التقرير",
+                        onClick = { saver.launch(ReportFactory.diagnosisFileName()) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
 
