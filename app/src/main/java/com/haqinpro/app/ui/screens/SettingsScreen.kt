@@ -21,6 +21,13 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -376,11 +383,11 @@ fun SettingsScreen(
                         singleLine = true,
                     )
                     Spacer(Modifier.height(Space.xs))
-                    OutlinedTextField(
+                    PasswordField(
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("كلمة المرور (6 أحرف على الأقل)") },
-                        singleLine = true,
+                        label = "كلمة المرور (6 أحرف على الأقل)",
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             },
@@ -411,11 +418,11 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(Space.xs))
-                    OutlinedTextField(
+                    PasswordField(
                         value = keyPassword,
                         onValueChange = { keyPassword = it },
-                        label = { Text("كلمة مرور keystore") },
-                        singleLine = true,
+                        label = "كلمة مرور keystore",
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(Space.xs))
                     OutlinedTextField(
@@ -466,4 +473,33 @@ private fun ToggleRow(
         }
         Switch(checked = checked, onCheckedChange = onChange)
     }
+}
+
+/** Signing-key passwords are masked by default; revealing them is an explicit, visible choice. */
+@Composable
+private fun PasswordField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    var revealed by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        modifier = modifier,
+        visualTransformation = if (revealed) VisualTransformation.None
+        else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        trailingIcon = {
+            IconButton(onClick = { revealed = !revealed }) {
+                Icon(
+                    imageVector = if (revealed) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                    contentDescription = if (revealed) "إخفاء كلمة المرور" else "إظهار كلمة المرور",
+                )
+            }
+        },
+    )
 }

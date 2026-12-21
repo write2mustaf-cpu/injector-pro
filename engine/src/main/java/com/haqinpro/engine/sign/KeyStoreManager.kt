@@ -56,12 +56,32 @@ class KeyStoreManager(private val directory: File) {
         }
         try {
             file.inputStream().use { keyStore.load(it, password) }
-        } catch (error: UnrecoverableKeyException) {
-            throw EngineException.wrap(ErrorCode.KEYSTORE_WRONG_PASSWORD, error)
         } catch (error: Throwable) {
+            // Modern JDKs report a bad PKCS12 password as IOException("keystore password was
+            // incorrect") with an UnrecoverableKeyException cause, so the type alone is not enough.
+            if (isPasswordFailure(error)) {
+                throw EngineException.wrap(ErrorCode.KEYSTORE_WRONG_PASSWORD, error)
+            }
             throw EngineException.wrap(ErrorCode.KEYSTORE_INVALID, error, "تعذر فتح المفتاح")
         }
         return keyStore
+    }
+
+    private fun isPasswordFailure(error: Throwable): Boolean {
+        var current: Throwable? = error
+        while (current != null) {
+            if (current is UnrecoverableKeyException) return true
+            val message = current.message?.lowercase(java.util.Locale.ROOT).orEmpty()
+            val mentionsPassword = message.contains("password") || message.contains("passphrase")
+            if (mentionsPassword &&
+                (message.contains("incorrect") || message.contains("wrong") ||
+                    message.contains("verif") || message.contains("integrity"))
+            ) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
     }
 
     fun describe(file: File, password: CharArray): KeyStoreInfo {
@@ -97,25 +117,48 @@ class KeyStoreManager(private val directory: File) {
         return readKey(file, DEFAULT_PASSWORD.toCharArray(), DEFAULT_ALIAS)
     }
 
-    fun importKey(source: File, password: CharArray, targetName: String = "imported.p12"): File {
+    /**
+     * A free file name for a new key. Two keys must never share a file: overwriting one would
+     * silently invalidate every package already signed with it.
+     */
+    fun uniqueFile(base: String): File {
+        directory.mkdirs()
+        val clean = base.replace(Regex("[^\\p{L}\\p{N}._-]"), "_").take(48).ifBlank { "key" }
+        val stem = clean.removeSuffix(".p12")
+        var candidate = File(directory, "$stem.p12")
+        var index = 2
+        while (candidate.exists()) {
+            candidate = File(directory, "$stem-$index.p12")
+            index++
+        }
+        return candidate
+    }
+
+    /** Every keystore this app keeps, newest name order, for the settings list. */
+    fun keyFiles(): List<File> =
+        directory.listFiles { file -> file.isFile && file.name.endsWith(".p12") }
+            ?.sortedBy { it.name }
+            .orEmpty()
+
+    fun importKey(source: File, password: CharArray, targetName: String? = null): File {
         val keyStore = load(source, password)
-        if (keyStore.aliases().toList().none { keyStore.isKeyEntry(it) }) {
+        val aliases = keyStore.aliases().toList().filter { keyStore.isKeyEntry(it) }
+        if (aliases.isEmpty()) {
             throw EngineException(ErrorCode.KEYSTORE_INVALID, "الملف لا يحتوي مفتاحاً خاصاً")
         }
-        val target = File(directory, targetName)
-        target.parentFile?.mkdirs()
+        val target = uniqueFile(targetName ?: "imported-${aliases.first()}")
         source.copyTo(target, overwrite = true)
         return target
     }
 
-    fun createKey(alias: String, password: CharArray, fileName: String = "user.p12"): File {
+    fun createKey(alias: String, password: CharArray, fileName: String? = null): File {
         directory.mkdirs()
         val keyPair = SelfSignedCertificate.generateKeyPair()
         val certificate = SelfSignedCertificate.create(keyPair, commonName = alias)
         val keyStore = KeyStore.getInstance("PKCS12")
         keyStore.load(null, null)
         keyStore.setKeyEntry(alias, keyPair.private, password, arrayOf(certificate))
-        val target = File(directory, fileName)
+        val target = uniqueFile(fileName ?: "key-$alias")
         target.outputStream().use { keyStore.store(it, password) }
         return target
     }

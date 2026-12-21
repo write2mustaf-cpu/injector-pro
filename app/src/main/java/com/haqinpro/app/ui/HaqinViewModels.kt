@@ -737,9 +737,11 @@ class SettingsViewModel @Inject constructor(
 
     fun ensureDefaultKey() {
         viewModelScope.launch {
-            runCatching { keyStoreManager.ensureDefaultKeyStore() }
-                .onSuccess { _message.value = "المفتاح الافتراضي جاهز: ${it.name}" }
-                .onFailure { _message.value = "تعذر إنشاء المفتاح: ${it.message}" }
+            val result = withContext(Dispatchers.IO) {
+                runCatching { keyStoreManager.ensureDefaultKeyStore() }
+            }
+            result.onSuccess { _message.value = "المفتاح الافتراضي جاهز: ${it.name}" }
+                .onFailure { _message.value = keyFailure("تعذر إنشاء المفتاح", it) }
         }
     }
 
@@ -749,14 +751,14 @@ class SettingsViewModel @Inject constructor(
                 _message.value = "الاسم مطلوب وكلمة المرور 6 أحرف على الأقل"
                 return@launch
             }
-            runCatching {
-                keyStoreManager.createKey(alias, password.toCharArray())
-            }.onSuccess { file ->
-                settings.setDefaultKey(file.absolutePath, alias)
-                _message.value = "أُنشئ المفتاح $alias وحُفظ في ${file.name}"
-            }.onFailure {
-                _message.value = "تعذر إنشاء المفتاح: ${it.message}"
+            // RSA key generation takes seconds on low-end devices: never on the main thread.
+            val result = withContext(Dispatchers.IO) {
+                runCatching { keyStoreManager.createKey(alias.trim(), password.toCharArray()) }
             }
+            result.onSuccess { file ->
+                settings.setDefaultKey(file.absolutePath, alias.trim())
+                _message.value = "أُنشئ المفتاح ${alias.trim()} وحُفظ في ${file.name}"
+            }.onFailure { _message.value = keyFailure("تعذر إنشاء المفتاح", it) }
         }
     }
 
@@ -766,21 +768,34 @@ class SettingsViewModel @Inject constructor(
      */
     fun importKey(uri: Uri, password: String, alias: String?) {
         viewModelScope.launch {
-            runCatching {
-                val temp = File(context.cacheDir, "import-${System.currentTimeMillis()}.p12")
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    temp.outputStream().use { output -> input.copyTo(output) }
-                } ?: throw IllegalStateException("تعذر قراءة الملف")
-                val imported = keyStoreManager.importKey(temp, password.toCharArray())
-                val key = keyStoreManager.readKey(imported, password.toCharArray(), alias)
-                settings.setDefaultKey(imported.absolutePath, key.alias)
-                imported
-            }.onSuccess {
-                _message.value = "تم استيراد المفتاح: ${it.name}"
-            }.onFailure {
-                _message.value = "فشل الاستيراد: ${it.message}"
+            // The picked keystore holds a private key: the temporary copy is always deleted.
+            val temp = File(context.cacheDir, "import-${java.util.UUID.randomUUID()}.p12")
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        temp.outputStream().use { output -> input.copyTo(output) }
+                    } ?: throw EngineException(
+                        ErrorCode.INPUT_UNREADABLE,
+                        "لم يُعد النظام مسار قراءة للملف المختار",
+                    )
+                    val imported = keyStoreManager.importKey(temp, password.toCharArray())
+                    val key = keyStoreManager.readKey(imported, password.toCharArray(), alias)
+                    settings.setDefaultKey(imported.absolutePath, key.alias)
+                    imported
+                }
             }
+            IoUtils.deleteRecursively(temp)
+            result.onSuccess {
+                _message.value = "تم استيراد المفتاح ${it.name} (${keyStoreManager.keyFiles().size} مفتاح محفوظ)"
+            }.onFailure { _message.value = keyFailure("فشل الاستيراد", it) }
         }
+    }
+
+    /** Turns a keystore failure into the Arabic cause plus the fix the user should try. */
+    private fun keyFailure(prefix: String, error: Throwable): String {
+        val info = (error as? EngineException)?.info
+            ?: ErrorCatalog.of(ErrorCode.KEYSTORE_INVALID, error.message)
+        return "$prefix: ${info.messageAr} — ${info.solutionAr}"
     }
 
     fun consumeMessage() {
