@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import com.haqinpro.core.util.IoUtils
 import com.haqinpro.core.util.JsonCodec
 import com.haqinpro.engine.analysis.ApkAnalyzer
 import java.io.File
@@ -285,11 +286,7 @@ class EngineFacade(
         var freed = 0L
         dir.listFiles()?.forEach { file ->
             if (file.name in keep) return@forEach
-            freed += if (file.isDirectory) {
-                file.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
-            } else {
-                file.length()
-            }
+            freed += IoUtils.dirSize(file)
             if (!file.deleteRecursively()) {
                 logger.info("CLEAN", "تعذّر حذف ${file.name}")
             }

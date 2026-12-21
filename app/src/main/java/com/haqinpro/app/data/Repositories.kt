@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import com.haqinpro.core.util.IoUtils
 import java.io.File
 import java.util.UUID
 
@@ -121,12 +122,8 @@ class ProjectRepository(private val dao: ProjectDao) {
     /** Bytes occupied by a project: workspace plus the APK it produced. */
     suspend fun storageBytes(project: ProjectEntity, workspacesRoot: File): Long =
         withContext(Dispatchers.IO) {
-            // Directory inodes report 4 KB on ext4; counting them inflates the total badly.
-            val workspaceBytes = File(workspacesRoot, project.id).walkBottomUp()
-                .filter { it.isFile }
-                .sumOf { it.length() }
-            val outputBytes = project.outputPath?.let { File(it).length() } ?: 0L
-            workspaceBytes + outputBytes
+            IoUtils.dirSize(File(workspacesRoot, project.id)) +
+                (project.outputPath?.let { File(it).length() } ?: 0L)
         }
 }
 
@@ -137,6 +134,18 @@ data class TemplatePayload(val name: String, val spec: InjectionSpec)
 data class TemplatePlan(val accepted: List<TemplatePayload>, val skipped: Int)
 
 const val MAX_TEMPLATE_NAME = 40
+
+/** Workspace folders the engine owns besides per-project ones. */
+private val RESERVED_WORKSPACE_DIRS = setOf("tmp", "cache", "logs")
+
+/**
+ * Workspace folders with no project row to own them: they come from a run that failed before the
+ * project was saved, and nothing else will ever delete them.
+ */
+fun planOrphanCleanup(workspaceEntries: List<File>, knownIds: Set<String>): List<File> =
+    workspaceEntries
+        .filter { it.isDirectory && it.name !in knownIds && it.name !in RESERVED_WORKSPACE_DIRS }
+        .sortedBy { it.name }
 
 /**
  * Decides what an import actually writes: blank names and duplicates (against the library or

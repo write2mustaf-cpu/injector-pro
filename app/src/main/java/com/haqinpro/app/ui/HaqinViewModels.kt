@@ -22,6 +22,8 @@ import com.haqinpro.core.error.ErrorInfo
 import com.haqinpro.core.model.AnalysisReport
 import com.haqinpro.core.model.InjectionSpec
 import com.haqinpro.core.model.TargetMode
+import com.haqinpro.app.data.planOrphanCleanup
+import com.haqinpro.core.util.IoUtils
 import com.haqinpro.core.util.JsonCodec
 import com.haqinpro.engine.pipeline.PipelineRequest
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -92,9 +94,10 @@ class PickerViewModel @Inject constructor(
         if (_state.value.busy) return
         viewModelScope.launch {
             _state.value = _state.value.copy(busy = true, status = "جارٍ استخراج الحزمة…")
+            val id = UUID.randomUUID().toString()
+            val dir = File(workspace.root, id)
             try {
-                val id = UUID.randomUUID().toString()
-                val dir = workspace.projectDir(id)
+                dir.mkdirs()
                 val apk = withContext(Dispatchers.IO) {
                     catalog.extractApk(app.packageName, File(dir, "input.apk"))
                 }
@@ -111,6 +114,7 @@ class PickerViewModel @Inject constructor(
                 _state.value = _state.value.copy(busy = false, status = null)
                 onReady(id)
             } catch (error: Throwable) {
+                discardWorkspace(dir)
                 _state.value = _state.value.copy(
                     busy = false,
                     status = null,
@@ -125,9 +129,10 @@ class PickerViewModel @Inject constructor(
         if (_state.value.busy) return
         viewModelScope.launch {
             _state.value = _state.value.copy(busy = true, status = "جارٍ نسخ الملف…")
+            val id = UUID.randomUUID().toString()
+            val dir = File(workspace.root, id)
             try {
-                val id = UUID.randomUUID().toString()
-                val dir = workspace.projectDir(id)
+                dir.mkdirs()
                 val target = File(dir, "input.apk")
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { input ->
@@ -150,6 +155,7 @@ class PickerViewModel @Inject constructor(
                 _state.value = _state.value.copy(busy = false, status = null)
                 onReady(id)
             } catch (error: Throwable) {
+                discardWorkspace(dir)
                 _state.value = _state.value.copy(
                     busy = false,
                     status = null,
@@ -162,6 +168,11 @@ class PickerViewModel @Inject constructor(
 
     fun clearError() {
         _state.value = _state.value.copy(error = null)
+    }
+
+    /** A failed import must not leave an orphaned copy of the APK inside app storage. */
+    private fun discardWorkspace(dir: File) {
+        runCatching { IoUtils.deleteRecursively(dir) }
     }
 }
 
@@ -483,12 +494,20 @@ class ProjectsViewModel @Inject constructor(
     private val workspace: Workspace,
 ) : ViewModel() {
 
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    fun consumeMessage() {
+        _message.value = null
+    }
+
     val list: StateFlow<List<ProjectEntity>> = projects.projects
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun delete(project: ProjectEntity) {
         viewModelScope.launch {
             projects.delete(project, workspace.root)
+            _message.value = "حُذف المشروع وملفاته"
             refreshStorage()
         }
     }
@@ -496,13 +515,48 @@ class ProjectsViewModel @Inject constructor(
     private val _storageBytes = MutableStateFlow<Long?>(null)
     val storageBytes: StateFlow<Long?> = _storageBytes.asStateFlow()
 
+    data class OrphanReport(val count: Int = 0, val bytes: Long = 0)
+
+    private val _orphans = MutableStateFlow(OrphanReport())
+    val orphans: StateFlow<OrphanReport> = _orphans.asStateFlow()
+
+    /** Workspace folders that no project row owns any more, and how much they occupy. */
+    private suspend fun scanOrphans(): OrphanReport =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val known = projects.projects.first().map { it.id }.toSet()
+            val leftovers = planOrphanCleanup(workspace.root.listFiles()?.toList() ?: emptyList(), known)
+            OrphanReport(leftovers.size, leftovers.sumOf { IoUtils.dirSize(it) })
+        }
+
+    /** Deletes the leftovers of runs that failed before a project was saved. */
+    fun cleanOrphans() {
+        viewModelScope.launch {
+            val report = scanOrphans()
+            if (report.count == 0) {
+                _message.value = "لا بقايا لتنظيفها"
+                _orphans.value = OrphanReport()
+                return@launch
+            }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                planOrphanCleanup(workspace.root.listFiles()?.toList() ?: emptyList(), emptySet())
+                    .forEach { IoUtils.deleteRecursively(it) }
+            }
+            _message.value = "حُرِّر ${com.haqinpro.core.util.Formatters.bytes(report.bytes)} من ${report.count} مجلد بقايا"
+            _orphans.value = scanOrphans()
+            refreshStorage()
+        }
+    }
+
     /** Total bytes of every project's workspace plus its produced APK. Computed off the UI thread. */
     suspend fun totalStorage(): Long = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         projects.projects.first().sumOf { projects.storageBytes(it, workspace.root) }
     }
 
     fun refreshStorage() {
-        viewModelScope.launch { _storageBytes.value = totalStorage() }
+        viewModelScope.launch {
+            _storageBytes.value = totalStorage()
+            _orphans.value = scanOrphans()
+        }
     }
 
     private val _selected = MutableStateFlow<Set<String>>(emptySet())

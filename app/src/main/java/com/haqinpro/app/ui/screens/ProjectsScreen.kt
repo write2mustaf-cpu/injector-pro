@@ -25,6 +25,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,6 +65,15 @@ fun ProjectsScreen(
     val projects by viewModel.list.collectAsStateSafe()
     val selected by viewModel.selected.collectAsStateSafe()
     val storage by viewModel.storageBytes.collectAsStateSafe()
+    val orphans by viewModel.orphans.collectAsStateSafe()
+    val message by viewModel.message.collectAsStateSafe()
+
+    LaunchedEffect(message) {
+        if (message != null) {
+            kotlinx.coroutines.delay(2_600)
+            viewModel.consumeMessage()
+        }
+    }
     var pendingDelete by remember { mutableStateOf<ProjectEntity?>(null) }
 
     // Sizes are read from disk, so refresh whenever the project list changes or after a delete.
@@ -132,6 +142,22 @@ fun ProjectsScreen(
                         }
                     }
                 }
+                if (orphans.count > 0) item(key = "orphans") {
+                    HaqinCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("بقايا محاولات فاشلة", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "${orphans.count} مجلد بلا مشروع · ${Formatters.bytes(orphans.bytes)} — " +
+                                        "لم يكتمل إنشاء مشاريعها، ولا شيء سيحذفها تلقائياً.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            HaqinTextButton(onClick = { viewModel.cleanOrphans() }) { Text("تنظيف") }
+                        }
+                    }
+                }
                 items(projects, key = { it.id }) { project ->
                     Box(Modifier.padding(vertical = 4.dp)) {
                         ProjectCard(
@@ -146,6 +172,13 @@ fun ProjectsScreen(
                     }
                 }
             }
+        }
+    }
+
+    val currentMessage = message
+    if (currentMessage != null) {
+        Box(Modifier.padding(horizontal = Space.screen)) {
+            Snackbar(shape = RoundedCornerShape(18.dp)) { Text(currentMessage) }
         }
     }
 

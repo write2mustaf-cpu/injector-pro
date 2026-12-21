@@ -47,16 +47,16 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-2.2.0-release.apk`](dist/HaqinPro-2.2.0-release.apk) | 2.2.0 (13) | 3.6 م.ب | `217778e55d8abe83ef5341e827cfb48f2b5d74c4f33bc6db1785ba15b5c93468` | **المفضّل** — R8، موقّع v1+v2+v3 |
-| [`HaqinPro-2.2.0-debug.apk`](dist/HaqinPro-2.2.0-debug.apk) | 2.2.0 (13) | 23.0 م.ب | `c57360de4b37a849356e964ec9828382d52d9c2ff1530d10584eae7afa9491e2` | بلا تصغير، للتشخيص |
+| [`HaqinPro-2.3.0-release.apk`](dist/HaqinPro-2.3.0-release.apk) | 2.3.0 (14) | 3.6 م.ب | `104a0d6750a67d0bd86221518871229f060a48c0d8b2b52a21fc64fa0f93d9d1` | **المفضّل** — R8، موقّع v1+v2+v3 |
+| [`HaqinPro-2.3.0-debug.apk`](dist/HaqinPro-2.3.0-debug.apk) | 2.3.0 (14) | 23.0 م.ب | `2c1f3dbab00633d848aed964329e48f9e190071c5416b710ae7ab2aeca0a5dfd` | بلا تصغير، للتشخيص |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).
 - **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest) — الملف المرفق هناك يُبنى في CI من نفس الوسم بنفس المفتاح، وبصمته منشورة مع الإصدار في `SHA256SUMS.txt` (مُتحقَّق منها بـ `apksigner`: v1 + v2 + v3).
 
 ```bash
-sha256sum HaqinPro-2.2.0-release.apk
-# 217778e55d8abe83ef5341e827cfb48f2b5d74c4f33bc6db1785ba15b5c93468
+sha256sum HaqinPro-2.3.0-release.apk
+# 104a0d6750a67d0bd86221518871229f060a48c0d8b2b52a21fc64fa0f93d9d1
 ```
 
 > الحزمة موقّعة بمخططات **v1 + v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر:
@@ -108,7 +108,7 @@ sha256sum HaqinPro-2.2.0-release.apk
 
 ## 5. التثبيت والاستخدام
 
-1. نزّل `HaqinPro-2.2.0-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
+1. نزّل `HaqinPro-2.3.0-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
 2. اقبل شاشة الاستخدام العادلة عند أول تشغيل.
 3. اختر التطبيق من «المثبتة» أو من ملف على الجهاز.
 4. راجع التحليل والعوائق، ثم صمّم الدايلوك أو الزر في الاستوديو.
@@ -240,7 +240,7 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 - **Injection:** a dependency-free Java payload is compiled to its own dex, merged as `classesN.dex`, and hooked with a single `invoke-static {p0}, …/Hook;->run(Landroid/app/Activity;)V` after `super.onCreate`. The payload never crashes the host app.
 - **Modules:** `:core` (models/errors/io), `:payload` (injected runtime), `:engine` (pipeline), `:app` (Compose UI).
 - **Build:** `./gradlew assembleDebug`, `./gradlew testDebugUnitTest lintDebug qualityCheck`. JDK 17, Android SDK 35, no aapt2 required.
-- **Download:** [`dist/HaqinPro-2.2.0-release.apk`](dist/HaqinPro-2.2.0-release.apk) — sha256 `217778e55d8abe83ef5341e827cfb48f2b5d74c4f33bc6db1785ba15b5c93468`.
+- **Download:** [`dist/HaqinPro-2.3.0-release.apk`](dist/HaqinPro-2.3.0-release.apk) — sha256 `104a0d6750a67d0bd86221518871229f060a48c0d8b2b52a21fc64fa0f93d9d1`.
 
 Use it only on apps you own or are explicitly authorised to modify.
 
