@@ -9,6 +9,7 @@ import com.haqinpro.app.data.AppSettings
 import com.haqinpro.app.data.ProjectEntity
 import com.haqinpro.app.data.ProjectRepository
 import com.haqinpro.app.data.SettingsRepository
+import com.haqinpro.app.data.SettingsRestore
 import com.haqinpro.app.data.TemplateRepository
 import com.haqinpro.app.data.ThemeMode
 import com.haqinpro.app.engine.BuildState
@@ -620,6 +621,26 @@ class SettingsViewModel @Inject constructor(
 
     fun setVerifyCrc(value: Boolean) = viewModelScope.launch { settings.setVerifyCrc(value) }
 
+    fun setSignSchemes(v1: Boolean, v2: Boolean, v3: Boolean) = viewModelScope.launch {
+        settings.setSignSchemes(v1, v2, v3)
+    }
+
+    /** Exports the current choices as JSON for the SAF "create document" flow. */
+    fun exportBackup(onReady: (String) -> Unit) = viewModelScope.launch {
+        runCatching { settings.exportBackup() }
+            .onSuccess(onReady)
+            .onFailure { _message.value = "تعذّر تصدير الإعدادات: ${it.message ?: "خطأ غير معروف"}" }
+    }
+
+    fun importBackup(raw: String) = viewModelScope.launch {
+        when (val result = settings.importBackup(raw)) {
+            is SettingsRestore.Applied ->
+                _message.value = "تم استيراد ${result.fieldCount} إعداداً بنجاح"
+            is SettingsRestore.Invalid -> _message.value = "لم يُستورد شيء — ${result.reasonAr}"
+        }
+        refreshSilentStatus()
+    }
+
     fun ensureDefaultKey() {
         viewModelScope.launch {
             runCatching { keyStoreManager.ensureDefaultKeyStore() }
@@ -645,6 +666,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Copies the picked key file and imports it with the password the user typed. The old code
+     * passed the literal "haqinpro", so any real key failed with a misleading "wrong password".
+     */
     fun importKey(uri: Uri, password: String, alias: String?) {
         viewModelScope.launch {
             runCatching {

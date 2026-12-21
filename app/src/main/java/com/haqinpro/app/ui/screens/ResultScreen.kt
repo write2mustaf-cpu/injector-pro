@@ -69,6 +69,7 @@ fun ResultScreen(
     val scope = rememberCoroutineScope()
     var installMessage by remember { mutableStateOf<String?>(null) }
     var installError by remember { mutableStateOf<InstallResult?>(null) }
+    var openUnavailable by remember { mutableStateOf(false) }
 
     LaunchedEffect(projectId) { viewModel.load(projectId) }
     LaunchedEffect(Unit) {
@@ -148,45 +149,45 @@ fun ResultScreen(
             }
 
             Spacer(Modifier.height(Space.lg))
-            HaqinPrimaryButton(
-                text = "تثبيت الآن",
-                onClick = {
-                    val apk = output
-                    val target = project
-                    if (apk != null && target != null) {
-                        installMessage = "جارٍ التثبيت…"
-                        scope.launch {
-                            if (viewModel.silentInstallReady()) {
-                                val silent = viewModel.installSilently(apk, target.packageName)
-                                if (silent.success) {
-                                    installMessage = "تم التثبيت بصمت"
-                                    installError = null
-                                    viewModel.markInstalled(projectId)
-                                } else {
-                                    installMessage = null
-                                    installError = silent
-                                }
-                                return@launch
+            val install: () -> Unit = {
+                val apk = output
+                val target = project
+                if (apk != null && target != null) {
+                    installMessage = "جارٍ التثبيت…"
+                    installError = null
+                    scope.launch {
+                        if (viewModel.silentInstallReady()) {
+                            val silent = viewModel.installSilently(apk, target.packageName)
+                            if (silent.success) {
+                                installMessage = "تم التثبيت بصمت"
+                                installError = null
+                                viewModel.markInstalled(projectId)
+                            } else {
+                                installMessage = null
+                                installError = silent
                             }
-                            installMessage = null
-                            val result = viewModel.facade.installer.startInstall(
-                                apk,
-                                target.packageName,
-                                InstallResultReceiver::class.java,
-                            )
-                            if (!result.success) {
-                                installError = result
-                                if (result.needsUserAction) {
-                                    runCatching {
-                                        context.startActivity(
-                                            viewModel.facade.installer.unknownSourcesSettingsIntent()
-                                        )
-                                    }
+                            return@launch
+                        }
+                        installMessage = null
+                        val result = viewModel.facade.installer.startInstall(
+                            apk,
+                            target.packageName,
+                            InstallResultReceiver::class.java,
+                        )
+                        if (!result.success) {
+                            installError = result
+                            if (result.needsUserAction) {
+                                runCatching {
+                                    context.startActivity(viewModel.facade.installer.unknownSourcesSettingsIntent())
                                 }
                             }
                         }
                     }
-                },
+                }
+            }
+            HaqinPrimaryButton(
+                text = "تثبيت الآن",
+                onClick = install,
                 enabled = output != null,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -214,11 +215,16 @@ fun ResultScreen(
                 HaqinSecondaryButton(
                     "فتح التطبيق",
                     onClick = {
-                        project?.let { p ->
-                            viewModel.facade.installer.launchIntent(p.packageName)?.let {
-                                runCatching { context.startActivity(it) }
-                            }
+                        val target = project ?: return@HaqinSecondaryButton
+                        if (!viewModel.facade.installer.isInstalled(target.packageName)) {
+                            installMessage = null
+                            installError = null
+                            openUnavailable = true
+                            return@HaqinSecondaryButton
                         }
+                        val intent = viewModel.facade.installer.launchIntent(target.packageName)
+                        val launched = intent != null && runCatching { context.startActivity(intent) }.isSuccess
+                        if (!launched) openUnavailable = true
                     },
                     modifier = Modifier.weight(1f),
                 )
@@ -236,27 +242,41 @@ fun ResultScreen(
                     Text(installMessage!!, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            if (installError != null) {
+            if (openUnavailable) {
                 Spacer(Modifier.height(Space.md))
                 ErrorPanel(
-                    title = installError!!.code?.let {
-                        com.haqinpro.core.error.ErrorCatalog.of(it).titleAr
-                    } ?: "تعذر التثبيت",
-                    message = installError!!.code?.let {
-                        com.haqinpro.core.error.ErrorCatalog.of(it).messageAr
-                    } ?: (installError!!.detail ?: ""),
-                    solution = installError!!.code?.let {
-                        com.haqinpro.core.error.ErrorCatalog.of(it).solutionAr
-                    } ?: "جرّب حذف النسخة الأصلية ثم أعد التثبيت.",
+                    title = "التطبيق غير مثبّت بعد",
+                    message = "لم يُعثر على التطبيق على هذا الجهاز، لذا لا يوجد ما يُفتح.",
+                    solution = "اضغط «تثبيت الآن» أولاً، ثم افتح التطبيق من هنا.",
+                    code = "",
+                    onRetry = install,
+                )
+            }
+            if (installError != null) {
+                Spacer(Modifier.height(Space.md))
+                val failure = installError!!
+                val catalogEntry = failure.code?.let { com.haqinpro.core.error.ErrorCatalog.of(it) }
+                ErrorPanel(
+                    title = catalogEntry?.titleAr ?: "تعذر التثبيت",
+                    message = catalogEntry?.messageAr ?: (failure.detail ?: "لم يوضّح النظام السبب."),
+                    solution = catalogEntry?.solutionAr ?: "جرّب حذف النسخة الأصلية ثم أعد التثبيت.",
+                    code = failure.code?.code ?: "",
+                    onRetry = install,
                 )
                 if (installError!!.code == com.haqinpro.core.error.ErrorCode.INSTALL_SIGNATURE_MISMATCH) {
                     Spacer(Modifier.height(Space.sm))
                     HaqinSecondaryButton(
-                        "حذف النسخة الأصلية",
+                        "حذف النسخة الأصلية ثم التثبيت",
                         onClick = {
                             project?.let {
-                                runCatching {
+                                val opened = runCatching {
                                     context.startActivity(viewModel.facade.installer.uninstallIntent(it.packageName))
+                                }.isSuccess
+                                installError = null
+                                installMessage = if (opened) {
+                                    "بعد إتمام الحذف اضغط «تثبيت الآن» — البيانات المحلية للتطبيق ستُفقد."
+                                } else {
+                                    "تعذّر فتح شاشة الحذف. احذف التطبيق يدوياً من إعدادات النظام ثم عُد هنا."
                                 }
                             }
                         },
@@ -281,50 +301,32 @@ fun ResultScreen(
                 )
             }
             Spacer(Modifier.height(Space.md))
+            // Re-read the backup inside the handler: it can appear after a rebuild finishes.
+            fun installOriginalBackup() {
+                val target = project ?: return
+                val backup = viewModel.facade.originalApk(target.id) ?: return
+                val result = viewModel.facade.installer.startInstall(
+                    backup,
+                    target.packageName,
+                    InstallResultReceiver::class.java,
+                )
+                if (result.success) {
+                    installError = null
+                    installMessage = "جارٍ تثبيت النسخة الأصلية…"
+                } else {
+                    installError = result
+                }
+            }
             val original = project?.let { viewModel.facade.originalApk(it.id) }
             HaqinSecondaryButton(
                 text = if (original != null) "استعادة النسخة الأصلية" else "لا توجد نسخة أصلية محفوظة",
-                onClick = {
-                    if (original != null && project != null) {
-                        val result = viewModel.facade.installer.startInstall(
-                            original,
-                            project.packageName,
-                            InstallResultReceiver::class.java,
-                        )
-                        if (!result.success) {
-                            installError = result
-                        } else {
-                            installMessage = "جارٍ تثبيت النسخة الأصلية…"
-                        }
-                    }
-                },
+                onClick = { installOriginalBackup() },
                 enabled = original != null,
                 modifier = Modifier.fillMaxWidth(),
             )
 
             Spacer(Modifier.height(Space.md))
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                HaqinSecondaryButton("كل المشاريع", onOpenProjects, Modifier.weight(1f))
-                HaqinSecondaryButton(
-                    "مشاركة الملف",
-                    onClick = {
-                        if (output != null) {
-                            val uri = FileProvider.getUriForFile(
-                                context,
-                                "${context.packageName}.files",
-                                output,
-                            )
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = "application/octet-stream"
-                                putExtra(Intent.EXTRA_STREAM, uri)
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
-                            runCatching { context.startActivity(Intent.createChooser(send, "إرسال")) }
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            HaqinSecondaryButton("كل المشاريع", onOpenProjects, Modifier.fillMaxWidth())
         }
     }
 }

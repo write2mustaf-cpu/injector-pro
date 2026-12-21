@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -73,9 +74,44 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setVerifyCrc(value: Boolean) = store.edit { it[KEY_VERIFY_CRC] = value }
 
     suspend fun setSignSchemes(v1: Boolean, v2: Boolean, v3: Boolean) = store.edit {
-        it[KEY_SIGN_V1] = v1
+        it[KEY_SIGN_V1] = v1 && (v2 || v3)
         it[KEY_SIGN_V2] = v2
         it[KEY_SIGN_V3] = v3
+        if (!v1 && !v2 && !v3) it[KEY_SIGN_V2] = true
+    }
+
+    /** Serialises the user's choices as a portable JSON document. */
+    suspend fun exportBackup(): String = SettingsBackupCodec.encode(settings.first())
+
+    /**
+     * Applies a backup and reports exactly how many fields changed. Unknown fields are ignored,
+     * the signing key path is never touched, and v2 is kept when a file disables everything.
+     */
+    suspend fun importBackup(raw: String): SettingsRestore {
+        val restored = SettingsBackupCodec.decode(raw)
+        if (restored !is SettingsRestore.Applied) return restored
+        val backup = restored.settings
+        store.edit { prefs ->
+            backup.theme?.let { prefs[KEY_THEME] = it }
+            backup.language?.let { prefs[KEY_LANGUAGE] = it }
+            backup.keepWorkspace?.let { prefs[KEY_KEEP_WORKSPACE] = it }
+            backup.pageAlignment16k?.let { prefs[KEY_ALIGN_16K] = it }
+            backup.quickTest?.let { prefs[KEY_QUICK_TEST] = it }
+            backup.autoBackup?.let { prefs[KEY_AUTO_BACKUP] = it }
+            backup.verifyCrc?.let { prefs[KEY_VERIFY_CRC] = it }
+            backup.silentInstall?.let { prefs[KEY_SILENT_INSTALL] = it }
+            val v1 = backup.signV1
+            val v2 = backup.signV2
+            val v3 = backup.signV3
+            if (v1 != null) prefs[KEY_SIGN_V1] = v1
+            if (v2 != null) prefs[KEY_SIGN_V2] = v2
+            if (v3 != null) prefs[KEY_SIGN_V3] = v3
+            if (prefs[KEY_SIGN_V1] == false && prefs[KEY_SIGN_V2] == false && prefs[KEY_SIGN_V3] == false) {
+                prefs[KEY_SIGN_V2] = true
+            }
+            backup.keyAlias?.let { prefs[KEY_KEY_ALIAS] = it }
+        }
+        return restored
     }
 
     companion object {
