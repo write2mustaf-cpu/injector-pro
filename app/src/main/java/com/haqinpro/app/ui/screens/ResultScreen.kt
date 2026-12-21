@@ -46,6 +46,7 @@ import com.haqinpro.app.ui.components.DividerSoft
 import com.haqinpro.app.ui.components.GlassTopBar
 import com.haqinpro.app.ui.components.HaqinCard
 import com.haqinpro.app.ui.components.HaqinPrimaryButton
+import com.haqinpro.app.ui.components.Sharing
 import com.haqinpro.app.ui.components.HaqinSecondaryButton
 import com.haqinpro.app.ui.formatBytes
 import com.haqinpro.app.ui.theme.Space
@@ -70,6 +71,7 @@ fun ResultScreen(
     var installMessage by remember { mutableStateOf<String?>(null) }
     var installError by remember { mutableStateOf<InstallResult?>(null) }
     var openUnavailable by remember { mutableStateOf(false) }
+    var shareProblem by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(projectId) { viewModel.load(projectId) }
     LaunchedEffect(Unit) {
@@ -196,19 +198,15 @@ fun ResultScreen(
                 HaqinSecondaryButton(
                     "مشاركة",
                     onClick = {
-                        if (output != null) {
-                            val uri = FileProvider.getUriForFile(
+                        val apk = output ?: return@HaqinSecondaryButton
+                        shareProblem = Sharing.message(
+                            Sharing.shareFile(
                                 context,
-                                "${context.packageName}.files",
-                                output,
-                            )
-                            val share = Intent(Intent.ACTION_SEND).apply {
-                                type = "application/vnd.android.package-archive"
-                                putExtra(Intent.EXTRA_STREAM, uri)
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
-                            runCatching { context.startActivity(Intent.createChooser(share, "مشاركة الحزمة")) }
-                        }
+                                apk,
+                                "application/vnd.android.package-archive",
+                                "مشاركة الحزمة",
+                            ),
+                        )
                     },
                     modifier = Modifier.weight(1f),
                 )
@@ -241,6 +239,17 @@ fun ResultScreen(
                 ) {
                     Text(installMessage!!, style = MaterialTheme.typography.bodySmall)
                 }
+            }
+            if (shareProblem != null) {
+                Spacer(Modifier.height(Space.md))
+                ErrorPanel(
+                    title = "لم تُفتح المشاركة",
+                    message = shareProblem!!,
+                    solution = "الملف نفسه سليم ومحفوظ في مجلد المخرجات؛ المشكلة في تطبيق المشاركة فقط.",
+                    code = "",
+                    onRetry = { shareProblem = null },
+                    retryLabel = "إخفاء",
+                )
             }
             if (openUnavailable) {
                 Spacer(Modifier.height(Space.md))

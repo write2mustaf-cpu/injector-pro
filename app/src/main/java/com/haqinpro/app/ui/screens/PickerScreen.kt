@@ -276,6 +276,7 @@ fun ErrorPanel(
     solution: String,
     code: String = "",
     onRetry: (() -> Unit)? = null,
+    retryLabel: String = "إعادة المحاولة",
 ) {
     Column(
         Modifier
@@ -313,7 +314,7 @@ fun ErrorPanel(
         )
         if (onRetry != null) {
             Spacer(Modifier.height(Space.sm))
-            HaqinSecondaryButton("إعادة المحاولة", onRetry)
+            HaqinSecondaryButton(retryLabel, onRetry)
         }
     }
 }

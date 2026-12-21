@@ -1,6 +1,5 @@
 package com.haqinpro.app.ui.screens
 
-import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,7 +37,10 @@ import com.haqinpro.app.ui.components.AccordionItem
 import com.haqinpro.app.ui.components.GlassTopBar
 import com.haqinpro.app.ui.components.HaqinCard
 import com.haqinpro.app.ui.components.HaqinPrimaryButton
+import androidx.compose.material3.AlertDialog
+import com.haqinpro.app.ui.components.Sharing
 import com.haqinpro.app.ui.components.HaqinSecondaryButton
+import com.haqinpro.app.ui.components.HaqinTextButton
 import com.haqinpro.app.ui.components.ProblemReportButton
 import com.haqinpro.app.ui.components.SectionTitle
 import com.haqinpro.app.ui.theme.Space
@@ -63,6 +65,8 @@ fun HelpScreen(
     var diagnosis by remember { mutableStateOf<AnalysisReport?>(null) }
     var diagnosisError by remember { mutableStateOf<com.haqinpro.core.error.ErrorInfo?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    var confirmClearLog by remember { mutableStateOf(false) }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -250,18 +254,20 @@ fun HelpScreen(
                 HaqinSecondaryButton(
                     "مشاركة السجل",
                     {
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "تقرير حاقن برو")
-                            putExtra(Intent.EXTRA_TEXT, facade.logger.toText())
-                        }
-                        runCatching { context.startActivity(Intent.createChooser(intent, "مشاركة السجل")) }
+                        notice = Sharing.message(
+                            Sharing.shareText(
+                                context,
+                                "تقرير حاقن برو",
+                                facade.logger.toText(),
+                                "مشاركة السجل",
+                            ),
+                        )
                     },
                     Modifier.weight(1f),
                 )
                 HaqinSecondaryButton(
                     "مسح السجل",
-                    { facade.logger.clear() },
+                    { confirmClearLog = true },
                     Modifier.weight(1f),
                 )
             }
@@ -277,7 +283,40 @@ fun HelpScreen(
                     )
                 },
             )
+            if (notice != null) {
+                Spacer(Modifier.height(Space.md))
+                ErrorPanel(
+                    title = "لم تُفتح المشاركة",
+                    message = notice!!,
+                    solution = "السجل موجود على الشاشة ويمكن نسخه يدوياً؛ ملف التقرير يمكن حفظه بزر «حفظ التقرير».",
+                    onRetry = { notice = null },
+                    retryLabel = "إخفاء",
+                )
+            }
             Spacer(Modifier.height(Space.xxl))
         }
+    }
+
+    if (confirmClearLog) {
+        AlertDialog(
+            onDismissRequest = { confirmClearLog = false },
+            title = { Text("مسح السجل؟") },
+            text = {
+                Text(
+                    "السجل هو ما يشرح سبب أي فشل؛ مسحه لا يمكن التراجع عنه. " +
+                        "إن كنت تشارك مشكلة، احفظ التقرير أولاً.",
+                )
+            },
+            confirmButton = {
+                HaqinTextButton(onClick = {
+                    facade.logger.clear()
+                    confirmClearLog = false
+                    notice = null
+                }) { Text("امسح") }
+            },
+            dismissButton = {
+                HaqinTextButton(onClick = { confirmClearLog = false }) { Text("إلغاء") }
+            },
+        )
     }
 }
