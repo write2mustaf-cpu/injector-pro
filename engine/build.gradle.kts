@@ -55,6 +55,7 @@ tasks.withType<Test>().configureEach {
         "obfuscatedFixturePath",
         file("src/test/resources/fixtures/fixture-obfuscated.apk").absolutePath,
     )
+    systemProperty("kotlinFixturePath", file("src/test/resources/fixtures/fixture-kotlin.apk").absolutePath)
     maxHeapSize = "2g"
 }
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.7.0
+
+### اختبار على تطبيق Kotlin حقيقي (§11)
+- وحدة جديدة `:fixtures-kotlin` تترجم `fixtures/kotlin/.../KtActivity.kt` بـ kotlinc ثم تُمرّره على
+  **R8** ليُصغَّر مع stdlib في dex واحد (5 ك.ب)، ثم يُحزَّم في `fixture-kotlin.apk` موقّع.
+- النشاط يحوي أشكال Kotlin الحقيقية: `by lazy`، حقل lambda، `mutableListOf`، `data class`،
+  companion، و`apply`/`setOnClickListener`. الاختبار يتأكد من وجود `copy$default` (لا يوجد في Java)
+  فلا يمرّ الاختبار على أصل غير Kotlin.
+- `KotlinFixtureInjectionTest` يثبت أن الحقن **يُدخل تعليمة واحدة فقط**: يقارن تسلسل الـ opcodes
+  قبل وبعد بعد حذف استدعاء الـ Hook، فيتطابقان تماماً — أي أنه لم يُسقَط أو يُعاد ترتيب أي شيء من
+  جسم `onCreate` المصغّر، وأن الـ Hook يأتي **بعد** `super.onCreate`.
+
+### الأدوات
+- `tools/make_fixtures.sh` يبني الآن أربعة أصول بأمر واحد: عادي (Java + ELF)، مقسّم (aapt2 split)،
+  مموّه (R8)، وKotlin (kotlinc + R8).
+- `fixtures/AndroidManifestKotlin.xml` و`fixtures/kotlin-fixture.pro` جديدان.
+
 ## 1.6.0
 
 ### اختبار على تطبيق مموّه فعلياً (§11)

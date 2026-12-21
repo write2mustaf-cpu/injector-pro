@@ -25,6 +25,10 @@ mkdir -p "$OUT/r8"
   $(find "$OUT/classes" -name '*.class')
 "$BT/aapt2" link -o "$OUT/obf-base.apk" --manifest "$ROOT/fixtures/AndroidManifestObfuscated.xml" \
   -I "$AJAR" --min-sdk-version 24 --target-sdk-version 35
+# Kotlin fixture: the dex comes from the :fixtures-kotlin module (R8-minified stdlib + activity).
+"$ROOT/gradlew" -q --console=plain :fixtures-kotlin:dexFixture
+"$BT/aapt2" link -o "$OUT/kotlin-base.apk" --manifest "$ROOT/fixtures/AndroidManifestKotlin.xml" \
+  -I "$AJAR" --min-sdk-version 24 --target-sdk-version 35
 python3 - "$OUT" "$SDK" <<'PY'
 import sys, zipfile, shutil, os
 out, sdk = sys.argv[1], sys.argv[2]
@@ -54,7 +58,11 @@ obf = os.path.join(out, "fixture-obfuscated-unsigned.apk")
 shutil.copyfile(os.path.join(out, "obf-base.apk"), obf)
 with zipfile.ZipFile(obf, "a", zipfile.ZIP_DEFLATED) as z:
     z.write(os.path.join(out, "r8", "classes.dex"), "classes.dex")
-print("packed", dst, "and", split_dst, "and", obf)
+kt = os.path.join(out, "fixture-kotlin-unsigned.apk")
+shutil.copyfile(os.path.join(out, "kotlin-base.apk"), kt)
+with zipfile.ZipFile(kt, "a", zipfile.ZIP_DEFLATED) as z:
+    z.write(os.path.join(out, "..", "..", "fixtures-kotlin", "build", "dex", "classes.dex"), "classes.dex")
+print("packed", dst, "and", split_dst, "and", obf, "and", kt)
 PY
 if [ ! -f "$OUT/debug.keystore" ]; then
   "$JAVA/keytool" -genkeypair -keystore "$OUT/debug.keystore" -storepass android -keypass android \
@@ -72,4 +80,9 @@ cp "$OUT/fixture-splits.apks" "$ROOT/engine/src/test/resources/fixtures/fixture-
   --ks-key-alias debug --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
   --out "$OUT/fixture-obfuscated.apk" "$OUT/fixture-obfuscated-aligned.apk"
 cp "$OUT/fixture-obfuscated.apk" "$ROOT/engine/src/test/resources/fixtures/fixture-obfuscated.apk"
+"$BT/zipalign" -f -p 4096 "$OUT/fixture-kotlin-unsigned.apk" "$OUT/fixture-kotlin-aligned.apk"
+"$BT/apksigner" sign --ks "$OUT/debug.keystore" --ks-pass pass:android --key-pass pass:android \
+  --ks-key-alias debug --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+  --out "$OUT/fixture-kotlin.apk" "$OUT/fixture-kotlin-aligned.apk"
+cp "$OUT/fixture-kotlin.apk" "$ROOT/engine/src/test/resources/fixtures/fixture-kotlin.apk"
 ls -la "$ROOT/engine/src/test/resources/fixtures/"

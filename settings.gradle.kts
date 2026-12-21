@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "HaqinPro"
-include(":app", ":core", ":engine", ":payload")
+include(":app", ":core", ":engine", ":payload", ":fixtures-kotlin")
