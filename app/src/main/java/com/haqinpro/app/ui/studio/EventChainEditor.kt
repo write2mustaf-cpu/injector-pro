@@ -54,6 +54,41 @@ import com.haqinpro.app.ui.components.HaqinTextButton
 
 private val ROW_HEIGHT = 64.dp
 
+/** Which surface holds the chain, so "close" reads "إغلاق الصفحة" inside a page. */
+enum class EventScope { DIALOG, PAGE, FAB }
+
+/** Full, never-truncated name of an event in its context. */
+fun EventType.labelIn(scope: EventScope): String = when {
+    this != EventType.CLOSE -> labelAr
+    scope == EventScope.PAGE -> "إغلاق الصفحة"
+    scope == EventScope.FAB -> "إغلاق الدايلوك المفتوح"
+    else -> "إغلاق الدايلوك"
+}
+
+/** One useful line under the name: what the step does with its value, never a bare dash. */
+fun EventSpec.descriptionIn(scope: EventScope): String = when (type) {
+    EventType.CLOSE -> when (scope) {
+        EventScope.PAGE -> "تُغلق الصفحة ويعود المستخدم إلى التطبيق"
+        EventScope.FAB -> "يُغلق أي دايلوك مفتوح؛ إن لم يوجد فلا شيء"
+        EventScope.DIALOG -> "تُغلق نافذة الحوار الحالية"
+    }
+    EventType.URL -> if (value.isBlank()) "بلا رابط — لن يُفتح شيء" else value
+    EventType.PACKAGE -> if (value.isBlank()) "بلا حزمة — لن يُفتح شيء" else "فتح $value"
+    EventType.CALL -> if (value.isBlank()) "بلا رقم" else "اتصال بـ $value"
+    EventType.COPY -> if (value.isBlank()) "بلا نص" else "نسخ: $value"
+    EventType.SHARE -> if (value.isBlank()) "يشارك نص الدايلوك" else value
+    EventType.RATE -> "يفتح صفحة التقييم في المتجر"
+    EventType.ACTIVITY -> if (value.isBlank()) "بلا شاشة محددة" else "فتح ${value.substringAfterLast('.')}"
+    EventType.BROADCAST -> if (value.isBlank()) "بلا أكشن" else value
+    EventType.DELAY -> if (value.isBlank()) "بلا مدة" else "انتظار ${value} مللي ثانية"
+    EventType.SAVE -> "يحفظ «$value» بالمفتاح «${key.ifBlank { "—" }}»".replace("—", "بلا مفتاح")
+    EventType.DIALOG -> "يفتح الدايلوك رقم ${value.ifBlank { "0" }}"
+    EventType.CONDITION -> "إن وُجد «${key.ifBlank { "?" }}» ينفّذ ${then.size} خطوة، وإلا ${otherwise.size}"
+    EventType.TOAST -> if (value.isBlank()) "بلا نص" else value
+    EventType.EXIT -> "يُغلق التطبيق بالكامل"
+    EventType.SNOOZE -> if (value.isBlank()) "بلا مدة" else "يؤجّل ${value} ثانية"
+}
+
 /**
  * Ordered action chain editor.
  *
@@ -68,6 +103,7 @@ fun EventChainEditor(
     modifier: Modifier = Modifier,
     addLabel: String = "إضافة حدث",
     dialogCount: Int = 1,
+    scope: EventScope = EventScope.DIALOG,
 ) {
     var expanded by remember { mutableStateOf<String?>(null) }
     var dragging by remember { mutableStateOf(false) }
@@ -101,6 +137,7 @@ fun EventChainEditor(
             AddEventMenu(
                 label = addLabel,
                 dialogCount = dialogCount,
+                scope = scope,
                 testTag = "add_event_${title.hashCode()}",
             ) { event -> onChange(events + event) }
         }
@@ -167,17 +204,15 @@ fun EventChainEditor(
                         .padding(horizontal = Space.xs),
                 ) {
                     Text(
-                        "${index + 1}. ${event.summaryAr()}",
+                        "${index + 1}. ${event.type.labelIn(scope)}",
                         style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
                     )
                     Text(
-                        event.type.hintAr.ifBlank { "—" },
+                        event.descriptionIn(scope),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
                     )
                 }
                 HaqinIconButton(onClick = { expanded = if (expanded == "e$index") null else "e$index" }) {
@@ -271,6 +306,7 @@ private fun EventFields(
 private fun AddEventMenu(
     label: String,
     dialogCount: Int,
+    scope: EventScope,
     testTag: String,
     onAdd: (EventSpec) -> Unit,
 ) {
@@ -289,7 +325,7 @@ private fun AddEventMenu(
                 .filter { it != EventType.DIALOG || dialogCount > 0 }
                 .forEach { type ->
                     DropdownMenuItem(
-                        text = { Text(type.labelAr) },
+                        text = { Text(type.labelIn(scope)) },
                         onClick = {
                             open = false
                             onAdd(defaultEvent(type))

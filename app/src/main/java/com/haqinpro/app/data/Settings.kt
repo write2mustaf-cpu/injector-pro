@@ -23,6 +23,9 @@ data class AppSettings(
     val autoBackup: Boolean = true,
     val verifyCrc: Boolean = true,
     val silentInstall: Boolean = false,
+    val signV1: Boolean = true,
+    val signV2: Boolean = true,
+    val signV3: Boolean = true,
 )
 
 class SettingsRepository(private val store: DataStore<Preferences>) {
@@ -40,6 +43,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             autoBackup = prefs[KEY_AUTO_BACKUP] ?: true,
             verifyCrc = prefs[KEY_VERIFY_CRC] ?: true,
             silentInstall = prefs[KEY_SILENT_INSTALL] ?: false,
+            signV1 = prefs[KEY_SIGN_V1] ?: true,
+            signV2 = prefs[KEY_SIGN_V2] ?: true,
+            signV3 = prefs[KEY_SIGN_V3] ?: true,
         )
     }
 
@@ -66,6 +72,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setVerifyCrc(value: Boolean) = store.edit { it[KEY_VERIFY_CRC] = value }
 
+    suspend fun setSignSchemes(v1: Boolean, v2: Boolean, v3: Boolean) = store.edit {
+        it[KEY_SIGN_V1] = v1
+        it[KEY_SIGN_V2] = v2
+        it[KEY_SIGN_V3] = v3
+    }
+
     companion object {
         private val KEY_CONSENT = booleanPreferencesKey("consent_accepted")
         private val KEY_THEME = stringPreferencesKey("theme")
@@ -78,6 +90,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val KEY_SILENT_INSTALL = booleanPreferencesKey("silent_install")
         private val KEY_AUTO_BACKUP = booleanPreferencesKey("auto_backup")
         private val KEY_VERIFY_CRC = booleanPreferencesKey("verify_crc")
+        private val KEY_SIGN_V1 = booleanPreferencesKey("sign_v1")
+        private val KEY_SIGN_V2 = booleanPreferencesKey("sign_v2")
+        private val KEY_SIGN_V3 = booleanPreferencesKey("sign_v3")
     }
 }
 

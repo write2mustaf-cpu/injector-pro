@@ -3,6 +3,7 @@ package com.haqinpro.app.ui
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,6 +27,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -57,6 +59,12 @@ class StudioScreenTest {
 
     private lateinit var viewModel: StudioViewModel
     private var projectId: String = ""
+
+    private fun openSection(title: String) {
+        scrollTo(title)
+        compose.onNodeWithText(title).performClick()
+        compose.waitForIdle()
+    }
 
     private fun scrollTo(text: String) {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
@@ -90,6 +98,83 @@ class StudioScreenTest {
     }
 
     @Test
+    fun build_is_blocked_and_jumps_to_the_missing_dialog_text() {
+        // The dialog is enabled by default but has no title and no message.
+        var started = false
+        compose.setContent {
+            HaqinTheme {
+                StudioScreen(projectId, viewModel, onBack = {}, onBuild = { started = true })
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("build_now").performClick()
+        compose.waitForIdle()
+
+        // Nothing was started and the blocker card explains why.
+        assertEquals(false, started)
+        assertTrue(
+            compose.onAllNodesWithText("الدايلوك بلا عنوان أو نص").fetchSemanticsNodes().isNotEmpty(),
+        )
+    }
+
+    @Test
+    fun a_lock_without_a_password_blocks_the_build() {
+        var started = false
+        compose.setContent {
+            HaqinTheme {
+                StudioScreen(projectId, viewModel, onBack = {}, onBuild = { started = true })
+            }
+        }
+        compose.waitForIdle()
+        // A dialog with text keeps the lock the only blocker, so the card must name it.
+        viewModel.update {
+            it.copy(
+                dialog = it.dialog!!.copy(title = "عنوان", message = "نص"),
+                lock = it.lock.copy(enabled = true),
+            )
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("build_now").performClick()
+        compose.waitForIdle()
+
+        assertEquals(false, started)
+        assertTrue(
+            compose.onAllNodesWithText("القفل مفعّل بلا كلمة مرور").fetchSemanticsNodes().isNotEmpty(),
+        )
+    }
+
+    @Test
+    fun page_events_are_labelled_as_page_close_not_dialog_close() {
+        compose.setContent {
+            HaqinTheme { StudioScreen(projectId, viewModel, onBack = {}, onBuild = {}) }
+        }
+        compose.waitForIdle()
+        // Given a page with its default "متابعة" button (a CLOSE event).
+        viewModel.update { it.copy(page = it.page.copy(enabled = true)) }
+        compose.waitForIdle()
+
+        openSection("الصفحة الكاملة")
+        scrollTo("أحداث الزر 1 (1)")
+        compose.onAllNodesWithText("1. إغلاق الصفحة")[0].assertExists()
+        // The dialog chain still says "إغلاق الدايلوك"; the page one must not.
+        assertEquals(0, compose.onAllNodesWithText("1. إغلاق الدايلوك").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun chips_wrap_instead_of_scrolling_off_screen() {
+        compose.setContent {
+            HaqinTheme { StudioScreen(projectId, viewModel, onBack = {}, onBuild = {}) }
+        }
+        compose.waitForIdle()
+        openSection("التوقيت والتكرار")
+        // Every trigger option is laid out, including the last one that used to be clipped.
+        scrollTo("عند الخروج")
+        compose.onNodeWithText("عند الخروج").assertIsDisplayed()
+    }
+
+    @Test
     fun build_button_is_visible() {
         compose.setContent {
             HaqinTheme { StudioScreen(projectId, viewModel, onBack = {}, onBuild = {}) }
@@ -106,9 +191,7 @@ class StudioScreenTest {
         }
         compose.waitForIdle()
 
-        scrollTo("الأزرار")
-        compose.onNodeWithText("الأزرار").performClick()
-        compose.waitForIdle()
+        openSection("أزرار الدايلوك")
 
         compose.onNodeWithTag("add_button_menu").performClick()
         compose.waitForIdle()
@@ -129,18 +212,16 @@ class StudioScreenTest {
         }
         compose.waitForIdle()
 
-        scrollTo("الأزرار")
-        compose.onNodeWithText("الأزرار").performClick()
-        compose.waitForIdle()
+        openSection("أزرار الدايلوك")
         compose.onNodeWithTag("add_button_menu").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("زر إغلاق").performClick()
         compose.waitForIdle()
 
-        // The first card is the expanded one, so its chain editor is the visible one.
+        openSection("الأحداث")
         val before = viewModel.spec.value.dialog!!.buttons.first().chain().size
         scrollTo("إضافة حدث للنقرة")
-        compose.onNodeWithText("إضافة حدث للنقرة").performClick()
+        compose.onAllNodesWithText("إضافة حدث للنقرة")[0].performClick()
         compose.waitForIdle()
         compose.onNodeWithText("تأخير زمني").performClick()
         compose.waitForIdle()
@@ -157,10 +238,8 @@ class StudioScreenTest {
         }
         compose.waitForIdle()
 
-        scrollTo("القفل")
-        compose.onNodeWithText("القفل").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("lock_switch").performClick()
+        openSection("القفل")
+        compose.onNodeWithTag("lock_switch_top").performClick()
         compose.waitForIdle()
 
         scrollTo("عنوان القفل")
@@ -176,15 +255,14 @@ class StudioScreenTest {
         }
         compose.waitForIdle()
 
-        scrollTo("الصفحة")
-        compose.onNodeWithText("الصفحة").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag("page_switch").performClick()
+        openSection("الصفحة الكاملة")
+        compose.onNodeWithTag("page_switch_top").performClick()
         compose.waitForIdle()
 
         scrollTo("عنوان الصفحة")
         compose.onNodeWithTag("page_title").assertExists()
-        compose.onNodeWithText("قوالب صفحات جاهزة").assertExists()
+        scrollTo("صورة الصفحة")
+        compose.onNodeWithText("صورة الصفحة").assertExists()
     }
 
     @Test
@@ -194,10 +272,10 @@ class StudioScreenTest {
         }
         compose.waitForIdle()
 
-        scrollTo("الزر")
-        compose.onNodeWithText("الزر").performClick()
+        openSection("الزر العائم")
+        compose.onNodeWithTag("fab_switch").performClick()
         compose.waitForIdle()
-        scrollTo("تفعيل الزر العائم")
-        compose.onNodeWithText("تفعيل الزر العائم").assertIsDisplayed()
+        scrollTo("الشفافية")
+        compose.onNodeWithText("الشفافية").assertIsDisplayed()
     }
 }

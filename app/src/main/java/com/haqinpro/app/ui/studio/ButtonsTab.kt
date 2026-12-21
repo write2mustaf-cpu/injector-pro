@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -149,9 +151,9 @@ enum class ButtonPreset(val label: String) {
 fun DialogButtonsTab(
     spec: InjectionSpec,
     update: ((InjectionSpec) -> InjectionSpec) -> Unit,
+    onOpenEvents: () -> Unit = {},
 ) {
     val dialog = spec.dialog ?: return
-    val dialogs = spec.dialogChain()
     var addOpen by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -205,13 +207,25 @@ fun DialogButtonsTab(
         dialog.buttons.forEachIndexed { index, button ->
             ButtonCard(
                 index = index,
+                lastIndex = dialog.buttons.lastIndex,
                 button = button,
-                dialogCount = dialogs.size,
                 onChange = { updated ->
                     update { current ->
                         val d = current.dialog ?: return@update current
                         val list = d.buttons.toMutableList()
                         list[index] = updated
+                        current.copy(dialog = d.copy(buttons = list))
+                    }
+                },
+                onMove = { delta ->
+                    update { current ->
+                        val d = current.dialog ?: return@update current
+                        val list = d.buttons.toMutableList()
+                        val target = (index + delta).coerceIn(0, list.lastIndex)
+                        if (target != index) {
+                            val moved = list.removeAt(index)
+                            list.add(target, moved)
+                        }
                         current.copy(dialog = d.copy(buttons = list))
                     }
                 },
@@ -221,6 +235,7 @@ fun DialogButtonsTab(
                         current.copy(dialog = d.copy(buttons = d.buttons.filterIndexed { i, _ -> i != index }))
                     }
                 },
+                onEditEvents = onOpenEvents,
             )
         }
     }
@@ -229,10 +244,12 @@ fun DialogButtonsTab(
 @Composable
 private fun ButtonCard(
     index: Int,
+    lastIndex: Int,
     button: DialogButtonSpec,
-    dialogCount: Int,
     onChange: (DialogButtonSpec) -> Unit,
+    onMove: (Int) -> Unit,
     onRemove: () -> Unit,
+    onEditEvents: () -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(index == 0) }
     Surface(
@@ -249,6 +266,12 @@ private fun ButtonCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                HaqinIconButton(onClick = { onMove(-1) }, enabled = index > 0) {
+                    Icon(Icons.Rounded.ArrowUpward, contentDescription = "تقديم الزر")
+                }
+                HaqinIconButton(onClick = { onMove(1) }, enabled = index < lastIndex) {
+                    Icon(Icons.Rounded.ArrowDownward, contentDescription = "تأخير الزر")
+                }
                 HaqinTextButton(
                     onClick = { expanded = !expanded },
                     modifier = Modifier.testTag("toggle_button_$index"),
@@ -280,20 +303,14 @@ private fun ButtonCard(
                         onChange(button.copy(style = ButtonStyle.SECONDARY))
                     }
                 }
-                EventChainEditor(
-                    title = "أحداث النقرة",
-                    events = button.chain(),
-                    onChange = { onChange(button.copy(events = it)) },
-                    dialogCount = dialogCount,
-                    addLabel = "إضافة حدث للنقرة",
+                Text(
+                    "${button.chain().size} حدث للنقرة · ${button.longEvents.size} للنقرة المطوّلة",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                EventChainEditor(
-                    title = "أحداث النقرة المطوّلة",
-                    events = button.longEvents,
-                    onChange = { onChange(button.copy(longEvents = it)) },
-                    dialogCount = dialogCount,
-                    addLabel = "إضافة حدث للنقرة المطوّلة",
-                )
+                HaqinTextButton(onClick = { onEditEvents() }, modifier = Modifier.testTag("edit_events_$index")) {
+                    Text("تحرير الأحداث في قسم «الأحداث»")
+                }
             }
         }
     }

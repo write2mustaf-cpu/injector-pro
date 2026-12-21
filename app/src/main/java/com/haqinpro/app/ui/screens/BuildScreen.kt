@@ -21,8 +21,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.HourglassEmpty
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,30 +35,90 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.haqinpro.app.engine.BuildState
 import com.haqinpro.app.ui.BuildViewModel
 import com.haqinpro.app.ui.collectAsStateSafe
 import com.haqinpro.app.ui.components.GlassTopBar
-import com.haqinpro.app.report.ReportFactory
 import com.haqinpro.app.ui.components.HaqinSecondaryButton
 import com.haqinpro.app.ui.components.ProblemReportButton
-import com.haqinpro.core.error.ErrorCatalog
+import com.haqinpro.app.ui.studio.StyleChip
 import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.app.ui.theme.haqinPalette
 import com.haqinpro.core.model.Stage
 import com.haqinpro.core.model.StageStatus
+
+/** What the user is told about one pipeline step. */
+enum class StepState { WAITING, RUNNING, DONE, FAILED, SKIPPED }
+
+data class StepRow(val stage: Stage, val state: StepState)
+
+/**
+ * Maps the pipeline state onto the visible steps.
+ *
+ * A step is DONE only when the pipeline moved past it; a failure marks the failing step FAILED
+ * and everything after it SKIPPED, so "تم التحقق" can never appear on a failed run.
+ */
+fun stepRows(state: BuildState): List<StepRow> {
+    val stages = listOf(
+        Stage.SELECTED, Stage.UNPACKED, Stage.ANALYZED, Stage.CONFIGURED, Stage.INJECTED,
+        Stage.BUILT, Stage.ALIGNED, Stage.SIGNED, Stage.VERIFIED,
+    )
+    // Stage.FAILED carries order -1 and matches no row, so it is treated as "unknown progress".
+    val failedAt = if (state.error != null && state.stage.order >= 0) state.stage else null
+    val unknownFailure = state.error != null && state.stage.order < 0
+    val succeeded = state.error == null && (
+        state.result != null ||
+            (state.finished && state.status == StageStatus.SUCCEEDED && state.stage == Stage.VERIFIED)
+        )
+    if (unknownFailure) return stages.map { StepRow(it, StepState.WAITING) }
+    return stages.map { stage ->
+        val value = when {
+            succeeded -> StepState.DONE
+            failedAt != null && stage.order == failedAt.order -> StepState.FAILED
+            failedAt != null && stage.order > failedAt.order -> StepState.SKIPPED
+            failedAt != null -> StepState.DONE
+            stage.order < state.stage.order -> StepState.DONE
+            stage.order == state.stage.order -> when (state.status) {
+                StageStatus.SUCCEEDED -> StepState.DONE
+                StageStatus.FAILED -> StepState.FAILED
+                StageStatus.SKIPPED -> StepState.SKIPPED
+                StageStatus.STARTED, null ->
+                    if (state.running) StepState.RUNNING else StepState.WAITING
+            }
+            else -> StepState.WAITING
+        }
+        StepRow(stage, value)
+    }
+}
+
+fun StepState.labelAr(): String = when (this) {
+    StepState.WAITING -> "بانتظار"
+    StepState.RUNNING -> "جارٍ"
+    StepState.DONE -> "تم"
+    StepState.FAILED -> "فشل"
+    StepState.SKIPPED -> "لم يُنفَّذ"
+}
+
+private fun Stage.plainLabel(): String =
+    labelAr.removePrefix("تمت ").removePrefix("تم ")
 
 @Composable
 fun BuildScreen(
     viewModel: BuildViewModel,
     onFinished: () -> Unit,
     onCancel: () -> Unit,
+    onFix: () -> Unit = onCancel,
 ) {
     val state by viewModel.state.collectAsStateSafe()
+    val clipboard = LocalClipboardManager.current
 
-    LaunchedEffect(state.finished, state.projectId) {
-        if (state.finished && state.projectId != null) {
+    // Only a successful run leaves the screen by itself; a failure waits for the user.
+    LaunchedEffect(state.finished, state.projectId, state.error) {
+        if (state.finished && state.error == null && state.projectId != null) {
             kotlinx.coroutines.delay(900)
             onFinished()
         }
@@ -75,22 +137,13 @@ fun BuildScreen(
             StageList(state)
             if (state.error != null) {
                 Spacer(Modifier.height(Space.lg))
-                ErrorPanel(
-                    title = state.error!!.titleAr,
-                    message = state.error!!.messageAr,
-                    solution = state.error!!.solutionAr,
-                    code = state.error!!.code,
-                )
-                Spacer(Modifier.height(Space.sm))
-                ProblemReportButton(
-                    buildReport = {
-                        ReportFactory.build(
-                            logger = viewModel.facade.logger,
-                            stages = listOf(state.stage.name),
-                            code = state.error?.code?.let(ErrorCatalog::byCode),
-                            detail = state.errorDetail,
-                        )
-                    },
+                ErrorCard(
+                    state = state,
+                    onFix = onFix,
+                    onRetry = viewModel::retry,
+                    onCopyLog = { clipboard.setText(AnnotatedString(viewModel.logDump())) },
+                    onBack = onCancel,
+                    reportText = viewModel::problemReport,
                 )
             }
             Spacer(Modifier.height(Space.lg))
@@ -127,7 +180,7 @@ private fun ProgressCard(state: BuildState) {
                 strokeWidth = 10.dp,
                 color = when {
                     state.error != null -> MaterialTheme.colorScheme.error
-                    state.finished -> palette.success
+                    state.result != null -> palette.success
                     else -> MaterialTheme.colorScheme.primary
                 },
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -140,15 +193,16 @@ private fun ProgressCard(state: BuildState) {
         Spacer(Modifier.height(Space.md))
         Text(
             text = when {
-                state.error != null -> state.error!!.titleAr
-                state.finished -> "اكتمل البناء"
-                else -> state.stage.labelAr
+                state.error != null -> "توقف البناء"
+                state.result != null -> "اكتمل البناء"
+                state.running -> state.stage.plainLabel()
+                else -> "لم يبدأ البناء"
             },
             style = MaterialTheme.typography.titleLarge,
         )
         Spacer(Modifier.height(Space.xxs))
         Text(
-            text = state.detail ?: state.message,
+            text = state.detail ?: state.message.ifBlank { "اضغط «إعادة المحاولة» أو عدّل الإعدادات" },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -158,15 +212,8 @@ private fun ProgressCard(state: BuildState) {
 @Composable
 private fun StageList(state: BuildState) {
     val palette = haqinPalette()
-    val stages = listOf(
-        Stage.SELECTED, Stage.UNPACKED, Stage.ANALYZED, Stage.CONFIGURED, Stage.INJECTED,
-        Stage.BUILT, Stage.ALIGNED, Stage.SIGNED, Stage.VERIFIED,
-    )
-    Column {
-        stages.forEach { stage ->
-            val current = state.stage == stage
-            val done = state.stage.order > stage.order || (state.finished && stage == Stage.VERIFIED)
-            val failed = current && state.status == StageStatus.FAILED
+    Column(Modifier.testTag("stage_list")) {
+        stepRows(state).forEach { row ->
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -178,43 +225,42 @@ private fun StageList(state: BuildState) {
                         .size(30.dp)
                         .clip(CircleShape)
                         .background(
-                            when {
-                                failed -> MaterialTheme.colorScheme.errorContainer
-                                done -> palette.successContainer
-                                current -> MaterialTheme.colorScheme.primaryContainer
-                                else -> MaterialTheme.colorScheme.surfaceVariant
+                            when (row.state) {
+                                StepState.FAILED -> MaterialTheme.colorScheme.errorContainer
+                                StepState.DONE -> palette.successContainer
+                                StepState.RUNNING -> MaterialTheme.colorScheme.primaryContainer
+                                StepState.SKIPPED -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                                StepState.WAITING -> MaterialTheme.colorScheme.surfaceVariant
                             }
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    when {
-                        failed -> Icon(
+                    when (row.state) {
+                        StepState.FAILED -> Icon(
                             Icons.Rounded.Close,
-                            contentDescription = null,
+                            contentDescription = "فشل",
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(16.dp),
                         )
-                        done -> Icon(
+                        StepState.DONE -> Icon(
                             Icons.Rounded.Check,
-                            contentDescription = null,
+                            contentDescription = "تم",
                             tint = palette.success,
                             modifier = Modifier.size(16.dp),
                         )
-                        current -> if (state.running) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Icon(
-                                Icons.Rounded.HourglassEmpty,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                        else -> Icon(
+                        StepState.RUNNING -> CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        StepState.SKIPPED -> Icon(
+                            Icons.Rounded.Remove,
+                            contentDescription = "لم يُنفَّذ",
+                            tint = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        StepState.WAITING -> Icon(
                             Icons.Rounded.HourglassEmpty,
-                            contentDescription = null,
+                            contentDescription = "بانتظار",
                             tint = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(14.dp),
                         )
@@ -222,36 +268,113 @@ private fun StageList(state: BuildState) {
                 }
                 Spacer(Modifier.width(Space.sm))
                 Text(
-                    stage.labelAr,
+                    // A step that has not run never claims it did: "تم الضبط" -> "الضبط".
+                    if (row.state == StepState.DONE) row.stage.labelAr else row.stage.plainLabel(),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (current || done) MaterialTheme.colorScheme.onBackground
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = when (row.state) {
+                        StepState.DONE, StepState.RUNNING -> MaterialTheme.colorScheme.onBackground
+                        StepState.FAILED -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     modifier = Modifier.weight(1f),
                 )
-                if (current && state.detail != null && state.status == StageStatus.SUCCEEDED) {
-                    Text(
-                        state.detail!!,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        if (state.error != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Rounded.Error,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(Space.xs))
                 Text(
-                    state.errorDetail ?: state.error!!.messageAr,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    row.state.labelAr(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when (row.state) {
+                        StepState.DONE -> palette.success
+                        StepState.FAILED -> MaterialTheme.colorScheme.error
+                        StepState.RUNNING -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.testTag("step_${row.stage.name}"),
                 )
             }
         }
+    }
+}
+
+/** One error, one place, four actions. */
+@Composable
+private fun ErrorCard(
+    state: BuildState,
+    onFix: () -> Unit,
+    onRetry: () -> Unit,
+    onCopyLog: () -> Unit,
+    onBack: () -> Unit,
+    reportText: () -> String,
+) {
+    val error = state.error ?: return
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(Space.md),
+        verticalArrangement = Arrangement.spacedBy(Space.xs),
+    ) {
+        Text(
+            error.titleAr,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
+        Text(
+            error.messageAr,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
+        if (error.solutionAr.isNotBlank()) {
+            Text(
+                error.solutionAr,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(
+            "الكود: ${error.code} · المرحلة: ${state.stage.plainLabel()}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+            StyleChip("إصلاح الآن", selected = true, onClick = onFix)
+            StyleChip("إعادة المحاولة", selected = false, onClick = onRetry)
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Space.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StyleChip("نسخ السجل", selected = false, onClick = onCopyLog)
+            Box(Modifier.weight(1f))
+            HaqinSecondaryButton("رجوع", onBack)
+        }
+        Text(
+            "«نسخ السجل» ينسخ النص إلى الحافظة فقط — لا إرسال ولا بيانات شخصية. " +
+                "«إعادة المحاولة» تعيد تشغيل نفس المدخلات من الحالة المحفوظة.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Rounded.ContentCopy,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
+            )
+            Spacer(Modifier.width(Space.xxs))
+            Text(
+                "تقرير المشكلة يُنزَّل كملف نظيف بدون مسارات أو معرّفات.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                Icons.Rounded.Refresh,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        ProblemReportButton(buildReport = reportText)
     }
 }

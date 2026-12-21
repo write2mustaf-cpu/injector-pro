@@ -262,6 +262,10 @@ class StudioViewModel @Inject constructor(
         _message.value = "طُبّق القالب: ${template.name}"
     }
 
+    fun pushMessage(text: String) {
+        _message.value = text
+    }
+
     fun saveAsTemplate(name: String) {
         if (name.isBlank()) {
             _message.value = "اكتب اسماً للقالب"
@@ -275,6 +279,63 @@ class StudioViewModel @Inject constructor(
 
     fun consumeMessage() {
         _message.value = null
+    }
+
+    fun saveSpec() {
+        val project = _project.value ?: return
+        viewModelScope.launch {
+            projects.saveSpec(project.id, _spec.value.name, _spec.value)
+        }
+    }
+
+    fun setSignSchemes(v1: Boolean, v2: Boolean, v3: Boolean) {
+        if (!v1 && !v2 && !v3) {
+            _message.value = "يلزم مخطط توقيع واحد على الأقل — v2 مفعّل تلقائياً"
+            viewModelScope.launch { settings.setSignSchemes(false, true, false) }
+            return
+        }
+        viewModelScope.launch { settings.setSignSchemes(v1, v2, v3) }
+    }
+
+    val appSettings = settings.settings.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        com.haqinpro.app.data.AppSettings(),
+    )
+
+    fun restoreOriginal(projectId: String) {
+        val restored = facade.restoreOriginal(projectId)
+        _message.value = if (restored == null) {
+            "لا توجد نسخة أصلية محفوظة لهذا المشروع"
+        } else {
+            "استُعيدت النسخة الأصلية: ${restored.name}"
+        }
+    }
+
+    fun clearTemp(projectId: String) {
+        val freed = facade.clearTemp(projectId)
+        _message.value = "حُرِّر ${freed / (1024 * 1024)} م.ب من الملفات المؤقتة"
+    }
+
+    fun deleteTemplate(id: String) {
+        viewModelScope.launch {
+            templates.delete(id)
+            _message.value = "حُذف القالب"
+        }
+    }
+
+    fun exportTemplates(): String = templates.exportJson(templatesList.value)
+
+    fun importTemplates(raw: String) {
+        viewModelScope.launch {
+            val payload = runCatching { templates.importJson(raw) }.getOrNull()
+            if (payload.isNullOrEmpty()) {
+                _message.value = "ملف القوالب غير صالح"
+                return@launch
+            }
+            payload.forEach { templates.save(it.name, it.spec) }
+            _message.value = "استُوردت ${payload.size} قوالب"
+        }
     }
 
     fun startBuild(projectId: String, onStarted: () -> Unit, onError: (ErrorInfo) -> Unit) {
@@ -293,7 +354,12 @@ class StudioViewModel @Inject constructor(
                     workRoot = workspace.root,
                     outputFile = output,
                     signingKey = key,
-                    signOptions = facade.signOptions(_report.value?.minSdk ?: 24, settingsValue.quickTest),
+                    signOptions = com.haqinpro.engine.sign.SignOptions(
+                        v1 = settingsValue.signV1,
+                        v2 = settingsValue.signV2,
+                        v3 = settingsValue.signV3,
+                        minSdk = (_report.value?.minSdk ?: 24).coerceAtLeast(21),
+                    ),
                     quickTest = settingsValue.quickTest,
                     keepWorkspace = settingsValue.keepWorkspace,
                 )
@@ -318,6 +384,24 @@ class BuildViewModel @Inject constructor(
     fun cancel() = facade.cancel()
 
     fun reset() = facade.reset()
+
+    /** Restarts the last request; the service picks it up because the flag is cleared. */
+    fun retry() {
+        facade.retry()
+        rerun?.invoke()
+    }
+
+    /** Injected by the screen's host service so a retry can restart the foreground work. */
+    var rerun: (() -> Unit)? = null
+
+    fun logDump(): String = facade.logger.toText()
+
+    fun problemReport(): String = com.haqinpro.app.report.ReportFactory.build(
+        logger = facade.logger,
+        stages = listOf(state.value.stage.name),
+        code = state.value.error?.code?.let(com.haqinpro.core.error.ErrorCatalog::byCode),
+        detail = state.value.errorDetail,
+    )
 }
 
 @HiltViewModel

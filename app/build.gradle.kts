@@ -33,8 +33,8 @@ android {
         applicationId = "com.haqinpro.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.7.0"
+        versionCode = 11
+        versionName = "2.0.0"
         androidResources.localeFilters += setOf("ar", "en")
         vectorDrawables.useSupportLibrary = true
     }
@@ -81,7 +81,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions {
+        jvmTarget = "17"
+        // FlowRow (chips that wrap instead of clipping) is stable in behaviour, still flagged.
+        freeCompilerArgs += "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi"
+    }
     buildFeatures {
         compose = true
         buildConfig = true

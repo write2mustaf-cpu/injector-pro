@@ -31,6 +31,8 @@ import com.haqinpro.core.model.InjectionSpec
 import com.haqinpro.core.model.LockInputType
 import com.haqinpro.core.model.LockMode
 import com.haqinpro.core.model.LockSpec
+import com.haqinpro.core.validation.SpecField
+import com.haqinpro.core.validation.SpecIssue
 import com.haqinpro.core.security.PasswordHash
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -40,12 +42,16 @@ import kotlinx.coroutines.withContext
 fun LockTab(
     spec: InjectionSpec,
     update: ((InjectionSpec) -> InjectionSpec) -> Unit,
+    issues: List<SpecIssue> = emptyList(),
 ) {
     val lock = spec.lock
     var password by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var advanced by remember { mutableStateOf(false) }
+    val passwordIssue = issues.firstOrNull { it.field == SpecField.LOCK_PASSWORD && it.blocking }
+    val answerIssue = issues.firstOrNull { it.field == SpecField.LOCK_ANSWER }
 
     fun write(transform: (LockSpec) -> LockSpec) {
         update { current -> current.copy(lock = transform(current.lock)) }
@@ -97,7 +103,7 @@ fun LockTab(
 
         Spacer(Modifier.height(Space.xs))
         Text("وضع القفل", style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+        FlowChipRow {
             StyleChip("مرة لكل جلسة", lock.mode == LockMode.SESSION) {
                 write { it.copy(mode = LockMode.SESSION) }
             }
@@ -107,7 +113,7 @@ fun LockTab(
         }
 
         Text("نوع الإدخال", style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+        FlowChipRow {
             StyleChip("أرقام", lock.inputType == LockInputType.NUMERIC) {
                 write { it.copy(inputType = LockInputType.NUMERIC) }
             }
@@ -148,10 +154,13 @@ fun LockTab(
                 else KeyboardType.Password,
                 imeAction = ImeAction.Done,
             ),
+            isError = passwordIssue != null && !lock.hasPassword,
             supportingText = {
                 Text(
                     when {
                         busy -> "يُشفّر…"
+                        passwordIssue != null && !lock.hasPassword ->
+                            "${passwordIssue.messageAr} — ${passwordIssue.hintAr}"
                         lock.hasPassword -> "تُخزَّن بصمة PBKDF2 فقط (${lock.iterations} دورة) — لا نص صريح."
                         else -> "اكتب كلمة المرور لتفعيل القفل."
                     }
@@ -245,6 +254,8 @@ fun LockTab(
             },
             label = { Text(if (lock.hasForgotAnswer) "جواب جديد (محفوظ حالياً)" else "الجواب") },
             singleLine = true,
+            isError = answerIssue != null && !lock.hasForgotAnswer,
+            supportingText = { answerIssue?.let { Text("${it.messageAr} — ${it.hintAr}") } },
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
@@ -254,6 +265,43 @@ fun LockTab(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+
+        Spacer(Modifier.height(Space.xs))
+        AdvancedBlock(expanded = advanced, onToggle = { advanced = !advanced }) {
+            ColorField(
+                label = "خلفية القفل",
+                value = lock.backgroundColor,
+                presets = listOf("#221B14", "#1F1A15", "#FFFFFF", "#FBF6EC"),
+            ) { hex -> write { it.copy(backgroundColor = hex) } }
+            ColorField(
+                label = "نص القفل",
+                value = lock.textColor,
+                presets = listOf("#FFFDF8", "#2B2118", "#C4B4A1"),
+            ) { hex -> write { it.copy(textColor = hex) } }
+            ColorField(
+                label = "لون القفل الأساسي",
+                value = lock.accentColor,
+                presets = listOf("#D9733B", "#6B7F4E", "#B3402F", "#3B6EA5"),
+            ) { hex -> write { it.copy(accentColor = hex) } }
+            OutlinedTextField(
+                value = lock.iconEmoji,
+                onValueChange = { value -> write { it.copy(iconEmoji = value.take(2)) } },
+                label = { Text("أيقونة القفل (إيموجي)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = lock.iterations.toString(),
+                onValueChange = { raw ->
+                    raw.filter { it.isDigit() }.toIntOrNull()?.let { value ->
+                        write { it.copy(iterations = value.coerceIn(10_000, 600_000)) }
+                    }
+                },
+                label = { Text("دورات PBKDF2 (100000 أو أكثر)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

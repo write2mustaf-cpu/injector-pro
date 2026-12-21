@@ -187,6 +187,8 @@ private fun MainScaffold() {
                             BuildService.start(context, "بناء الحزمة")
                             navController.navigate(Routes.build(id))
                         },
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                        onOpenLog = { navController.navigate(Routes.HELP) },
                     )
                 }
                 composable(
@@ -195,6 +197,8 @@ private fun MainScaffold() {
                 ) { entry ->
                     val id = entry.arguments?.getString("projectId").orEmpty()
                     val viewModel: BuildViewModel = hiltViewModel()
+                    // "إعادة المحاولة" restarts the same request in a fresh foreground service.
+                    viewModel.rerun = { BuildService.start(context, "إعادة بناء الحزمة") }
                     BuildScreen(
                         viewModel = viewModel,
                         onFinished = {
@@ -208,6 +212,7 @@ private fun MainScaffold() {
                             }
                         },
                         onCancel = { navController.popBackStack() },
+                        onFix = { navController.popBackStack() },
                     )
                 }
                 composable(

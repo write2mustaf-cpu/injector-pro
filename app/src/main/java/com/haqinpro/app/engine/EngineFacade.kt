@@ -105,6 +105,18 @@ class EngineFacade(
         cancelFlag.set(true)
     }
 
+    /** True when a failed run can be restarted from the inputs it still holds. */
+    val canRetry: Boolean get() = pending != null
+
+    /** Re-arms the last request so [executePending] runs it again without the user rebuilding. */
+    fun retry() {
+        cancelFlag.set(false)
+        val request = pending
+        if (request != null) {
+            _state.value = BuildState(projectId = request.projectId, message = "إعادة المحاولة…")
+        }
+    }
+
     fun signingKey(preferredPath: String?, alias: String?): SigningKey {
         if (preferredPath != null) {
             val file = File(preferredPath)
@@ -171,11 +183,12 @@ class EngineFacade(
                 detail = null,
                 errorCode = ErrorCode.CANCELLED.code,
             )
+            // Keep the stage the run actually reached: replacing it with Stage.FAILED (order -1)
+            // made the build screen unable to tell which steps had run.
             _state.value = _state.value.copy(
                 running = false,
                 finished = true,
                 error = info,
-                stage = Stage.FAILED,
                 status = StageStatus.FAILED,
             )
             _state.value
@@ -250,6 +263,36 @@ class EngineFacade(
         }
 
     fun originalApk(projectId: String): File? = workspace.originalApk(projectId)
+
+    /** Copies the untouched input back into the outputs folder, so a rollback is one tap. */
+    fun restoreOriginal(projectId: String): File? {
+        val original = workspace.originalApk(projectId) ?: return null
+        val target = workspace.outputFile("restored-$projectId")
+        original.inputStream().use { source ->
+            target.outputStream().use { sink -> source.copyTo(sink) }
+        }
+        logger.info("BACKUP", "استُعيدت النسخة الأصلية إلى ${target.name}")
+        return target
+    }
+
+    /**
+     * Drops the unpacked workspace for a project while keeping the original backup, so a rebuild
+     * always starts from a clean directory.
+     */
+    fun clearTemp(projectId: String): Long {
+        val dir = workspace.projectDir(projectId)
+        val keep = setOf("original.apk", "analysis.json")
+        var freed = 0L
+        dir.listFiles()?.forEach { file ->
+            if (file.name in keep) return@forEach
+            freed += if (file.isDirectory) file.walkBottomUp().sumOf { it.length() } else file.length()
+            if (!file.deleteRecursively()) {
+                logger.info("CLEAN", "تعذّر حذف ${file.name}")
+            }
+        }
+        logger.info("CLEAN", "حُرِّر ${freed / (1024 * 1024)} م.ب من مجلد العمل")
+        return freed
+    }
 
     fun cachedAnalysis(projectId: String): AnalysisReport? {
         val cache = File(workspace.projectDir(projectId), "analysis.json")

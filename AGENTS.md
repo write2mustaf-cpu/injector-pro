@@ -60,6 +60,10 @@ Gradle runs here take 2–5 minutes: background them (`... > /tmp/build.log 2>&1
 17. **`fixture.apk` carries two real ARM ELF libs** (`arm64-v8a`, `armeabi-v7a`, `extractNativeLibs=false`) and `fixture-splits.apks` holds a genuine aapt2 split pair. Both come from `tools/make_fixtures.sh` — never edit them by hand.
 18. **Signing key is committed on purpose** (`keystore/haqin-build.p12`, alias `haqin`, password `haqinbuild`). Changing it makes every installed copy impossible to upgrade. Override with `keystore.properties` for a private key; never commit that file.
 
+19. **Build-screen step states come from the state machine, never from `finished`.** `stepRows` in `BuildScreen.kt` marks a step DONE only when the pipeline moved past it, FAILED at the failing stage, and SKIPPED after it; success is inferred solely from `finished && SUCCEEDED && VERIFIED`. `Stage.FAILED` has `order = -1` and matches no row — if a failure path ever stores it in `BuildState.stage`, the screen reports every step as "بانتظار" on purpose. The cancelled path in `EngineFacade` keeps the stage it reached for exactly this reason. Four `BuildStepStateTest` cases guard the rule; do not "simplify" them away.
+20. **`lint` can crash ("a bug in lint", FIR resolution) when it runs in the same invocation as `test`/`assemble`** with `org.gradle.parallel=true`. Run `./gradlew testDebugUnitTest lintDebug qualityCheck` as separate invocations (as CI does) when a combined run fails that way — do not chase it in the source.
+21. **Studio edits must never start or claim work they cannot do.** Anything the user can disable shows a `DisabledNote` saying why (lock without a password, MENU chip without a toolbar, INLINE placement without coordinates), and `SpecValidator` runs on every keystroke so "ابنِ الآن" refuses to start a doomed build and opens the offending section instead.
+
 ## Adding a new injection type
 
 1. Add the model in `core/` (serializable, versioned) and a default in the template catalog.
