@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -64,7 +63,6 @@ import com.haqinpro.app.ui.components.DialogPreview
 import com.haqinpro.app.ui.components.GlassTopBar
 import com.haqinpro.app.ui.components.HaqinIconButton
 import com.haqinpro.app.ui.components.HaqinPrimaryButton
-import com.haqinpro.app.ui.components.HaqinSecondaryButton
 import com.haqinpro.app.ui.components.HaqinTextButton
 import com.haqinpro.app.ui.components.SectionTitle
 import com.haqinpro.app.ui.components.StatPill
@@ -119,7 +117,6 @@ enum class Section(val title: String) {
     TEMPLATES("القوالب"),
     BUILD("البناء والتوقيع"),
     LOG("السجل والنسخ"),
-    SETTINGS("إعدادات التطبيق"),
 }
 
 /** Which section owns an issue, so "ابنِ الآن" can open it and scroll to it. */
@@ -460,7 +457,7 @@ fun StudioScreen(
                     onExpandedChange = { expanded[Section.BUILD] = it },
                     modifier = Modifier.padding(horizontal = Space.screen),
                 ) {
-                    BuildSection(spec, viewModel, settings)
+                    BuildSection(spec, viewModel, settings, onOpenSettings)
                 }
             }
 
@@ -474,30 +471,6 @@ fun StudioScreen(
                     modifier = Modifier.padding(horizontal = Space.screen),
                 ) {
                     LogSection(projectId, viewModel, onOpenLog)
-                }
-            }
-
-            item(key = "settings") {
-                StudioSection(
-                    title = Section.SETTINGS.title,
-                    summary = "اللغة، المظهر، مجلد الحفظ، المفاتيح",
-                    icon = Icons.Rounded.Settings,
-                    expanded = expanded[Section.SETTINGS] == true,
-                    onExpandedChange = { expanded[Section.SETTINGS] = it },
-                    modifier = Modifier.padding(horizontal = Space.screen),
-                ) {
-                    Text(
-                        "اللغة: ${if (settings.language == "ar") "العربية" else "English"} · " +
-                            "المظهر: ${settings.theme.name.lowercase()} · " +
-                            "بناء سريع: ${if (settings.quickTest) "مفعّل" else "متوقف"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    HaqinSecondaryButton("فتح إعدادات التطبيق", onOpenSettings, Modifier.fillMaxWidth())
-                    DisabledNote(
-                        "مجلد الحفظ واللغة والمظهر تُدار من شاشة الإعدادات؛ هذه الشاشة تعرض ملخّصها " +
-                            "فقط لتجنّب نسختين متعارضتين من نفس الإعداد.",
-                    )
                 }
             }
 
@@ -1219,7 +1192,12 @@ private fun TemplatesSection(
 }
 
 @Composable
-private fun BuildSection(spec: InjectionSpec, viewModel: StudioViewModel, settings: AppSettings) {
+private fun BuildSection(
+    spec: InjectionSpec,
+    viewModel: StudioViewModel,
+    settings: AppSettings,
+    onOpenSettings: () -> Unit,
+) {
     OutlinedTextField(
         value = spec.name,
         onValueChange = { name ->
@@ -1238,29 +1216,24 @@ private fun BuildSection(spec: InjectionSpec, viewModel: StudioViewModel, settin
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Text("مخططات التوقيع", style = MaterialTheme.typography.labelLarge)
-    SignRow("v1 (JAR) — لازم لأندرويد 6 وأقدم", settings.signV1) { on ->
-        viewModel.setSignSchemes(on, settings.signV2, settings.signV3)
-    }
-    SignRow("v2 (APK Signature Scheme)", settings.signV2) { on ->
-        viewModel.setSignSchemes(settings.signV1, on, settings.signV3)
-    }
-    SignRow("v3 (تدوير المفاتيح)", settings.signV3) { on ->
-        viewModel.setSignSchemes(settings.signV1, settings.signV2, on)
-    }
+    Text(
+        "مخططات التوقيع المستخدمة: ${signSchemeSummary(settings)}",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    HaqinTextButton(onClick = onOpenSettings) { Text("تعديل مخططات التوقيع في الإعدادات") }
     DisabledNote(
-        "v2 مفعّل دائماً كحد أدنى (يُفرض عند إيقاف الجميع). الترتيب محاذاة ثم توقيع، " +
-            "ويُتحقق من الحزمة الناتجة قبل عرضها.",
+        "الترتيب محاذاة ثم توقيع، ويُتحقق من الحزمة الناتجة قبل عرضها. المخططات والمفتاح " +
+            "إعدادات عامة للتطبيق، وتُدار من شاشة الإعدادات فقط.",
     )
 }
 
-@Composable
-private fun SignRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
+private fun signSchemeSummary(settings: AppSettings): String =
+    listOfNotNull(
+        "v1".takeIf { settings.signV1 },
+        "v2".takeIf { settings.signV2 },
+        "v3".takeIf { settings.signV3 },
+    ).joinToString(" + ").ifEmpty { "v2 (الحد الأدنى المفروض)" }
 
 @Composable
 private fun LogSection(projectId: String, viewModel: StudioViewModel, onOpenLog: () -> Unit) {

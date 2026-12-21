@@ -300,15 +300,6 @@ class StudioViewModel @Inject constructor(
         }
     }
 
-    fun setSignSchemes(v1: Boolean, v2: Boolean, v3: Boolean) {
-        if (!v1 && !v2 && !v3) {
-            _message.value = "يلزم مخطط توقيع واحد على الأقل — v2 مفعّل تلقائياً"
-            viewModelScope.launch { settings.setSignSchemes(false, true, false) }
-            return
-        }
-        viewModelScope.launch { settings.setSignSchemes(v1, v2, v3) }
-    }
-
     val appSettings = settings.settings.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
@@ -316,11 +307,20 @@ class StudioViewModel @Inject constructor(
     )
 
     fun restoreOriginal(projectId: String) {
-        val restored = facade.restoreOriginal(projectId)
-        _message.value = if (restored == null) {
-            "لا توجد نسخة أصلية محفوظة لهذا المشروع"
-        } else {
-            "استُعيدت النسخة الأصلية: ${restored.name}"
+        viewModelScope.launch {
+            // Copying a multi-hundred-megabyte APK must never run on the UI thread.
+            val result = withContext(Dispatchers.IO) { runCatching { facade.restoreOriginal(projectId) } }
+            result.onSuccess { restored ->
+                _message.value = if (restored == null) {
+                    "لا توجد نسخة أصلية محفوظة لهذا المشروع"
+                } else {
+                    "استُعيدت النسخة الأصلية: ${restored.name}"
+                }
+            }.onFailure { error ->
+                val info = (error as? EngineException)?.info
+                    ?: ErrorCatalog.of(ErrorCode.RESTORE_FAILED, error.message)
+                _message.value = "تعذر استعادة النسخة الأصلية: ${info.messageAr} — ${info.solutionAr}"
+            }
         }
     }
 
@@ -707,6 +707,15 @@ class SettingsViewModel @Inject constructor(
 
     fun setLanguage(language: String) = viewModelScope.launch { settings.setLanguage(language) }
 
+    fun setSignSchemes(v1: Boolean, v2: Boolean, v3: Boolean) {
+        if (!v1 && !v2 && !v3) {
+            _message.value = "يلزم مخطط توقيع واحد على الأقل — v2 مفعّل تلقائياً"
+            viewModelScope.launch { settings.setSignSchemes(false, true, false) }
+            return
+        }
+        viewModelScope.launch { settings.setSignSchemes(v1, v2, v3) }
+    }
+
     fun setQuickTest(value: Boolean) = viewModelScope.launch { settings.setQuickTest(value) }
 
     fun setKeepWorkspace(value: Boolean) = viewModelScope.launch { settings.setKeepWorkspace(value) }
@@ -714,10 +723,6 @@ class SettingsViewModel @Inject constructor(
     fun setAlign16k(value: Boolean) = viewModelScope.launch { settings.setPageAlignment16k(value) }
 
     fun setVerifyCrc(value: Boolean) = viewModelScope.launch { settings.setVerifyCrc(value) }
-
-    fun setSignSchemes(v1: Boolean, v2: Boolean, v3: Boolean) = viewModelScope.launch {
-        settings.setSignSchemes(v1, v2, v3)
-    }
 
     /** Exports the current choices as JSON for the SAF "create document" flow. */
     fun exportBackup(onReady: (String) -> Unit) = viewModelScope.launch {

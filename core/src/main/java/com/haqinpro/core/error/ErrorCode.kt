@@ -21,6 +21,7 @@ enum class ErrorCode(val code: String) {
     PROTECTED_APP("HAP-2011"),
     SPLIT_APK("HAP-2012"),
     ANALYSIS_FAILED("HAP-2013"),
+    RESTORE_FAILED("HAP-2014"),
     BUILD_FAILED("HAP-3001"),
     ALIGN_FAILED("HAP-3002"),
     SIGN_FAILED("HAP-4001"),
