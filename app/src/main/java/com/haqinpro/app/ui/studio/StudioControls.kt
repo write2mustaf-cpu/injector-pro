@@ -1,5 +1,7 @@
 package com.haqinpro.app.ui.studio
 
+import com.haqinpro.app.R
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +43,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -122,7 +125,7 @@ fun ColorField(
                 )
             }
             StyleChip(
-                text = if (pickerOpen) "إخفاء المنتقي" else "منتقي الألوان",
+                text = if (pickerOpen) stringResource(R.string.controls_hide_picker) else stringResource(R.string.controls_color_picker),
                 selected = pickerOpen,
             ) { pickerOpen = !pickerOpen }
         }
@@ -133,13 +136,13 @@ fun ColorField(
         OutlinedTextField(
             value = value,
             onValueChange = { raw -> onChange(normalizeHex(raw)) },
-            label = { Text("قيمة HEX") },
+            label = { Text(stringResource(R.string.controls_hex_value)) },
             singleLine = true,
             isError = error != null || !isHexColor(value),
             supportingText = {
                 Text(
-                    error ?: if (isHexColor(value)) "من اليسار لليمين: #RRGGBB"
-                    else "اكتب ست خانات مثل #D9733B",
+                    error ?: if (isHexColor(value)) stringResource(R.string.controls_hex_hint)
+                    else stringResource(R.string.controls_hex_example),
                 )
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
@@ -171,11 +174,11 @@ private fun RgbPicker(value: String, onChange: (String) -> Unit) {
             .padding(Space.sm),
         verticalArrangement = Arrangement.spacedBy(Space.xxs),
     ) {
-        RgbSlider("أحمر", red, Color(0xFFB3261E)) { red = it; emit() }
-        RgbSlider("أخضر", green, Color(0xFF4F6B2A)) { green = it; emit() }
-        RgbSlider("أزرق", blue, Color(0xFF2A5F8A)) { blue = it; emit() }
+        RgbSlider(stringResource(R.string.controls_red), red, Color(0xFFB3261E)) { red = it; emit() }
+        RgbSlider(stringResource(R.string.controls_green), green, Color(0xFF4F6B2A)) { green = it; emit() }
+        RgbSlider(stringResource(R.string.controls_blue), blue, Color(0xFF2A5F8A)) { blue = it; emit() }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("معاينة", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.controls_preview), style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
             Box(
                 Modifier
                     .width(72.dp)
@@ -247,7 +250,7 @@ fun SecondsField(
     label: String,
     value: Int,
     range: IntRange,
-    suffix: String = "ثانية",
+    suffix: String = stringResource(R.string.studio_unit_seconds),
     onChange: (Int) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
@@ -278,7 +281,7 @@ fun SecondsField(
             StyleChip("+1", selected = false) { onChange((value + 1).coerceIn(range.first, range.last)) }
             Spacer(Modifier.weight(1f))
             Text(
-                "من ${range.first} إلى ${range.last}",
+                stringResource(R.string.controls_range, range.first, range.last),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -299,12 +302,13 @@ fun ImageField(
     onChange: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val readFailure = stringResource(R.string.controls_image_error)
     var failure by remember { mutableStateOf<String?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         val encoded = encodeImageForPayload(context, uri)
         if (encoded == null) {
-            failure = "تعذّرت قراءة الصورة. جرّب صورة JPG أو PNG أصغر."
+            failure = readFailure
         } else {
             failure = null
             onChange(encoded)
@@ -316,17 +320,17 @@ fun ImageField(
             Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.labelLarge)
                 Text(
-                    if (value.isBlank()) "اختياري — تُضغط إلى JPG قبل الدمج"
-                    else "مضافة (${value.length / 1024} ك.ب بعد الضغط)",
+                    if (value.isBlank()) stringResource(R.string.controls_image_optional)
+                    else stringResource(R.string.controls_image_added, value.length / 1024),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (error != null) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            HaqinSecondaryButton("اختيار صورة", { pick.launch("image/*") })
+            HaqinSecondaryButton(stringResource(R.string.controls_choose_image), { pick.launch("image/*") })
             if (value.isNotBlank()) {
                 Spacer(Modifier.width(Space.xs))
-                HaqinSecondaryButton("إزالة", { onChange("") })
+                HaqinSecondaryButton(stringResource(R.string.action_remove), { onChange("") })
             }
         }
         val message = error ?: failure
@@ -338,7 +342,7 @@ fun ImageField(
             Spacer(Modifier.height(Space.xs))
             Image(
                 bitmap = bitmap,
-                contentDescription = "معاينة الصورة",
+                contentDescription = stringResource(R.string.controls_image_preview),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -454,7 +458,7 @@ fun StudioSection(
             }
             Icon(
                 Icons.Rounded.ExpandMore,
-                contentDescription = if (expanded) "طيّ القسم" else "فتح القسم",
+                contentDescription = if (expanded) stringResource(R.string.controls_collapse) else stringResource(R.string.controls_expand),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .size(24.dp)
@@ -506,7 +510,7 @@ fun AdvancedBlock(
 ) {
     Column(Modifier.fillMaxWidth()) {
         HaqinTextButton(onClick = onToggle) {
-            Text(if (expanded) "إخفاء الإعدادات المتقدمة" else "إعدادات متقدمة")
+            Text(if (expanded) stringResource(R.string.controls_hide_advanced) else stringResource(R.string.controls_advanced))
         }
         AnimatedVisibility(
             visible = expanded,

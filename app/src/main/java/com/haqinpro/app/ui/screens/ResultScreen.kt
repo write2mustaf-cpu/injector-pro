@@ -1,5 +1,6 @@
 package com.haqinpro.app.ui.screens
 
+import com.haqinpro.app.R
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -34,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -66,6 +68,14 @@ fun ResultScreen(
 ) {
     val state by viewModel.state.collectAsStateSafe()
     val context = LocalContext.current
+    // Hoisted so the install handlers, which are plain lambdas, can reuse them.
+    val installedText = stringResource(R.string.result_installed)
+    val installingText = stringResource(R.string.result_installing)
+    val installedSilentlyText = stringResource(R.string.result_installed_silently)
+    val sharePackageText = stringResource(R.string.result_share_package)
+    val uninstallNoteText = stringResource(R.string.result_uninstall_install_note)
+    val uninstallFailedText = stringResource(R.string.result_uninstall_failed)
+    val restoringText = stringResource(R.string.result_restoring)
     val palette = haqinPalette()
     val scope = rememberCoroutineScope()
     var installMessage by remember { mutableStateOf<String?>(null) }
@@ -77,7 +87,7 @@ fun ResultScreen(
     LaunchedEffect(Unit) {
         InstallResultBus.stream.collectLatest { result ->
             if (result.success) {
-                installMessage = "تم التثبيت بنجاح"
+                installMessage = installedText
                 installError = null
                 viewModel.markInstalled(projectId)
             } else {
@@ -91,7 +101,7 @@ fun ResultScreen(
     val output = state.output
 
     Column(Modifier.fillMaxSize()) {
-        GlassTopBar(title = "النتيجة", subtitle = project?.name, collapsed = true, onBack = onBack)
+        GlassTopBar(title = stringResource(R.string.result_title), subtitle = project?.name, collapsed = true, onBack = onBack)
         Column(
             Modifier
                 .weight(1f)
@@ -121,10 +131,10 @@ fun ResultScreen(
                     )
                 }
                 Spacer(Modifier.height(Space.md))
-                Text("الحزمة جاهزة", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.result_ready), style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(Space.xxs))
                 Text(
-                    "حُقنت وأُعيد بناؤها ووُقّعت وتحقّقت بنجاح",
+                    stringResource(R.string.result_ready_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -141,13 +151,13 @@ fun ResultScreen(
 
             Spacer(Modifier.height(Space.md))
             HaqinCard {
-                InfoRow("اسم الحزمة", project?.packageName ?: "—")
+                InfoRow(stringResource(R.string.result_package_name), project?.packageName ?: "—")
                 DividerSoft(Modifier.padding(vertical = Space.xs))
-                InfoRow("الإصدار", "${project?.versionName ?: "—"} (${project?.versionCode ?: 0})")
+                InfoRow(stringResource(R.string.result_version), "${project?.versionName ?: "—"} (${project?.versionCode ?: 0})")
                 DividerSoft(Modifier.padding(vertical = Space.xs))
-                InfoRow("التوقيع", project?.signatureSha256?.take(16)?.plus("…") ?: "افتراضي")
+                InfoRow(stringResource(R.string.result_signature), project?.signatureSha256?.take(16)?.plus("…") ?: stringResource(R.string.result_signature_default))
                 DividerSoft(Modifier.padding(vertical = Space.xs))
-                InfoRow("المسار", output?.parent ?: "—")
+                InfoRow(stringResource(R.string.result_path), output?.parent ?: "—")
             }
 
             Spacer(Modifier.height(Space.lg))
@@ -155,13 +165,13 @@ fun ResultScreen(
                 val apk = output
                 val target = project
                 if (apk != null && target != null) {
-                    installMessage = "جارٍ التثبيت…"
+                    installMessage = installingText
                     installError = null
                     scope.launch {
                         if (viewModel.silentInstallReady()) {
                             val silent = viewModel.installSilently(apk, target.packageName)
                             if (silent.success) {
-                                installMessage = "تم التثبيت بصمت"
+                                installMessage = installedSilentlyText
                                 installError = null
                                 viewModel.markInstalled(projectId)
                             } else {
@@ -188,7 +198,7 @@ fun ResultScreen(
                 }
             }
             HaqinPrimaryButton(
-                text = "تثبيت الآن",
+                text = stringResource(R.string.result_install_now),
                 onClick = install,
                 enabled = output != null,
                 modifier = Modifier.fillMaxWidth(),
@@ -196,22 +206,23 @@ fun ResultScreen(
             Spacer(Modifier.height(Space.sm))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 HaqinSecondaryButton(
-                    "مشاركة",
+                    stringResource(R.string.result_share),
                     onClick = {
                         val apk = output ?: return@HaqinSecondaryButton
                         shareProblem = Sharing.message(
+                            context,
                             Sharing.shareFile(
                                 context,
                                 apk,
                                 "application/vnd.android.package-archive",
-                                "مشاركة الحزمة",
+                                sharePackageText,
                             ),
                         )
                     },
                     modifier = Modifier.weight(1f),
                 )
                 HaqinSecondaryButton(
-                    "فتح التطبيق",
+                    stringResource(R.string.result_open_app),
                     onClick = {
                         val target = project ?: return@HaqinSecondaryButton
                         if (!viewModel.facade.installer.isInstalled(target.packageName)) {
@@ -243,20 +254,20 @@ fun ResultScreen(
             if (shareProblem != null) {
                 Spacer(Modifier.height(Space.md))
                 ErrorPanel(
-                    title = "لم تُفتح المشاركة",
+                    title = stringResource(R.string.result_share_failed),
                     message = shareProblem!!,
-                    solution = "الملف نفسه سليم ومحفوظ في مجلد المخرجات؛ المشكلة في تطبيق المشاركة فقط.",
+                    solution = stringResource(R.string.result_share_failed_note),
                     code = "",
                     onRetry = { shareProblem = null },
-                    retryLabel = "إخفاء",
+                    retryLabel = stringResource(R.string.action_hide),
                 )
             }
             if (openUnavailable) {
                 Spacer(Modifier.height(Space.md))
                 ErrorPanel(
-                    title = "التطبيق غير مثبّت بعد",
-                    message = "لم يُعثر على التطبيق على هذا الجهاز، لذا لا يوجد ما يُفتح.",
-                    solution = "اضغط «تثبيت الآن» أولاً، ثم افتح التطبيق من هنا.",
+                    title = stringResource(R.string.result_not_installed),
+                    message = stringResource(R.string.result_not_installed_body),
+                    solution = stringResource(R.string.result_install_first),
                     code = "",
                     onRetry = install,
                 )
@@ -266,16 +277,16 @@ fun ResultScreen(
                 val failure = installError!!
                 val catalogEntry = failure.code?.let { com.haqinpro.core.error.ErrorCatalog.of(it) }
                 ErrorPanel(
-                    title = catalogEntry?.titleAr ?: "تعذر التثبيت",
-                    message = catalogEntry?.messageAr ?: (failure.detail ?: "لم يوضّح النظام السبب."),
-                    solution = catalogEntry?.solutionAr ?: "جرّب حذف النسخة الأصلية ثم أعد التثبيت.",
+                    title = catalogEntry?.titleAr ?: stringResource(R.string.result_install_failed),
+                    message = catalogEntry?.messageAr ?: (failure.detail ?: stringResource(R.string.result_no_reason)),
+                    solution = catalogEntry?.solutionAr ?: stringResource(R.string.result_install_failed_hint),
                     code = failure.code?.code ?: "",
                     onRetry = install,
                 )
                 if (installError!!.code == com.haqinpro.core.error.ErrorCode.INSTALL_SIGNATURE_MISMATCH) {
                     Spacer(Modifier.height(Space.sm))
                     HaqinSecondaryButton(
-                        "حذف النسخة الأصلية ثم التثبيت",
+                        stringResource(R.string.result_uninstall_install),
                         onClick = {
                             project?.let {
                                 val opened = runCatching {
@@ -283,9 +294,9 @@ fun ResultScreen(
                                 }.isSuccess
                                 installError = null
                                 installMessage = if (opened) {
-                                    "بعد إتمام الحذف اضغط «تثبيت الآن» — البيانات المحلية للتطبيق ستُفقد."
+                                    uninstallNoteText
                                 } else {
-                                    "تعذّر فتح شاشة الحذف. احذف التطبيق يدوياً من إعدادات النظام ثم عُد هنا."
+                                    uninstallFailedText
                                 }
                             }
                         },
@@ -304,7 +315,7 @@ fun ResultScreen(
                 )
                 Spacer(Modifier.width(Space.xs))
                 Text(
-                    "بعد التثبيت افتح التطبيق للتأكد من ظهور الدايلوك أو الزر.",
+                    stringResource(R.string.result_after_install),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -321,21 +332,21 @@ fun ResultScreen(
                 )
                 if (result.success) {
                     installError = null
-                    installMessage = "جارٍ تثبيت النسخة الأصلية…"
+                    installMessage = restoringText
                 } else {
                     installError = result
                 }
             }
             val original = project?.let { viewModel.facade.originalApk(it.id) }
             HaqinSecondaryButton(
-                text = if (original != null) "استعادة النسخة الأصلية" else "لا توجد نسخة أصلية محفوظة",
+                text = if (original != null) stringResource(R.string.result_restore) else stringResource(R.string.result_no_backup),
                 onClick = { installOriginalBackup() },
                 enabled = original != null,
                 modifier = Modifier.fillMaxWidth(),
             )
 
             Spacer(Modifier.height(Space.md))
-            HaqinSecondaryButton("كل المشاريع", onOpenProjects, Modifier.fillMaxWidth())
+            HaqinSecondaryButton(stringResource(R.string.result_all_projects), onOpenProjects, Modifier.fillMaxWidth())
         }
     }
 }

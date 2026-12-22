@@ -10,7 +10,8 @@ import javax.crypto.spec.PBEKeySpec
  * PBKDF2 verifier shared by the editor and the injected runtime.
  *
  * The payload carries a Java twin of this file (`LockCrypto.java`) because it must stay
- * dependency free; `PasswordHashTest` keeps both implementations byte identical.
+ * dependency free; `StudioPayloadTest.lock_gate_accepts_the_right_password_only` derives a
+ * verifier here and checks it with the payload twin, so both stay byte identical.
  */
 object PasswordHash {
 

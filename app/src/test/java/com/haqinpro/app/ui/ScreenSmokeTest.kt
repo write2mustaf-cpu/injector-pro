@@ -37,7 +37,8 @@ class ScreenSmokeTest {
                     onStart = {},
                     onProjects = {},
                     onOpenProject = {},
-                    onHelp = {},
+
+                    onUltimate = {},
                 )
             }
         }

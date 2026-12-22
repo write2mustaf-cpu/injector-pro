@@ -302,3 +302,29 @@ class TemplateRepository(private val dao: TemplateDao) {
         ),
     )
 }
+
+/**
+ * The spec a new project starts from. The dialog content is what the user's app will show, so its
+ * default buttons follow the language the user picked in the app rather than the core Arabic text.
+ */
+object DefaultSpec {
+    fun create(context: android.content.Context): com.haqinpro.core.model.InjectionSpec {
+        val buttons = listOf(
+            com.haqinpro.core.model.DialogButtonSpec(
+                context.getString(com.haqinpro.app.R.string.default_dialog_ok),
+                com.haqinpro.core.model.ButtonAction.DISMISS,
+                "",
+                com.haqinpro.core.model.ButtonStyle.PRIMARY,
+            ),
+            com.haqinpro.core.model.DialogButtonSpec(
+                context.getString(com.haqinpro.app.R.string.default_dialog_later),
+                com.haqinpro.core.model.ButtonAction.DISMISS,
+                "",
+                com.haqinpro.core.model.ButtonStyle.SECONDARY,
+            ),
+        )
+        return com.haqinpro.core.model.InjectionSpec(
+            dialog = com.haqinpro.core.model.DialogSpec(buttons = buttons),
+        )
+    }
+}

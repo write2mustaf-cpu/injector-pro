@@ -41,7 +41,9 @@ object IoUtils {
     }
 
     fun requireFreeSpace(directory: File, neededBytes: Long, usable: Long) {
-        if (usable in 1 until neededBytes) {
+        // A probe that answers 0 means the volume is full, not "unknown": callers that cannot
+        // measure pass Long.MAX_VALUE. Treating 0 as unknown would start a copy that cannot finish.
+        if (usable < neededBytes) {
             throw EngineException(
                 ErrorCode.LOW_STORAGE,
                 "المطلوب ${Formatters.bytes(neededBytes)} والمتاح ${Formatters.bytes(usable)}"

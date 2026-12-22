@@ -1,5 +1,7 @@
 package com.haqinpro.app.ui.studio
 
+import com.haqinpro.app.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,9 +18,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +48,7 @@ fun PageTab(
     issues: List<SpecIssue> = emptyList(),
     onEnable: (Boolean) -> Unit = {},
 ) {
+    val context = LocalContext.current
     val page = spec.page
     var addOpen by remember { mutableStateOf(false) }
     var advanced by remember { mutableStateOf(false) }
@@ -53,13 +58,13 @@ fun PageTab(
     }
 
     fun errorFor(field: SpecField): String? =
-        issues.firstOrNull { it.field == field && it.blocking }?.let { "${it.messageAr} — ${it.hintAr}" }
+        issues.firstOrNull { it.field == field && it.blocking }?.let { it.titleAndHint(context) }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "صفحة كاملة تُسجّل في manifest التطبيق الهدف وتُفتح عند التشغيل.",
+                    stringResource(R.string.page_intro),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -76,8 +81,8 @@ fun PageTab(
 
         if (!page.enabled) {
             DisabledNote(
-                "الصفحة معطّلة. فعّلها من المفتاح أعلى القسم لإضافة شاشة ترحيب/تحديث كاملة " +
-                    "بدل الدايلوك. لا تُضاف أي Activity إلى التطبيق وهي معطّلة.",
+                stringResource(R.string.page_off_note_1) + " " +
+                    stringResource(R.string.page_off_note_2),
             )
             return@Column
         }
@@ -85,7 +90,7 @@ fun PageTab(
         OutlinedTextField(
             value = page.title,
             onValueChange = { value -> write { it.copy(title = value) } },
-            label = { Text("عنوان الصفحة") },
+            label = { Text(stringResource(R.string.page_field_title)) },
             singleLine = true,
             isError = errorFor(SpecField.PAGE_TEXT) != null,
             supportingText = { errorFor(SpecField.PAGE_TEXT)?.let { Text(it) } },
@@ -96,30 +101,30 @@ fun PageTab(
         OutlinedTextField(
             value = page.message,
             onValueChange = { value -> write { it.copy(message = value) } },
-            label = { Text("نص الصفحة") },
+            label = { Text(stringResource(R.string.page_field_text)) },
             minLines = 3,
             modifier = Modifier.fillMaxWidth(),
         )
         ImageField(
-            label = "صورة الصفحة",
+            label = stringResource(R.string.page_field_image),
             value = page.imageBase64,
             error = errorFor(SpecField.PAGE_IMAGE),
         ) { encoded -> write { it.copy(imageBase64 = encoded) } }
         ColorField(
-            label = "خلفية الصفحة",
+            label = stringResource(R.string.page_field_background),
             value = page.backgroundColor,
             presets = PAGE_SURFACES,
         ) { hex -> write { it.copy(backgroundColor = hex) } }
         ColorField(
-            label = "لون الصفحة الأساسي",
+            label = stringResource(R.string.page_field_accent),
             value = page.accentColor,
             presets = PAGE_ACCENTS,
         ) { hex -> write { it.copy(accentColor = hex) } }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("فتح الصفحة تلقائياً عند التشغيل", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.page_auto_open), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "إن أُوقف، تبقى الصفحة مضافة لكن لا تُفتح — استخدم حدث «فتح شاشة داخلية» للوصول إليها.",
+                    stringResource(R.string.page_auto_open_note),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -133,7 +138,7 @@ fun PageTab(
         Spacer(Modifier.height(Space.xs))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "أزرار الصفحة (${page.buttons.size})",
+                stringResource(R.string.page_buttons_count, page.buttons.size),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
@@ -142,15 +147,16 @@ fun PageTab(
                     onClick = { addOpen = true },
                     modifier = Modifier.testTag("page_add_button"),
                 ) {
-                    Text("+ إضافة زر")
+                    Text(stringResource(R.string.page_add_button))
                 }
                 DropdownMenu(expanded = addOpen, onDismissRequest = { addOpen = false }) {
                     ButtonPreset.entries.forEach { preset ->
+                        val created = preset.create()
                         DropdownMenuItem(
-                            text = { Text(preset.label) },
+                            text = { Text(preset.label()) },
                             onClick = {
                                 addOpen = false
-                                write { it.copy(buttons = it.buttons + preset.create()) }
+                                write { it.copy(buttons = it.buttons + created) }
                             },
                         )
                     }
@@ -177,11 +183,11 @@ fun PageTab(
                             current.copy(buttons = list)
                         }
                     },
-                    label = { Text("نص الزر ${index + 1}") },
+                    label = { Text(stringResource(R.string.page_button_text_n, index + 1)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
-                StyleChip("أساسي", button.style == ButtonStyle.PRIMARY) {
+                StyleChip(stringResource(R.string.button_style_primary), button.style == ButtonStyle.PRIMARY) {
                     write { current ->
                         val list = current.buttons.toMutableList()
                         list[index] = button.copy(style = ButtonStyle.PRIMARY)
@@ -193,11 +199,11 @@ fun PageTab(
                         current.copy(buttons = current.buttons.filterIndexed { i, _ -> i != index })
                     }
                 }) {
-                    Icon(Icons.Rounded.Delete, contentDescription = "حذف الزر")
+                    Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.button_delete))
                 }
             }
             EventChainEditor(
-                title = "أحداث الزر ${index + 1}",
+                title = stringResource(R.string.page_button_events, index + 1),
                 events = button.chain(),
                 onChange = { events ->
                     write { current ->
@@ -213,30 +219,33 @@ fun PageTab(
 
         Spacer(Modifier.height(Space.xs))
         AdvancedBlock(expanded = advanced, onToggle = { advanced = !advanced }) {
-            Text("قوالب صفحات جاهزة", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.page_templates), style = MaterialTheme.typography.titleSmall)
             FlowChipRow {
-                PageTemplateChip("ترحيب") {
-                    write { it.copy(title = "مرحباً بك 👋", message = "نتمنى لك تجربة ممتعة. اضغط متابعة للبدء.") }
+                val welcome = stringResource(R.string.page_tpl_welcome_title) to
+                    stringResource(R.string.page_tpl_welcome_body)
+                val update = stringResource(R.string.page_tpl_update_title) to
+                    stringResource(R.string.page_tpl_update_body)
+                val offer = stringResource(R.string.page_tpl_offer_title) to
+                    stringResource(R.string.page_tpl_offer_body)
+                val support = stringResource(R.string.page_tpl_support_title) to
+                    stringResource(R.string.page_tpl_support_body)
+                PageTemplateChip(stringResource(R.string.page_tpl_welcome)) {
+                    write { it.copy(title = welcome.first, message = welcome.second) }
                 }
-                PageTemplateChip("تحديث") {
-                    write {
-                        it.copy(
-                            title = "تحديث جديد",
-                            message = "أضفنا تحسينات مهمة وإصلاحات للأخطاء. حدّث الآن للاستفادة منها.",
-                        )
-                    }
+                PageTemplateChip(stringResource(R.string.page_tpl_update)) {
+                    write { it.copy(title = update.first, message = update.second) }
                 }
-                PageTemplateChip("إعلان") {
-                    write { it.copy(title = "عرض خاص", message = "خصم 30% على الاشتراك السنوي لفترة محدودة.") }
+                PageTemplateChip(stringResource(R.string.page_tpl_announce)) {
+                    write { it.copy(title = offer.first, message = offer.second) }
                 }
-                PageTemplateChip("دعم") {
-                    write { it.copy(title = "نحتاج مساعدتك", message = "قيّم التطبيق أو راسلنا لتحسين التجربة.") }
+                PageTemplateChip(stringResource(R.string.page_tpl_support)) {
+                    write { it.copy(title = support.first, message = support.second) }
                 }
             }
             OutlinedTextField(
                 value = page.textColor,
                 onValueChange = { value -> write { it.copy(textColor = normalizeHex(value)) } },
-                label = { Text("لون النص (#RRGGBB)") },
+                label = { Text(stringResource(R.string.page_field_text_color)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -248,11 +257,3 @@ fun PageTab(
 private fun PageTemplateChip(text: String, onClick: () -> Unit) {
     StyleChip(text = text, selected = false, onClick = onClick)
 }
-
-/** Default page used by the template chips. */
-fun defaultPage(): PageSpec = PageSpec(
-    enabled = true,
-    title = "مرحباً بك",
-    message = "",
-    buttons = listOf(DialogButtonSpec("متابعة", style = ButtonStyle.PRIMARY)),
-)

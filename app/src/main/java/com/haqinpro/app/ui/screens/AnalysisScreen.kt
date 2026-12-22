@@ -1,5 +1,6 @@
 package com.haqinpro.app.ui.screens
 
+import com.haqinpro.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,6 +47,7 @@ import com.haqinpro.app.ui.components.GlassTopBar
 import com.haqinpro.app.ui.components.HaqinCard
 import com.haqinpro.app.ui.components.HaqinPrimaryButton
 import com.haqinpro.app.ui.components.SectionTitle
+import com.haqinpro.app.ui.locale.stageLabel
 import com.haqinpro.app.ui.components.Skeleton
 import com.haqinpro.app.ui.components.StatPill
 import com.haqinpro.app.ui.formatBytes
@@ -69,7 +72,7 @@ fun AnalysisScreen(
 
     Column(Modifier.fillMaxSize()) {
         GlassTopBar(
-            title = state.project?.name ?: "التحليل",
+            title = state.project?.name ?: stringResource(R.string.analysis_title),
             subtitle = state.report?.packageName,
             collapsed = true,
             onBack = onBack,
@@ -101,7 +104,7 @@ fun AnalysisScreen(
                     item { OverviewCard(report) }
                     if (report.findings.isNotEmpty()) {
                         item {
-                            SectionTitle("فحص العوائق")
+                            SectionTitle(stringResource(R.string.analysis_obstacles))
                             Spacer(Modifier.height(Space.xs))
                         }
                         items(report.findings.size) { index ->
@@ -109,7 +112,7 @@ fun AnalysisScreen(
                         }
                     }
                     item {
-                        SectionTitle("ملفات dex")
+                        SectionTitle(stringResource(R.string.analysis_dex_files))
                         Spacer(Modifier.height(Space.xs))
                         HaqinCard {
                             report.dexFiles.forEachIndexed { index, dex ->
@@ -127,7 +130,7 @@ fun AnalysisScreen(
                                     Column(Modifier.weight(1f)) {
                                         Text(dex.name, style = MaterialTheme.typography.titleSmall)
                                         Text(
-                                            "${dex.methodCount} دالة · ${dex.classCount} صنف",
+                                            stringResource(R.string.analysis_dex_summary, dex.methodCount, dex.classCount),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -143,33 +146,36 @@ fun AnalysisScreen(
                         }
                     }
                     item {
-                        SectionTitle("المعماريات والصلاحيات")
+                        SectionTitle(stringResource(R.string.analysis_arch_perms))
                         Spacer(Modifier.height(Space.xs))
                         HaqinCard {
                             Text("ABIs", style = MaterialTheme.typography.labelMedium)
                             Spacer(Modifier.height(Space.xxs))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xxs)) {
                                 if (report.abis.isEmpty()) {
-                                    StatPill("universal", "عام")
+                                    StatPill("universal", stringResource(R.string.analysis_general))
                                 } else {
-                                    report.abis.forEach { StatPill(it, "دعم") }
+                                    report.abis.forEach { StatPill(it, stringResource(R.string.analysis_support)) }
                                 }
                             }
                             Spacer(Modifier.height(Space.sm))
-                            Text("الصلاحيات (${report.permissions.size})", style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                stringResource(R.string.analysis_permissions, report.permissions.size),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
                             Spacer(Modifier.height(Space.xxs))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xxs)) {
                                 report.permissions.take(8).forEach {
                                     StatPill(it.substringAfterLast('.'), "")
                                 }
                                 if (report.permissions.size > 8) {
-                                    StatPill("+${report.permissions.size - 8}", "أخرى")
+                                    StatPill("+${report.permissions.size - 8}", stringResource(R.string.analysis_other))
                                 }
                             }
                         }
                     }
                     item {
-                        SectionTitle("الشاشات (${report.activities.size})")
+                        SectionTitle(stringResource(R.string.analysis_screens, report.activities.size))
                         Spacer(Modifier.height(Space.xs))
                     }
                     items(report.activities.size) { index ->
@@ -185,7 +191,7 @@ fun AnalysisScreen(
                     .padding(Space.screen),
             ) {
                 HaqinPrimaryButton(
-                    text = "متابعة إلى الاستوديو",
+                    text = stringResource(R.string.analysis_continue),
                     onClick = onContinue,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -221,7 +227,7 @@ private fun OverviewCard(report: AnalysisReport) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "الإصدار ${report.versionName} (${report.versionCode})",
+                    stringResource(R.string.analysis_version, report.versionName, report.versionCode),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -231,9 +237,11 @@ private fun OverviewCard(report: AnalysisReport) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.xxs)) {
             StatPill("minSdk", report.minSdk.toString())
             StatPill("targetSdk", report.targetSdk.toString())
-            StatPill("دالة", report.totalMethods.toString())
-            StatPill("حجم", formatBytes(report.inputSizeBytes))
-            if (report.isSplit) StatPill("مقسّم", "نعم")
+            StatPill(stringResource(R.string.analysis_methods), report.totalMethods.toString())
+            StatPill(stringResource(R.string.analysis_size), formatBytes(report.inputSizeBytes))
+            if (report.isSplit) {
+                StatPill(stringResource(R.string.analysis_split), stringResource(R.string.action_yes))
+            }
         }
         val applicationClass = report.applicationClass
         if (applicationClass != null) {
@@ -246,7 +254,7 @@ private fun OverviewCard(report: AnalysisReport) {
         }
         Spacer(Modifier.height(Space.xs))
         Text(
-            "المساحة المطلوبة تقريباً: ${formatBytes(report.requiredSpaceBytes)}",
+            stringResource(R.string.analysis_space_needed, formatBytes(report.requiredSpaceBytes)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -325,7 +333,7 @@ private fun ActivityRow(activity: ActivityInfo) {
                         .padding(horizontal = Space.xs, vertical = 2.dp),
                 ) {
                     Text(
-                        "رئيسية",
+                        stringResource(R.string.analysis_launcher),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
@@ -343,7 +351,10 @@ private fun ActivityRow(activity: ActivityInfo) {
         }
         Spacer(Modifier.height(Space.xxs))
         Text(
-            "${activity.kind.labelAr}${if (activity.hasOnCreate) " · onCreate موجودة" else " · ستُنشأ onCreate"}",
+            "${activity.kind.labelAr}${
+                                if (activity.hasOnCreate) stringResource(R.string.analysis_oncreate_exists)
+                                else stringResource(R.string.analysis_oncreate_will_create)
+                            }",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

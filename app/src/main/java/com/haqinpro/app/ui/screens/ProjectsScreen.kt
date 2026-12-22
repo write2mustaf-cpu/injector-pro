@@ -1,5 +1,6 @@
 package com.haqinpro.app.ui.screens
 
+import com.haqinpro.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haqinpro.app.data.ProjectEntity
@@ -81,11 +83,12 @@ fun ProjectsScreen(
 
     Column(Modifier.fillMaxSize()) {
         GlassTopBar(
-            title = if (selected.isEmpty()) "المشاريع" else "${selected.size} محدد",
+            title = if (selected.isEmpty()) stringResource(R.string.nav_projects)
+            else stringResource(R.string.projects_selected_count, selected.size),
             subtitle = if (selected.isEmpty()) {
-                "${projects.size} مشروع · اضغط مطولاً لتحديد عدة مشاريع"
+                stringResource(R.string.projects_summary, projects.size)
             } else {
-                "الإعدادات تُنسخ من أول مشروع محدد"
+                stringResource(R.string.projects_batch_note)
             },
             collapsed = true,
             actions = {
@@ -97,12 +100,12 @@ fun ProjectsScreen(
                         HaqinIconButton(onClick = { viewModel.clearSelection() }) {
                             Icon(
                                 Icons.Rounded.Close,
-                                contentDescription = "إلغاء التحديد",
+                                contentDescription = stringResource(R.string.projects_clear_selection),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         HaqinPrimaryButton(
-                            text = "تعديل دفعة",
+                            text = stringResource(R.string.projects_batch_edit),
                             onClick = {
                                 val ids = projects.map { it.id }.filter { it in selected }
                                 viewModel.clearSelection()
@@ -117,9 +120,9 @@ fun ProjectsScreen(
         if (projects.isEmpty()) {
             EmptyState(
                 Icons.Rounded.FolderOpen,
-                "لا مشاريع بعد",
-                "ابدأ باختيار تطبيق مثبت أو ملف APK لتعديله.",
-                action = { HaqinPrimaryButton("ابدأ التعديل", onNewProject) },
+                stringResource(R.string.projects_empty_title),
+                stringResource(R.string.projects_empty_body),
+                action = { HaqinPrimaryButton(stringResource(R.string.projects_start), onNewProject) },
             )
         } else {
             LazyColumn(
@@ -130,15 +133,18 @@ fun ProjectsScreen(
                     HaqinCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("المساحة المستخدمة", style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.projects_storage_used), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    storage?.let { "${Formatters.bytes(it)} داخل مساحة التطبيق (مجلدات العمل والحزم الناتجة)" }
-                                        ?: "جارٍ الحساب…",
+                                    storage?.let {
+                                        stringResource(R.string.projects_storage_body, Formatters.bytes(it))
+                                    } ?: stringResource(R.string.projects_calculating),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            HaqinTextButton(onClick = { viewModel.refreshStorage() }) { Text("تحديث") }
+                            HaqinTextButton(onClick = { viewModel.refreshStorage() }) {
+                                Text(stringResource(R.string.projects_refresh))
+                            }
                         }
                     }
                 }
@@ -146,15 +152,20 @@ fun ProjectsScreen(
                     HaqinCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("بقايا محاولات فاشلة", style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.projects_orphans_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "${orphans.count} مجلد بلا مشروع · ${Formatters.bytes(orphans.bytes)} — " +
-                                        "لم يكتمل إنشاء مشاريعها، ولا شيء سيحذفها تلقائياً.",
+                                    stringResource(
+                                        R.string.projects_orphans_body,
+                                        orphans.count,
+                                        Formatters.bytes(orphans.bytes),
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            HaqinTextButton(onClick = { viewModel.cleanOrphans() }) { Text("تنظيف") }
+                            HaqinTextButton(onClick = { viewModel.cleanOrphans() }) {
+                                Text(stringResource(R.string.projects_clean))
+                            }
                         }
                     }
                 }
@@ -186,16 +197,18 @@ fun ProjectsScreen(
     if (toDelete != null) {
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("حذف المشروع") },
-            text = { Text("سيُحذف المشروع وملفاته المؤقتة ونسخته الناتجة. لا يمكن التراجع.") },
+            title = { Text(stringResource(R.string.projects_delete_title)) },
+            text = { Text(stringResource(R.string.projects_delete_body)) },
             confirmButton = {
                 HaqinTextButton(onClick = {
                     viewModel.delete(toDelete)
                     pendingDelete = null
-                }) { Text("حذف") }
+                }) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
-                HaqinTextButton(onClick = { pendingDelete = null }) { Text("إلغاء") }
+                HaqinTextButton(onClick = { pendingDelete = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -279,7 +292,7 @@ private fun ProjectCard(
             HaqinIconButton(onClick = onDelete) {
                 Icon(
                     Icons.Rounded.Delete,
-                    contentDescription = "حذف",
+                    contentDescription = stringResource(R.string.action_delete),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

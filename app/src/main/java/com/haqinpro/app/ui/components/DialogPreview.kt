@@ -1,5 +1,6 @@
 package com.haqinpro.app.ui.components
 
+import com.haqinpro.app.R
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -118,7 +120,7 @@ fun DialogPreview(
                     if (previewImage != null) {
                         Image(
                             bitmap = previewImage,
-                            contentDescription = "صورة الدايلوك",
+                            contentDescription = stringResource(R.string.dialog_preview_image),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -173,7 +175,7 @@ fun DialogPreview(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = button.label.ifBlank { "زر" },
+                                text = button.label.ifBlank { stringResource(R.string.dialog_preview_button) },
                                 color = if (primary) Color.White else accent,
                                 fontFamily = ArabicFontFamily,
                                 fontWeight = FontWeight.SemiBold,
@@ -192,7 +194,7 @@ fun DialogPreview(
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                "لا تعرض مجدداً",
+                                stringResource(R.string.dialog_dont_show_again),
                                 color = fg.copy(alpha = 0.65f),
                                 fontFamily = ArabicFontFamily,
                                 fontSize = 11.sp,
@@ -241,7 +243,7 @@ fun DialogPreview(
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                     ) {
                         Text(
-                            fab.label.ifBlank { "عنصر القائمة" },
+                            fab.label.ifBlank { stringResource(R.string.dialog_preview_menu_item) },
                             fontSize = 12.sp,
                             color = Color(0xFF2B2118),
                             maxLines = 1,

@@ -45,15 +45,15 @@ class BuildService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val title = intent?.getStringExtra(EXTRA_TITLE) ?: "حاقن برو"
-        startForegroundCompat(notification(title, "جارٍ التحضير…", 0f, indeterminate = true))
+        val title = intent?.getStringExtra(EXTRA_TITLE) ?: getString(R.string.app_name)
+        startForegroundCompat(notification(title, getString(R.string.svc_preparing), 0f, indeterminate = true))
         scope.launch(Dispatchers.IO) { facade.executePending() }
         scope.launch {
             facade.state.collect { state ->
                 val progress = state.progress
                 val text = when {
-                    state.error != null -> state.error?.titleAr ?: "فشل البناء"
-                    state.finished -> "تم البناء بنجاح"
+                    state.error != null -> state.error?.titleAr ?: getString(R.string.svc_build_failed)
+                    state.finished -> getString(R.string.svc_build_ok)
                     else -> "${state.stage.labelAr} — ${state.message}"
                 }
                 manager.notify(
@@ -132,10 +132,10 @@ class BuildService : Service() {
             if (manager.getNotificationChannel(CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
-                    "بناء الحزم",
+                    context.getString(R.string.svc_channel_name),
                     NotificationManager.IMPORTANCE_LOW,
                 ).apply {
-                    description = "تقدم الحقن والتوقيع"
+                    description = context.getString(R.string.svc_channel_desc)
                     setShowBadge(false)
                 }
                 manager.createNotificationChannel(channel)

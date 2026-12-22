@@ -1,5 +1,6 @@
 package com.haqinpro.app.ui.components
 
+import com.haqinpro.app.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import com.haqinpro.app.report.ReportFactory
 import com.haqinpro.app.ui.theme.Space
 
@@ -25,7 +27,7 @@ import com.haqinpro.app.ui.theme.Space
 @Composable
 fun ProblemReportButton(
     modifier: Modifier = Modifier,
-    label: String = "تقرير مشكلة (ملف)",
+    label: String = stringResource(R.string.report_label),
     buildReport: () -> String,
 ) {
     val context = LocalContext.current
@@ -40,9 +42,11 @@ fun ProblemReportButton(
         if (uri == null || text == null) return@rememberLauncherForActivityResult
         message = runCatching {
             context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
-                ?: error("تعذر فتح الملف للكتابة")
-            "تم حفظ التقرير في الموضع الذي اخترته"
-        }.getOrElse { "تعذر حفظ التقرير: ${it.message ?: it.javaClass.simpleName}" }
+                ?: error(context.getString(R.string.report_open_failed))
+            context.getString(R.string.report_saved)
+        }.getOrElse {
+            context.getString(R.string.report_save_failed, it.message ?: it.javaClass.simpleName)
+        }
     }
 
     Column(modifier) {
@@ -56,7 +60,7 @@ fun ProblemReportButton(
         )
         Spacer(Modifier.height(Space.xxs))
         Text(
-            message ?: "ملف نصي منقّح من المسارات وعناوين البريد، ولا يُرسَل تلقائياً.",
+            message ?: stringResource(R.string.report_file_note),
             style = MaterialTheme.typography.labelSmall,
             color = if (message != null) {
                 MaterialTheme.colorScheme.primary

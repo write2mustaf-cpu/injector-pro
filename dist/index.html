@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاقن برو — نسخة تجريبية</title>
+<style>
+  :root{
+    --bg:#FBF6EC; --surface:#FFFFFF; --ink:#2B2118; --muted:#7A6A5A;
+    --primary:#D9733B; --radius:24px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"IBM Plex Sans Arabic","Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.7;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:48px 20px 80px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+  .logo{
+    width:52px;height:52px;border-radius:18px;
+    background:linear-gradient(135deg,#E88A52,#D9733B);
+    display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px;
+  }
+  h1{font-size:clamp(28px,5vw,40px);margin:18px 0 6px;letter-spacing:-.5px}
+  .lede{color:var(--muted);margin:0 0 28px;font-size:18px}
+  .card{
+    background:var(--surface);border-radius:var(--radius);padding:22px;
+    box-shadow:0 2px 18px rgba(43,33,24,.06);margin-bottom:16px;
+  }
+  .card h2{font-size:20px;margin:0 0 4px}
+  .meta{color:var(--muted);font-size:14px;margin:0 0 16px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    height:52px;padding:0 26px;border-radius:999px;text-decoration:none;
+    background:linear-gradient(135deg,#E88A52,#D9733B);color:#fff;font-weight:600;
+    transition:transform .15s ease,box-shadow .15s ease;
+    box-shadow:0 6px 18px rgba(217,115,59,.28);
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(217,115,59,.34)}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(43,33,24,.18);box-shadow:none}
+  .row{display:flex;flex-wrap:wrap;gap:10px}
+  ol{padding-inline-start:22px;margin:12px 0 0}
+  li{margin-bottom:6px}
+  .pill{
+    display:inline-block;font-size:13px;padding:2px 12px;border-radius:999px;
+    background:#EEF0DF;color:#4A5A22;margin-inline-start:8px;
+  }
+  .note{font-size:14px;color:var(--muted)}
+  footer{margin-top:36px;color:var(--muted);font-size:14px;text-align:center}
+  code{background:#F3EADB;padding:2px 6px;border-radius:8px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">ح</div>
+    <div>
+      <strong style="font-size:18px">حاقن برو</strong><br>
+      <span class="note">استوديو حقن وتعديل تطبيقات أندرويد — يعمل دون إنترنت</span>
+    </div>
+  </header>
+
+  <h1>نسخة تجريبية جاهزة للتثبيت</h1>
+  <p class="lede">ملفات APK مبنية من هذه المساحة الآن. التثبيت مباشر من المتصفح على جهاز أندرويد.</p>
+
+  <div class="card">
+    <h2>حاقن برو 2.9.0 — Debug <span class="pill">الأحدث</span></h2>
+    <p class="meta">23.5 ميغابايت · مبني الآن من الفرع الحالي · أربع لغات: العربية والإنجليزية والروسية والتركية</p>
+    <div class="row">
+      <a class="btn" href="HaqinPro-2.9.0-debug.apk" download>تنزيل APK</a>
+      <a class="btn ghost" href="#steps">خطوات التثبيت</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>حاقن برو 2.9.0 — Release <span class="pill">موصى به</span></h2>
+    <p class="meta">3.7 ميغابايت · مصغّرة بـ R8 وموقّعة بنفس مفتاح البناء · أسرع وأخف</p>
+    <div class="row">
+      <a class="btn" href="HaqinPro-2.9.0-release.apk" download>تنزيل Release</a>
+      <a class="btn ghost" href="HaqinPro-2.9.0-debug.apk" download>تنزيل Debug</a>
+    </div>
+  </div>
+
+  <div class="card" id="steps">
+    <h2>خطوات التثبيت</h2>
+    <ol>
+      <li>افتح الرابط على جهاز أندرويد ثم اضغط «تنزيل APK».</li>
+      <li>إن ظهر تحذير «المصادر غير المعروفة»، اسمح للمتصفح بالتثبيت.</li>
+      <li>ثبّت التطبيق، ثم افتحه واقبل شاشة الموافقة الأولى.</li>
+      <li>من الرئيسية اختر «الاستوديو المتقدم» للوصول إلى المحرّكات الستة.</li>
+      <li>اللغة تُغيَّر من الإعدادات ← المظهر واللغة، ويُحفظ الاختيار فوراً.</li>
+    </ol>
+    <p class="note" style="margin-top:14px">
+      ملاحظة: نسختا Debug وRelease هنا موقّعتان بنفس مفتاح البناء، فالتحديث بينهما يعمل دون حذف. بصمة الشهادة: f11bb290…
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>ما الجديد في هذه النسخة</h2>
+    <ol>
+      <li>الفحص الجنائي: dex، مكوّنات، صلاحيات، توقيع، توافق، إشارات حماية، وتصدير تقرير.</li>
+      <li>مركز الـ manifest: تعديل ثنائي مباشر بلا aapt2، مع معاينة قبل الكتابة.</li>
+      <li>محرر dex: أصناف، smali، إزالة استدعاءات، تسجيل تشخيصي، إعادة توقيع تلقائية.</li>
+      <li>الاستنساخ: اسم حزمة جديد وأيقونة وإصدار، مع تحقق من الصيغة قبل البناء.</li>
+      <li>فحص التوقيع: v1/v2/v3 والشهادات ومقارنة موقّع التحديث.</li>
+      <li>الحماية: أربعة مستويات حقيقية وتدقيق يثبت ما تحمله الحزمة فعلاً.</li>
+      <li>تقوية 2.8.5: تشفير الإعدادات بتيار SHA-256 مع nonce (بدل XOR المتكرر)، فحص رفض أرشيفات ZIP المزيفة، وحماية من نفاد الذاكرة.</li>
+      <li>تعدد اللغات 2.9.0: العربية والإنجليزية والروسية والتركية، مع RTL كامل، واختيار اللغة من الإعدادات يُحفظ ويُطبَّق قبل أول إطار.</li>
+    </ol>
+  </div>
+
+  <footer>
+    كل المعالجة محلية على الجهاز · لا تحليلات ولا تتبّع · <code>minSdk 24</code>
+  </footer>
+</div>
+</body>
+</html>

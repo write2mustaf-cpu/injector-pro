@@ -4,8 +4,10 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.haqinpro.app.R
 import com.haqinpro.app.data.AppCatalog
 import com.haqinpro.app.data.AppSettings
+import com.haqinpro.app.ui.locale.AppLocales
 import com.haqinpro.app.data.ProjectEntity
 import com.haqinpro.app.data.ProjectRepository
 import com.haqinpro.app.data.SettingsRepository
@@ -93,7 +95,7 @@ class PickerViewModel @Inject constructor(
     fun createFromInstalled(app: AppCatalog.InstalledApp, onReady: (String) -> Unit) {
         if (_state.value.busy) return
         viewModelScope.launch {
-            _state.value = _state.value.copy(busy = true, status = "جارٍ استخراج الحزمة…")
+            _state.value = _state.value.copy(busy = true, status = context.getString(R.string.vm2_unpacking))
             val id = UUID.randomUUID().toString()
             val dir = File(workspace.root, id)
             try {
@@ -128,7 +130,7 @@ class PickerViewModel @Inject constructor(
     fun createFromUri(uri: Uri, onReady: (String) -> Unit) {
         if (_state.value.busy) return
         viewModelScope.launch {
-            _state.value = _state.value.copy(busy = true, status = "جارٍ نسخ الملف…")
+            _state.value = _state.value.copy(busy = true, status = context.getString(R.string.vm_copying_file))
             val id = UUID.randomUUID().toString()
             val dir = File(workspace.root, id)
             try {
@@ -137,9 +139,9 @@ class PickerViewModel @Inject constructor(
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { input ->
                         target.outputStream().use { output -> input.copyTo(output, 256 * 1024) }
-                    } ?: throw IllegalStateException("تعذر قراءة الملف")
+                    } ?: throw IllegalStateException(context.getString(R.string.vm2_read_failed))
                 }
-                _state.value = _state.value.copy(status = "جارٍ التحليل…")
+                _state.value = _state.value.copy(status = context.getString(R.string.vm2_analyzing))
                 val report = facade.analyze(id, target)
                 val displayName = uri.lastPathSegment?.substringAfterLast('/')?.removeSuffix(".apk")
                     ?: report.packageName
@@ -178,6 +180,7 @@ class PickerViewModel @Inject constructor(
 
 @HiltViewModel
 class AnalysisViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val projects: ProjectRepository,
     private val facade: EngineFacade,
 ) : ViewModel() {
@@ -203,7 +206,7 @@ class AnalysisViewModel @Inject constructor(
             if (project == null) {
                 _state.value = UiState(
                     loading = false,
-                    error = ErrorCatalog.of(ErrorCode.INPUT_UNREADABLE, "المشروع غير موجود"),
+                    error = ErrorCatalog.of(ErrorCode.INPUT_UNREADABLE, context.getString(R.string.vm2_project_missing)),
                 )
                 return@launch
             }
@@ -224,6 +227,7 @@ class AnalysisViewModel @Inject constructor(
 
 @HiltViewModel
 class StudioViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val projects: ProjectRepository,
     private val templates: TemplateRepository,
     private val facade: EngineFacade,
@@ -231,7 +235,7 @@ class StudioViewModel @Inject constructor(
     private val workspace: Workspace,
 ) : ViewModel() {
 
-    private val _spec = MutableStateFlow(InjectionSpec())
+    private val _spec = MutableStateFlow(com.haqinpro.app.data.DefaultSpec.create(context))
     val spec: StateFlow<InjectionSpec> = _spec.asStateFlow()
 
     private val _report = MutableStateFlow<AnalysisReport?>(null)
@@ -271,7 +275,7 @@ class StudioViewModel @Inject constructor(
             name = current.name,
             target = current.target,
         )
-        _message.value = "طُبّق القالب: ${template.name}"
+        _message.value = context.getString(R.string.vm2_template_applied, template.name)
     }
 
     fun pushMessage(text: String) {
@@ -280,12 +284,12 @@ class StudioViewModel @Inject constructor(
 
     fun saveAsTemplate(name: String) {
         if (name.isBlank()) {
-            _message.value = "اكتب اسماً للقالب"
+            _message.value = context.getString(R.string.vm2_template_name_required)
             return
         }
         viewModelScope.launch {
             templates.save(name, _spec.value)
-            _message.value = "حُفظ القالب: $name"
+            _message.value = context.getString(R.string.vm2_template_saved, name)
         }
     }
 
@@ -312,14 +316,14 @@ class StudioViewModel @Inject constructor(
             val result = withContext(Dispatchers.IO) { runCatching { facade.restoreOriginal(projectId) } }
             result.onSuccess { restored ->
                 _message.value = if (restored == null) {
-                    "لا توجد نسخة أصلية محفوظة لهذا المشروع"
+                    context.getString(R.string.vm2_no_original)
                 } else {
-                    "استُعيدت النسخة الأصلية: ${restored.name}"
+                    context.getString(R.string.vm2_restored, restored.name)
                 }
             }.onFailure { error ->
                 val info = (error as? EngineException)?.info
                     ?: ErrorCatalog.of(ErrorCode.RESTORE_FAILED, error.message)
-                _message.value = "تعذر استعادة النسخة الأصلية: ${info.messageAr} — ${info.solutionAr}"
+                _message.value = context.getString(R.string.vm2_restore_failed, info.messageAr, info.solutionAr)
             }
         }
     }
@@ -330,14 +334,14 @@ class StudioViewModel @Inject constructor(
             val freed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 facade.clearTemp(projectId)
             }
-            _message.value = "حُرِّر ${freed / (1024 * 1024)} م.ب من الملفات المؤقتة"
+            _message.value = context.getString(R.string.vm2_freed_mb, freed / (1024 * 1024))
         }
     }
 
     fun deleteTemplate(id: String) {
         viewModelScope.launch {
             templates.delete(id)
-            _message.value = "حُذف القالب"
+            _message.value = context.getString(R.string.vm2_template_deleted)
         }
     }
 
@@ -346,19 +350,22 @@ class StudioViewModel @Inject constructor(
     fun importTemplates(raw: String) {
         viewModelScope.launch {
             val payload = runCatching { templates.importJson(raw) }.getOrElse { error ->
-                _message.value = "ملف القوالب غير صالح: ${error.message ?: "JSON غير متوقّع"}"
+                _message.value = context.getString(
+                    R.string.vm2_templates_invalid,
+                    error.message ?: context.getString(R.string.vm2_json_unexpected),
+                )
                 return@launch
             }
             if (payload.isEmpty()) {
-                _message.value = "ملف القوالب لا يحوي أي قالب"
+                _message.value = context.getString(R.string.vm2_templates_empty_file)
                 return@launch
             }
             val plan = templates.planImport(templatesList.value.map { it.name }, payload)
             plan.accepted.forEach { templates.save(it.name, it.spec) }
             _message.value = when {
-                plan.accepted.isEmpty() -> "لم يُستورد شيء: كل القوالب موجودة أو فارغة"
-                plan.skipped > 0 -> "استُوردت ${plan.accepted.size} وتُخطّي ${plan.skipped} (موجودة أو فارغة)"
-                else -> "استُوردت ${plan.accepted.size} قوالب"
+                plan.accepted.isEmpty() -> context.getString(R.string.vm2_import_none)
+                plan.skipped > 0 -> context.getString(R.string.vm2_import_partial, plan.accepted.size, plan.skipped)
+                else -> context.getString(R.string.vm2_import_done, plan.accepted.size)
             }
         }
     }
@@ -368,9 +375,9 @@ class StudioViewModel @Inject constructor(
         viewModelScope.launch {
             val restored = templates.restoreBuiltIns()
             _message.value = if (restored == 0) {
-                "كل القوالب المدمجة موجودة بالفعل"
+                context.getString(R.string.vm2_builtin_all_present)
             } else {
-                "أُعيد ${restored} من القوالب المدمجة"
+                context.getString(R.string.vm2_builtin_restored, restored)
             }
         }
     }
@@ -443,6 +450,7 @@ class BuildViewModel @Inject constructor(
 
 @HiltViewModel
 class ResultViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val projects: ProjectRepository,
     private val settings: SettingsRepository,
     private val silentInstaller: com.haqinpro.engine.install.SilentInstaller,
@@ -481,7 +489,7 @@ class ResultViewModel @Inject constructor(
                 id = projectId,
                 stage = com.haqinpro.core.model.Stage.INSTALLED,
                 status = com.haqinpro.core.model.StageStatus.SUCCEEDED,
-                message = "تم التثبيت",
+                message = context.getString(R.string.vm2_installed),
             )
             load(projectId)
         }
@@ -490,6 +498,7 @@ class ResultViewModel @Inject constructor(
 
 @HiltViewModel
 class ProjectsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val projects: ProjectRepository,
     private val workspace: Workspace,
 ) : ViewModel() {
@@ -507,7 +516,7 @@ class ProjectsViewModel @Inject constructor(
     fun delete(project: ProjectEntity) {
         viewModelScope.launch {
             projects.delete(project, workspace.root)
-            _message.value = "حُذف المشروع وملفاته"
+            _message.value = context.getString(R.string.vm2_project_deleted)
             refreshStorage()
         }
     }
@@ -533,7 +542,7 @@ class ProjectsViewModel @Inject constructor(
         viewModelScope.launch {
             val report = scanOrphans()
             if (report.count == 0) {
-                _message.value = "لا بقايا لتنظيفها"
+                _message.value = context.getString(R.string.vm2_no_leftovers)
                 _orphans.value = OrphanReport()
                 return@launch
             }
@@ -541,7 +550,11 @@ class ProjectsViewModel @Inject constructor(
                 planOrphanCleanup(workspace.root.listFiles()?.toList() ?: emptyList(), emptySet())
                     .forEach { IoUtils.deleteRecursively(it) }
             }
-            _message.value = "حُرِّر ${com.haqinpro.core.util.Formatters.bytes(report.bytes)} من ${report.count} مجلد بقايا"
+            _message.value = context.getString(
+                R.string.vm2_leftovers_freed,
+                com.haqinpro.core.util.Formatters.bytes(report.bytes),
+                report.count,
+            )
             _orphans.value = scanOrphans()
             refreshStorage()
         }
@@ -577,6 +590,7 @@ class ProjectsViewModel @Inject constructor(
  */
 @HiltViewModel
 class BatchViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val projects: ProjectRepository,
     private val settings: SettingsRepository,
     val facade: EngineFacade,
@@ -606,7 +620,7 @@ class BatchViewModel @Inject constructor(
             if (template == null) {
                 _state.value = UiState(
                     loading = false,
-                    error = ErrorCatalog.of(ErrorCode.INPUT_UNREADABLE, "لم يُعثر على المشاريع المحددة"),
+                    error = ErrorCatalog.of(ErrorCode.INPUT_UNREADABLE, context.getString(R.string.vm2_projects_not_found)),
                 )
                 return@launch
             }
@@ -668,11 +682,12 @@ class SettingsViewModel @Inject constructor(
     val silentStatus: StateFlow<String> = _silentStatus.asStateFlow()
 
     fun refreshSilentStatus() {
+        // Status codes, not sentences: the screen owns the wording in every language.
         _silentStatus.value = when {
-            silentInstaller.shizukuReady() -> "جاهز عبر Shizuku"
-            silentInstaller.shizukuInstalled() -> "Shizuku مثبّت — امنح الإذن"
-            silentInstaller.rootReady() -> "جاهز عبر الجذر"
-            else -> "غير متاح — ثبّت Shizuku أو استخدم جهازاً بجذر"
+            silentInstaller.shizukuReady() -> "shizuku_ready"
+            silentInstaller.shizukuInstalled() -> "shizuku_permission"
+            silentInstaller.rootReady() -> "root_ready"
+            else -> "unavailable"
         }
     }
 
@@ -681,7 +696,7 @@ class SettingsViewModel @Inject constructor(
                 com.haqinpro.engine.install.SilentInstaller.SHIZUKU_REQUEST_CODE,
             )
         ) {
-            _silentStatus.value = "Shizuku غير مثبّت على هذا الجهاز"
+            _silentStatus.value = "shizuku_missing"
         }
     }
 
@@ -705,11 +720,15 @@ class SettingsViewModel @Inject constructor(
 
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { settings.setTheme(mode) }
 
-    fun setLanguage(language: String) = viewModelScope.launch { settings.setLanguage(language) }
+    fun setLanguage(language: String) {
+        // Mirror first: the preference is what the next process start reads synchronously.
+        AppLocales.persist(context, language)
+        viewModelScope.launch { settings.setLanguage(language) }
+    }
 
     fun setSignSchemes(v1: Boolean, v2: Boolean, v3: Boolean) {
         if (!v1 && !v2 && !v3) {
-            _message.value = "يلزم مخطط توقيع واحد على الأقل — v2 مفعّل تلقائياً"
+            _message.value = "need_scheme"
             viewModelScope.launch { settings.setSignSchemes(false, true, false) }
             return
         }
@@ -728,14 +747,18 @@ class SettingsViewModel @Inject constructor(
     fun exportBackup(onReady: (String) -> Unit) = viewModelScope.launch {
         runCatching { settings.exportBackup() }
             .onSuccess(onReady)
-            .onFailure { _message.value = "تعذّر تصدير الإعدادات: ${it.message ?: "خطأ غير معروف"}" }
+            .onFailure { _message.value = context.getString(
+                R.string.vm2_settings_export_failed,
+                it.message ?: context.getString(R.string.ultimate_unknown_error),
+            ) }
     }
 
     fun importBackup(raw: String) = viewModelScope.launch {
         when (val result = settings.importBackup(raw)) {
             is SettingsRestore.Applied ->
-                _message.value = "تم استيراد ${result.fieldCount} إعداداً بنجاح"
-            is SettingsRestore.Invalid -> _message.value = "لم يُستورد شيء — ${result.reasonAr}"
+                _message.value = context.getString(R.string.vm2_settings_imported, result.fieldCount)
+            is SettingsRestore.Invalid ->
+                _message.value = context.getString(R.string.vm2_settings_import_none, result.reasonAr)
         }
         refreshSilentStatus()
     }
@@ -745,15 +768,15 @@ class SettingsViewModel @Inject constructor(
             val result = withContext(Dispatchers.IO) {
                 runCatching { keyStoreManager.ensureDefaultKeyStore() }
             }
-            result.onSuccess { _message.value = "المفتاح الافتراضي جاهز: ${it.name}" }
-                .onFailure { _message.value = keyFailure("تعذر إنشاء المفتاح", it) }
+            result.onSuccess { _message.value = context.getString(R.string.vm2_default_key_ready, it.name) }
+                .onFailure { _message.value = keyFailure(context.getString(R.string.vm2_key_create_failed), it) }
         }
     }
 
     fun createKey(alias: String, password: String) {
         viewModelScope.launch {
             if (alias.isBlank() || password.length < 6) {
-                _message.value = "الاسم مطلوب وكلمة المرور 6 أحرف على الأقل"
+                _message.value = context.getString(R.string.vm2_key_fields_required)
                 return@launch
             }
             // RSA key generation takes seconds on low-end devices: never on the main thread.
@@ -762,8 +785,8 @@ class SettingsViewModel @Inject constructor(
             }
             result.onSuccess { file ->
                 settings.setDefaultKey(file.absolutePath, alias.trim())
-                _message.value = "أُنشئ المفتاح ${alias.trim()} وحُفظ في ${file.name}"
-            }.onFailure { _message.value = keyFailure("تعذر إنشاء المفتاح", it) }
+                _message.value = context.getString(R.string.vm2_key_created, alias.trim(), file.name)
+            }.onFailure { _message.value = keyFailure(context.getString(R.string.vm2_key_create_failed), it) }
         }
     }
 
@@ -781,7 +804,7 @@ class SettingsViewModel @Inject constructor(
                         temp.outputStream().use { output -> input.copyTo(output) }
                     } ?: throw EngineException(
                         ErrorCode.INPUT_UNREADABLE,
-                        "لم يُعد النظام مسار قراءة للملف المختار",
+                        context.getString(R.string.vm2_no_read_path),
                     )
                     val imported = keyStoreManager.importKey(temp, password.toCharArray())
                     val key = keyStoreManager.readKey(imported, password.toCharArray(), alias)
@@ -791,8 +814,12 @@ class SettingsViewModel @Inject constructor(
             }
             IoUtils.deleteRecursively(temp)
             result.onSuccess {
-                _message.value = "تم استيراد المفتاح ${it.name} (${keyStoreManager.keyFiles().size} مفتاح محفوظ)"
-            }.onFailure { _message.value = keyFailure("فشل الاستيراد", it) }
+                _message.value = context.getString(
+                    R.string.vm2_key_imported,
+                    it.name,
+                    keyStoreManager.keyFiles().size,
+                )
+            }.onFailure { _message.value = keyFailure(context.getString(R.string.vm2_import_failed), it) }
         }
     }
 

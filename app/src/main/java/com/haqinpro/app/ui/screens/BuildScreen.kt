@@ -1,5 +1,6 @@
 package com.haqinpro.app.ui.screens
 
+import com.haqinpro.app.R
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -34,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
@@ -45,6 +47,7 @@ import com.haqinpro.app.ui.collectAsStateSafe
 import com.haqinpro.app.ui.components.GlassTopBar
 import com.haqinpro.app.ui.components.HaqinSecondaryButton
 import com.haqinpro.app.ui.components.ProblemReportButton
+import com.haqinpro.app.ui.locale.stageLabel
 import com.haqinpro.app.ui.studio.StyleChip
 import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.app.ui.theme.haqinPalette
@@ -95,16 +98,19 @@ fun stepRows(state: BuildState): List<StepRow> {
     }
 }
 
-fun StepState.labelAr(): String = when (this) {
-    StepState.WAITING -> "بانتظار"
-    StepState.RUNNING -> "جارٍ"
-    StepState.DONE -> "تم"
-    StepState.FAILED -> "فشل"
-    StepState.SKIPPED -> "لم يُنفَّذ"
+fun StepState.labelRes(): Int = when (this) {
+    StepState.WAITING -> R.string.build_state_pending
+    StepState.RUNNING -> R.string.build_state_running
+    StepState.DONE -> R.string.build_state_done
+    StepState.FAILED -> R.string.build_state_failed
+    StepState.SKIPPED -> R.string.build_state_skipped
 }
 
-private fun Stage.plainLabel(): String =
-    labelAr.removePrefix("تمت ").removePrefix("تم ")
+@Composable
+fun StepState.label(): String = stringResource(labelRes())
+
+@Composable
+private fun Stage.plainLabel(): String = stageLabel(this)
 
 @Composable
 fun BuildScreen(
@@ -125,7 +131,7 @@ fun BuildScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        GlassTopBar(title = "البناء", subtitle = state.message, collapsed = true)
+        GlassTopBar(title = stringResource(R.string.build_title), subtitle = state.message, collapsed = true)
         Column(
             Modifier
                 .weight(1f)
@@ -149,7 +155,7 @@ fun BuildScreen(
             Spacer(Modifier.height(Space.lg))
             if (state.running) {
                 HaqinSecondaryButton(
-                    "إلغاء",
+                    stringResource(R.string.action_cancel),
                     onClick = {
                         viewModel.cancel()
                         onCancel()
@@ -193,16 +199,16 @@ private fun ProgressCard(state: BuildState) {
         Spacer(Modifier.height(Space.md))
         Text(
             text = when {
-                state.error != null -> "توقف البناء"
-                state.result != null -> "اكتمل البناء"
+                state.error != null -> stringResource(R.string.build_stopping)
+                state.result != null -> stringResource(R.string.build_completed)
                 state.running -> state.stage.plainLabel()
-                else -> "لم يبدأ البناء"
+                else -> stringResource(R.string.build_not_started)
             },
             style = MaterialTheme.typography.titleLarge,
         )
         Spacer(Modifier.height(Space.xxs))
         Text(
-            text = state.detail ?: state.message.ifBlank { "اضغط «إعادة المحاولة» أو عدّل الإعدادات" },
+            text = state.detail ?: state.message.ifBlank { stringResource(R.string.build_not_started_hint) },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -238,13 +244,13 @@ private fun StageList(state: BuildState) {
                     when (row.state) {
                         StepState.FAILED -> Icon(
                             Icons.Rounded.Close,
-                            contentDescription = "فشل",
+                            contentDescription = stringResource(R.string.build_state_failed),
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(16.dp),
                         )
                         StepState.DONE -> Icon(
                             Icons.Rounded.Check,
-                            contentDescription = "تم",
+                            contentDescription = stringResource(R.string.build_state_done),
                             tint = palette.success,
                             modifier = Modifier.size(16.dp),
                         )
@@ -254,13 +260,13 @@ private fun StageList(state: BuildState) {
                         )
                         StepState.SKIPPED -> Icon(
                             Icons.Rounded.Remove,
-                            contentDescription = "لم يُنفَّذ",
+                            contentDescription = stringResource(R.string.build_state_skipped),
                             tint = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(14.dp),
                         )
                         StepState.WAITING -> Icon(
                             Icons.Rounded.HourglassEmpty,
-                            contentDescription = "بانتظار",
+                            contentDescription = stringResource(R.string.build_state_pending),
                             tint = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(14.dp),
                         )
@@ -279,7 +285,7 @@ private fun StageList(state: BuildState) {
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    row.state.labelAr(),
+                    row.state.label(),
                     style = MaterialTheme.typography.labelSmall,
                     color = when (row.state) {
                         StepState.DONE -> palette.success
@@ -331,26 +337,25 @@ private fun ErrorCard(
             )
         }
         Text(
-            "الكود: ${error.code} · المرحلة: ${state.stage.plainLabel()}",
+            stringResource(R.string.build_error_detail, error.code, state.stage.plainLabel()),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-            StyleChip("إصلاح الآن", selected = true, onClick = onFix)
-            StyleChip("إعادة المحاولة", selected = false, onClick = onRetry)
+            StyleChip(stringResource(R.string.build_fix_now), selected = true, onClick = onFix)
+            StyleChip(stringResource(R.string.action_retry), selected = false, onClick = onRetry)
         }
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Space.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StyleChip("نسخ السجل", selected = false, onClick = onCopyLog)
+            StyleChip(stringResource(R.string.build_copy_log), selected = false, onClick = onCopyLog)
             Box(Modifier.weight(1f))
-            HaqinSecondaryButton("رجوع", onBack)
+            HaqinSecondaryButton(stringResource(R.string.action_back), onBack)
         }
         Text(
-            "«نسخ السجل» ينسخ النص إلى الحافظة فقط — لا إرسال ولا بيانات شخصية. " +
-                "«إعادة المحاولة» تعيد تشغيل نفس المدخلات من الحالة المحفوظة.",
+            stringResource(R.string.build_copy_log_note) + " " + stringResource(R.string.build_retry_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -363,7 +368,7 @@ private fun ErrorCard(
             )
             Spacer(Modifier.width(Space.xxs))
             Text(
-                "تقرير المشكلة يُنزَّل كملف نظيف بدون مسارات أو معرّفات.",
+                stringResource(R.string.build_report_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),

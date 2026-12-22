@@ -9,7 +9,10 @@ import com.haqinpro.core.model.PayloadConfig
 import com.haqinpro.core.model.Stage
 import com.haqinpro.core.model.StageStatus
 import com.haqinpro.core.model.TargetMode
+import com.haqinpro.core.model.ultimate.ProtectionLevel
+import com.haqinpro.engine.protection.ProtectionCore
 import com.haqinpro.core.util.IoUtils
+import com.haqinpro.core.util.Formatters
 import com.haqinpro.core.util.StorageProbe
 import com.haqinpro.engine.analysis.ApkAnalyzer
 import com.haqinpro.engine.analysis.UnpackedApk
@@ -35,6 +38,7 @@ data class PipelineRequest(
     val signOptions: SignOptions = SignOptions(),
     val quickTest: Boolean = false,
     val keepWorkspace: Boolean = false,
+    val protection: ProtectionLevel = ProtectionLevel.NONE,
 )
 
 data class PipelineResult(
@@ -46,6 +50,8 @@ data class PipelineResult(
     val payloadPackage: String,
     val injectedTargets: List<String>,
     val durationMs: Long,
+    val protection: ProtectionLevel = ProtectionLevel.NONE,
+    val protectionNotes: List<String> = emptyList(),
 )
 
 interface StageListener {
@@ -79,7 +85,20 @@ class Pipeline(
         val inputExtension = request.inputApk.extension.lowercase().ifBlank { "apk" }
         val localInput = File(workspace, "input.$inputExtension")
 
-        IoUtils.requireFreeSpace(workspace, estimateNeeded(request.inputApk), storage.availableBytes(workspace))
+        // Refusing here is the cheapest failure in the whole line, but it must still leave a log
+        // entry and no half-built project behind: the user sees the numbers, then a clean slate.
+        val needed = estimateNeeded(request.inputApk)
+        val usable = storage.availableBytes(workspace)
+        try {
+            IoUtils.requireFreeSpace(workspace, needed, usable)
+        } catch (error: EngineException) {
+            logger.error(
+                "SELECTED",
+                "مساحة غير كافية: المطلوب ${Formatters.bytes(needed)} والمتاح ${Formatters.bytes(usable)}",
+            )
+            IoUtils.deleteRecursively(workspace)
+            throw error
+        }
 
         val input = stage(Stage.SELECTED, listener) {
             if (request.inputApk.absolutePath != localInput.absolutePath) {
@@ -121,8 +140,10 @@ class Pipeline(
 
         val plan = stage(Stage.CONFIGURED, listener) { buildPlan(request.spec, analysis, request.projectId) }
 
+        val signerDigest = sha256(request.signingKey.certificates.first().encoded)
+        val protectionCore = ProtectionCore()
         val injection = stage(Stage.INJECTED, listener) {
-            inject(unpacked, plan, dexWork)
+            inject(unpacked, plan, dexWork, request.protection, signerDigest)
         }
 
         val repack = stage(Stage.BUILT, listener) {
@@ -205,6 +226,13 @@ class Pipeline(
             IoUtils.deleteRecursively(unsignedApk)
         }
 
+        val protectionNotes = protectionCore.audit(
+            level = request.protection,
+            payloadPackage = plan.payloadPackage,
+            meta = readMetaData(request.outputFile),
+            signerSha256 = signerDigest,
+        )
+        protectionNotes.forEach { logger.warn("VERIFIED", it) }
         return PipelineResult(
             output = request.outputFile,
             analysis = analysis,
@@ -214,8 +242,20 @@ class Pipeline(
             payloadPackage = plan.payloadPackage,
             injectedTargets = plan.targets,
             durationMs = System.currentTimeMillis() - startedAt,
+            protection = request.protection,
+            protectionNotes = protectionNotes,
         )
     }
+
+    private fun readMetaData(apk: File): Map<String, String> = runCatching {
+        com.haqinpro.engine.zip.ZipArchive.open(apk).use { archive ->
+            val entry = archive.entry("AndroidManifest.xml") ?: return@use emptyMap()
+            com.haqinpro.engine.axml.AndroidManifest.parse(archive.read(entry)).metaData()
+        }
+    }.getOrElse { emptyMap() }
+
+    private fun sha256(bytes: ByteArray): String =
+        com.haqinpro.core.util.Hashing.sha256Hex(bytes)
 
     data class Plan(
         val token: String,
@@ -318,7 +358,13 @@ class Pipeline(
         )
     }
 
-    private fun inject(unpacked: UnpackedApk, plan: Plan, dexWork: File): InjectionOutput {
+    private fun inject(
+        unpacked: UnpackedApk,
+        plan: Plan,
+        dexWork: File,
+        protection: ProtectionLevel,
+        signerDigest: String,
+    ): InjectionOutput {
         val manifest = unpacked.manifest
         val previous = InjectionScanner.scan(manifest.metaDataNames(), unpacked.dexFiles)
         val removals = mutableSetOf<String>()
@@ -345,7 +391,20 @@ class Pipeline(
             )
         }
 
-        manifest.addMetaData(plan.metaKey, plan.config.toJson())
+        val protectionCore = ProtectionCore()
+        val configJson = plan.config.toJson()
+        val storedConfig = protectionCore.encodeConfig(configJson, protection, plan.payloadPackage)
+        manifest.addMetaData(plan.metaKey, storedConfig)
+        protectionCore.signatureDigest(protection, signerDigest)?.let { digest ->
+            manifest.addMetaData(protectionCore.signatureKey(plan.payloadPackage), digest)
+            logger.info("INJECTED", "بصمة توقيع مدمجة للتحقق من العبث: ${digest.take(16)}…")
+        }
+        if (protection.level >= ProtectionLevel.STANDARD.level) {
+            logger.info(
+                "INJECTED",
+                "إعدادات الحمولة مشفّرة (${protection.titleAr}) — ${storedConfig.length} حرفاً",
+            )
+        }
         if (plan.pageActivity != null) {
             manifest.addActivity(plan.pageActivity, exported = false)
             logger.info("INJECTED", "سُجّلت الصفحة المحقونة: ${plan.pageActivity}")

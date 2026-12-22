@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -50,7 +51,16 @@ import com.haqinpro.app.ui.screens.ProjectsScreen
 import com.haqinpro.app.ui.screens.ResultScreen
 import com.haqinpro.app.ui.screens.SettingsScreen
 import com.haqinpro.app.ui.screens.StudioScreen
+import com.haqinpro.app.ui.ultimate.CloneScreen
+import com.haqinpro.app.ui.ultimate.DexScreen
+import com.haqinpro.app.ui.ultimate.InspectorScreen
+import com.haqinpro.app.ui.ultimate.ManifestScreen
+import com.haqinpro.app.ui.ultimate.ProtectionScreen
+import com.haqinpro.app.ui.ultimate.SignatureScreen
+import com.haqinpro.app.ui.ultimate.UltimateHubScreen
+import com.haqinpro.app.ui.locale.ProvideAppLanguage
 import com.haqinpro.app.ui.theme.HaqinTheme
+import com.haqinpro.app.R
 import com.haqinpro.core.model.Stage
 
 object Routes {
@@ -64,6 +74,13 @@ object Routes {
     const val BUILD = "build/{projectId}"
     const val RESULT = "result/{projectId}"
     const val BATCH = "batch/{ids}"
+    const val ULTIMATE = "ultimate"
+    const val ULTIMATE_INSPECTOR = "ultimate/inspector"
+    const val ULTIMATE_MANIFEST = "ultimate/manifest"
+    const val ULTIMATE_DEX = "ultimate/dex"
+    const val ULTIMATE_CLONE = "ultimate/clone"
+    const val ULTIMATE_SIGNATURE = "ultimate/signature"
+    const val ULTIMATE_PROTECTION = "ultimate/protection"
 
     fun analysis(id: String) = "analysis/$id"
     fun studio(id: String) = "studio/$id"
@@ -87,15 +104,19 @@ fun HaqinRoot() {
 
     HaqinTheme(darkTheme = dark) {
         val current = settings
-        when {
-            current == null -> Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) { Text("حاقن برو", style = MaterialTheme.typography.headlineMedium) }
-            !current.consentAccepted -> ConsentScreen(
-                onAccept = { settingsViewModel.acceptConsent() },
-            )
-            else -> MainScaffold()
+        // The language wraps the whole tree, so every stringResource below reacts to a change
+        // immediately and the layout direction flips with it.
+        ProvideAppLanguage(tag = current?.language ?: "ar") {
+            when {
+                current == null -> Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium) }
+                !current.consentAccepted -> ConsentScreen(
+                    onAccept = { settingsViewModel.acceptConsent() },
+                )
+                else -> MainScaffold()
+            }
         }
     }
 }
@@ -109,10 +130,10 @@ private fun MainScaffold() {
     val facade: EngineFacade = androidx.hilt.navigation.compose.hiltViewModel<BuildViewModel>().facade
 
     val items = listOf(
-        NavItem(Routes.HOME, "الرئيسية", Icons.Rounded.Home),
-        NavItem(Routes.PROJECTS, "المشاريع", Icons.Rounded.Folder),
-        NavItem(Routes.HELP, "المساعدة", Icons.Rounded.HelpOutline),
-        NavItem(Routes.SETTINGS, "الإعدادات", Icons.Rounded.Settings),
+        NavItem(Routes.HOME, stringResource(R.string.nav_home), Icons.Rounded.Home),
+        NavItem(Routes.PROJECTS, stringResource(R.string.nav_projects), Icons.Rounded.Folder),
+        NavItem(Routes.HELP, stringResource(R.string.nav_help), Icons.Rounded.HelpOutline),
+        NavItem(Routes.SETTINGS, stringResource(R.string.nav_settings), Icons.Rounded.Settings),
     )
 
     Scaffold(
@@ -145,7 +166,7 @@ private fun MainScaffold() {
                         onStart = { navController.navigate(Routes.PICKER) },
                         onProjects = { navController.navigate(Routes.PROJECTS) },
                         onOpenProject = { project -> openProject(navController, project) },
-                        onHelp = { navController.navigate(Routes.HELP) },
+                        onUltimate = { navController.navigate(Routes.ULTIMATE) },
                     )
                 }
                 composable(Routes.PICKER) {
@@ -184,7 +205,7 @@ private fun MainScaffold() {
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() },
                         onBuild = {
-                            BuildService.start(context, "بناء الحزمة")
+                            BuildService.start(context, context.getString(R.string.notif_build_running))
                             navController.navigate(Routes.build(id))
                         },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
@@ -198,7 +219,7 @@ private fun MainScaffold() {
                     val id = entry.arguments?.getString("projectId").orEmpty()
                     val viewModel: BuildViewModel = hiltViewModel()
                     // "إعادة المحاولة" restarts the same request in a fresh foreground service.
-                    viewModel.rerun = { BuildService.start(context, "إعادة بناء الحزمة") }
+                    viewModel.rerun = { BuildService.start(context, context.getString(R.string.notif_build_retry)) }
                     BuildScreen(
                         viewModel = viewModel,
                         onFinished = {
@@ -258,7 +279,7 @@ private fun MainScaffold() {
                     val viewModel: BatchViewModel = hiltViewModel()
                     LaunchedEffect(ids) {
                         if (ids.isNotEmpty()) {
-                            BuildService.start(context, "تعديل دفعة")
+                            BuildService.start(context, context.getString(R.string.notif_batch_running))
                             viewModel.start(ids)
                         }
                     }
@@ -279,6 +300,30 @@ private fun MainScaffold() {
                 composable(Routes.SETTINGS) {
                     val viewModel: SettingsViewModel = hiltViewModel()
                     SettingsScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
+                }
+                composable(Routes.ULTIMATE) {
+                    UltimateHubScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpen = { route -> navController.navigate(route) },
+                    )
+                }
+                composable(Routes.ULTIMATE_INSPECTOR) {
+                    InspectorScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Routes.ULTIMATE_MANIFEST) {
+                    ManifestScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Routes.ULTIMATE_DEX) {
+                    DexScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Routes.ULTIMATE_CLONE) {
+                    CloneScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Routes.ULTIMATE_SIGNATURE) {
+                    SignatureScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Routes.ULTIMATE_PROTECTION) {
+                    ProtectionScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Routes.HELP) {
                     HelpScreen(facade = facade, onBack = { navController.popBackStack() })

@@ -110,7 +110,8 @@ class ScreenshotTest {
                     onStart = {},
                     onProjects = {},
                     onOpenProject = {},
-                    onHelp = {},
+
+                    onUltimate = {},
                 )
             }
         }
@@ -140,6 +141,7 @@ class ScreenshotTest {
     fun studio() {
         val deps = entryPoint()
         val viewModel = StudioViewModel(
+            ApplicationProvider.getApplicationContext(),
             deps.projects(),
             deps.templates(),
             deps.facade(),
@@ -179,7 +181,11 @@ class ScreenshotTest {
                 spec = InjectionSpec(),
             )
         }
-        val viewModel = ProjectsViewModel(deps.projects(), deps.workspace())
+        val viewModel = ProjectsViewModel(
+            ApplicationProvider.getApplicationContext(),
+            deps.projects(),
+            deps.workspace(),
+        )
         compose.setContent {
             HaqinTheme { ProjectsScreen(viewModel, onOpen = {}, onNewProject = {}) }
         }

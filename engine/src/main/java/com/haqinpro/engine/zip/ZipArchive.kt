@@ -51,24 +51,49 @@ class ZipArchive private constructor(private val file: File) : Closeable {
 
     fun readAll(name: String): ByteArray? = entry(name)?.let { read(it) }
 
+    /**
+     * Reads an entry fully into memory.
+     *
+     * The declared size is never trusted for allocation: a crafted archive can claim 2GB while
+     * carrying a few compressed kilobytes, and allocating that would kill the process. Data is
+     * inflated incrementally, capped at [MAX_IN_MEMORY_ENTRY], and any mismatch between the
+     * declared and the real size is reported instead of silently truncated.
+     */
     fun read(entry: ZipEntryInfo): ByteArray {
-        val size = entry.uncompressedSize
-        if (size > Int.MAX_VALUE) {
-            throw EngineException(ErrorCode.ZIP_CORRUPT, "مدخل أكبر من 2GB: ${entry.name}")
+        val declared = entry.uncompressedSize
+        if (declared > MAX_IN_MEMORY_ENTRY) {
+            throw EngineException(
+                ErrorCode.ZIP_CORRUPT,
+                "المدخل ${entry.name} يعلن ${declared / (1024 * 1024)} ميغابايت — أكبر من حد القراءة في الذاكرة",
+            )
         }
-        val out = ByteArray(size.toInt())
+        if (declared < 0) {
+            throw EngineException(ErrorCode.ZIP_CORRUPT, "حجم معلن غير صالح في ${entry.name}")
+        }
+        val out = java.io.ByteArrayOutputStream(minOf(declared, 1L shl 20).toInt())
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
         openEntry(entry).use { input ->
-            var read = 0
-            while (read < out.size) {
-                val n = input.read(out, read, out.size - read)
+            while (true) {
+                val n = input.read(buffer)
                 if (n < 0) break
-                read += n
-            }
-            if (read != out.size) {
-                throw EngineException(ErrorCode.ZIP_CORRUPT, "حجم غير متوقع في ${entry.name}")
+                total += n
+                if (total > declared) {
+                    throw EngineException(
+                        ErrorCode.ZIP_CORRUPT,
+                        "بيانات ${entry.name} تتجاوز الحجم المعلن — الأرشيف تالف أو معدّل",
+                    )
+                }
+                out.write(buffer, 0, n)
             }
         }
-        return out
+        if (total != declared) {
+            throw EngineException(
+                ErrorCode.ZIP_CORRUPT,
+                "حجم غير متوقع في ${entry.name}: ${total} بدل ${declared}",
+            )
+        }
+        return out.toByteArray()
     }
 
     /** Raw (still compressed) bytes of an entry, used for byte-exact repackaging. */
@@ -129,10 +154,16 @@ class ZipArchive private constructor(private val file: File) : Closeable {
         if (cdOffset + cdSize > length) {
             throw EngineException(ErrorCode.ZIP_CORRUPT, "فهرس مركزي خارج حدود الملف")
         }
-        if (totalEntries > 500_000L) {
+        if (totalEntries > MAX_ENTRIES) {
             throw EngineException(ErrorCode.ZIP_CORRUPT, "عدد مدخلات غير معقول: $totalEntries")
         }
 
+        if (cdSize > MAX_CENTRAL_DIRECTORY) {
+            throw EngineException(
+                ErrorCode.ZIP_CORRUPT,
+                "فهرس مركزي بحجم ${cdSize / (1024 * 1024)} ميغابايت — مرفوض",
+            )
+        }
         val cd = ByteArray(cdSize.toInt())
         raf.seek(cdOffset)
         raf.readFully(cd)
@@ -205,6 +236,13 @@ class ZipArchive private constructor(private val file: File) : Closeable {
         if (result.isEmpty()) {
             throw EngineException(ErrorCode.ZIP_CORRUPT, "لا توجد مدخلات في الحزمة")
         }
+        if (index.toLong() != totalEntries) {
+            // A directory that promises more entries than it holds hides content; never accept it.
+            throw EngineException(
+                ErrorCode.ZIP_CORRUPT,
+                "الفهرس يعلن $totalEntries مدخلاً لكنه يحوي $index فقط",
+            )
+        }
         return result
     }
 
@@ -273,6 +311,14 @@ class ZipArchive private constructor(private val file: File) : Closeable {
     }
 
     companion object {
+        /** Entries above this size must be streamed by the caller, never buffered. */
+        const val MAX_IN_MEMORY_ENTRY: Long = 96L * 1024 * 1024
+
+        /** A real APK has a few thousand entries; half a million already means a crafted file. */
+        const val MAX_ENTRIES: Long = 500_000L
+
+        const val MAX_CENTRAL_DIRECTORY: Long = 96L * 1024 * 1024
+
         fun open(file: File): ZipArchive {
             if (!file.exists() || !file.canRead()) {
                 throw EngineException(ErrorCode.INPUT_UNREADABLE, file.name)

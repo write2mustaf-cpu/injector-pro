@@ -1,5 +1,7 @@
 package com.haqinpro.app.ui.studio
 
+import com.haqinpro.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,39 +57,74 @@ import com.haqinpro.app.ui.components.HaqinTextButton
 
 private val ROW_HEIGHT = 64.dp
 
-/** Which surface holds the chain, so "close" reads "إغلاق الصفحة" inside a page. */
+/** Which surface holds the chain, so "close" reads stringResource(R.string.event_close_page) inside a page. */
 enum class EventScope { DIALOG, PAGE, FAB }
 
 /** Full, never-truncated name of an event in its context. */
+@Composable
 fun EventType.labelIn(scope: EventScope): String = when {
     this != EventType.CLOSE -> labelAr
-    scope == EventScope.PAGE -> "إغلاق الصفحة"
-    scope == EventScope.FAB -> "إغلاق الدايلوك المفتوح"
-    else -> "إغلاق الدايلوك"
+    scope == EventScope.PAGE -> stringResource(R.string.event_close_page)
+    scope == EventScope.FAB -> stringResource(R.string.event_close_open_dialog)
+    else -> stringResource(R.string.event_close_dialog)
 }
 
 /** One useful line under the name: what the step does with its value, never a bare dash. */
+@Composable
 fun EventSpec.descriptionIn(scope: EventScope): String = when (type) {
     EventType.CLOSE -> when (scope) {
-        EventScope.PAGE -> "تُغلق الصفحة ويعود المستخدم إلى التطبيق"
-        EventScope.FAB -> "يُغلق أي دايلوك مفتوح؛ إن لم يوجد فلا شيء"
-        EventScope.DIALOG -> "تُغلق نافذة الحوار الحالية"
+        EventScope.PAGE -> stringResource(R.string.event_close_page_note)
+        EventScope.FAB -> stringResource(R.string.event_close_open_note)
+        EventScope.DIALOG -> stringResource(R.string.event_close_dialog_note)
     }
-    EventType.URL -> if (value.isBlank()) "بلا رابط — لن يُفتح شيء" else value
-    EventType.PACKAGE -> if (value.isBlank()) "بلا حزمة — لن يُفتح شيء" else "فتح $value"
-    EventType.CALL -> if (value.isBlank()) "بلا رقم" else "اتصال بـ $value"
-    EventType.COPY -> if (value.isBlank()) "بلا نص" else "نسخ: $value"
-    EventType.SHARE -> if (value.isBlank()) "يشارك نص الدايلوك" else value
-    EventType.RATE -> "يفتح صفحة التقييم في المتجر"
-    EventType.ACTIVITY -> if (value.isBlank()) "بلا شاشة محددة" else "فتح ${value.substringAfterLast('.')}"
-    EventType.BROADCAST -> if (value.isBlank()) "بلا أكشن" else value
-    EventType.DELAY -> if (value.isBlank()) "بلا مدة" else "انتظار ${value} مللي ثانية"
-    EventType.SAVE -> "يحفظ «$value» بالمفتاح «${key.ifBlank { "—" }}»".replace("—", "بلا مفتاح")
-    EventType.DIALOG -> "يفتح الدايلوك رقم ${value.ifBlank { "0" }}"
-    EventType.CONDITION -> "إن وُجد «${key.ifBlank { "?" }}» ينفّذ ${then.size} خطوة، وإلا ${otherwise.size}"
-    EventType.TOAST -> if (value.isBlank()) "بلا نص" else value
-    EventType.EXIT -> "يُغلق التطبيق بالكامل"
-    EventType.SNOOZE -> if (value.isBlank()) "بلا مدة" else "يؤجّل ${value} ثانية"
+    EventType.URL -> if (value.isBlank()) stringResource(R.string.event_no_link) else value
+    EventType.PACKAGE -> if (value.isBlank()) {
+        stringResource(R.string.event_no_package)
+    } else {
+        stringResource(R.string.event_open_package, value)
+    }
+    EventType.CALL -> if (value.isBlank()) {
+        stringResource(R.string.event_no_number)
+    } else {
+        stringResource(R.string.event_call_number, value)
+    }
+    EventType.COPY -> if (value.isBlank()) {
+        stringResource(R.string.studio_no_text)
+    } else {
+        stringResource(R.string.event_copy_value, value)
+    }
+    EventType.SHARE -> if (value.isBlank()) stringResource(R.string.event_share_dialog_text) else value
+    EventType.RATE -> stringResource(R.string.event_open_rate)
+    EventType.ACTIVITY -> if (value.isBlank()) {
+        stringResource(R.string.event_no_activity)
+    } else {
+        stringResource(R.string.event_open_package, value.substringAfterLast('.'))
+    }
+    EventType.BROADCAST -> if (value.isBlank()) stringResource(R.string.event_no_action) else value
+    EventType.DELAY -> if (value.isBlank()) {
+        stringResource(R.string.event_no_duration)
+    } else {
+        stringResource(R.string.event_wait_ms, value)
+    }
+    EventType.SAVE -> stringResource(
+        R.string.event_save_value,
+        value,
+        key.ifBlank { stringResource(R.string.event_no_key) },
+    )
+    EventType.DIALOG -> stringResource(R.string.event_open_dialog_n, value.ifBlank { "0" })
+    EventType.CONDITION -> stringResource(
+        R.string.event_condition,
+        key.ifBlank { "?" },
+        then.size,
+        otherwise.size,
+    )
+    EventType.TOAST -> if (value.isBlank()) stringResource(R.string.studio_no_text) else value
+    EventType.EXIT -> stringResource(R.string.event_exit_note)
+    EventType.SNOOZE -> if (value.isBlank()) {
+        stringResource(R.string.event_no_duration)
+    } else {
+        stringResource(R.string.event_snooze, value)
+    }
 }
 
 /**
@@ -101,7 +139,7 @@ fun EventChainEditor(
     events: List<EventSpec>,
     onChange: (List<EventSpec>) -> Unit,
     modifier: Modifier = Modifier,
-    addLabel: String = "إضافة حدث",
+    addLabel: String = stringResource(R.string.event_add),
     dialogCount: Int = 1,
     scope: EventScope = EventScope.DIALOG,
 ) {
@@ -143,7 +181,7 @@ fun EventChainEditor(
         }
         if (events.isEmpty()) {
             Text(
-                "لا أحداث بعد — النقرة لا تفعل شيئاً.",
+                stringResource(R.string.event_empty),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = Space.xs),
@@ -167,7 +205,7 @@ fun EventChainEditor(
             ) {
                 Icon(
                     Icons.Rounded.DragIndicator,
-                    contentDescription = "مقبض سحب الحدث ${index + 1}",
+                    contentDescription = stringResource(R.string.event_drag_handle, index + 1),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .padding(start = Space.xs)
@@ -216,16 +254,16 @@ fun EventChainEditor(
                     )
                 }
                 HaqinIconButton(onClick = { expanded = if (expanded == "e$index") null else "e$index" }) {
-                    Icon(Icons.Rounded.Edit, contentDescription = "تحرير الحدث")
+                    Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.event_edit))
                 }
                 HaqinIconButton(onClick = { move(index, index - 1) }, enabled = index > 0) {
-                    Icon(Icons.Rounded.ArrowUpward, contentDescription = "تحريك لأعلى")
+                    Icon(Icons.Rounded.ArrowUpward, contentDescription = stringResource(R.string.event_move_up))
                 }
                 HaqinIconButton(onClick = { move(index, index + 1) }, enabled = index < events.lastIndex) {
-                    Icon(Icons.Rounded.ArrowDownward, contentDescription = "تحريك لأسفل")
+                    Icon(Icons.Rounded.ArrowDownward, contentDescription = stringResource(R.string.event_move_down))
                 }
                 HaqinIconButton(onClick = { onChange(events.filterIndexed { i, _ -> i != index }) }) {
-                    Icon(Icons.Rounded.Close, contentDescription = "حذف الحدث")
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.event_delete))
                 }
             }
             if (expanded == "e$index") {
@@ -278,25 +316,25 @@ private fun EventFields(
         }
         if (event.type == EventType.DIALOG && dialogCount <= 1) {
             Text(
-                "أضف دايلوكاً ثانياً من تبويب «الدايلوك» لتفعيل هذا الحدث.",
+                stringResource(R.string.event_needs_second_dialog),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (event.type == EventType.CONDITION) {
             EventChainEditor(
-                title = "إن تحقق الشرط",
+                title = stringResource(R.string.event_branch_yes),
                 events = event.then,
                 onChange = { onChange(event.copy(then = it)) },
                 dialogCount = dialogCount,
-                addLabel = "حدث في فرع «نعم»",
+                addLabel = stringResource(R.string.event_branch_yes_event),
             )
             EventChainEditor(
-                title = "وإلا",
+                title = stringResource(R.string.event_branch_else),
                 events = event.otherwise,
                 onChange = { onChange(event.copy(otherwise = it)) },
                 dialogCount = dialogCount,
-                addLabel = "حدث في فرع «لا»",
+                addLabel = stringResource(R.string.event_branch_no_event),
             )
         }
     }

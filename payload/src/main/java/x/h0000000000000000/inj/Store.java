@@ -8,6 +8,7 @@ final class Store {
 
     private static final String FILE = "haqin_inj_state";
     private static final String KEY_COUNT = "show_count";
+    private static final String KEY_ATTEMPT = "attempt_count";
     private static final String KEY_FIRST = "first_shown_at";
     private static final String KEY_VERSION = "last_version";
     private static final String KEY_NEVER = "never_again";
@@ -55,8 +56,12 @@ final class Store {
             return count == 0;
         }
         if ("EVERY_N".equals(frequency)) {
+            // Counted on every attempt, not on every show: counting shows would freeze the
+            // counter as soon as one attempt is suppressed, turning "every N" into "once".
             int n = Math.max(1, dialog.everyN);
-            return count % n == 0;
+            int attempts = p.getInt(KEY_ATTEMPT, 0) + 1;
+            p.edit().putInt(KEY_ATTEMPT, attempts).apply();
+            return (attempts - 1) % n == 0;
         }
         if ("PER_VERSION".equals(frequency)) {
             return p.getLong(KEY_VERSION, -1L) != versionCode;

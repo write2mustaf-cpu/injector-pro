@@ -10,9 +10,10 @@ import java.util.Locale
 @Composable
 fun <T> StateFlow<T>.collectAsStateSafe(): State<T> = collectAsStateWithLifecycle()
 
+/** SI-style units in Latin letters: readable in every shipped language, and no locale lookup. */
 fun formatBytes(bytes: Long): String {
-    if (bytes <= 0) return "0 ب"
-    val units = listOf("ب", "ك.ب", "م.ب", "غ.ب")
+    if (bytes <= 0) return "0 B"
+    val units = listOf("B", "KB", "MB", "GB")
     var value = bytes.toDouble()
     var index = 0
     while (value >= 1024 && index < units.lastIndex) {

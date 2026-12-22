@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haqinpro.app.ui.theme.Space
 
@@ -44,10 +49,14 @@ fun FloatingNavBar(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Edge-to-edge draws under the system bar, so the pill lifts itself by the real inset plus a
+    // small margin. Without this the labels sit under the gesture handle on three-button devices.
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Space.lg, vertical = Space.sm),
+            .padding(horizontal = Space.lg)
+            .padding(top = Space.sm, bottom = navInset + 12.dp),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 12.dp,
@@ -112,7 +121,9 @@ private fun NavButton(
             style = MaterialTheme.typography.labelSmall,
             color = tint,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 2,
+            overflow = TextOverflow.Visible,
+            modifier = Modifier.padding(horizontal = 2.dp),
         )
     }
 }

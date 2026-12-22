@@ -1,5 +1,6 @@
 package com.haqinpro.app.ui.components
 
+import com.haqinpro.app.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
@@ -52,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -60,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.app.ui.theme.haqinPalette
@@ -93,7 +96,7 @@ fun GlassTopBar(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) {
                 HaqinIconButton(onClick = onBack) {
-                    Icon(Icons.Rounded.ArrowBack, contentDescription = "رجوع")
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
                 }
                 Spacer(Modifier.width(Space.xxs))
             }
@@ -283,27 +286,34 @@ fun StepCard(index: Int, title: String, description: String, modifier: Modifier 
 fun FeatureCard(
     icon: ImageVector,
     title: String,
-    description: String,
     modifier: Modifier = Modifier,
 ) {
     HaqinCard(modifier) {
-        Box(
+        // Two title lines always fit: the row that hosts the card stretches both cells to the
+        // tallest one, so a longer translation never truncates or knocks the grid out of line.
+        Column(
             Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .heightIn(min = 116.dp),
+            verticalArrangement = Arrangement.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
+            Spacer(Modifier.height(Space.sm))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        Spacer(Modifier.height(Space.sm))
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(Space.xxs))
-        Text(
-            description,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

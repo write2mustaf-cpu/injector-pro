@@ -1,5 +1,6 @@
 package com.haqinpro.app.ui.screens
 
+import com.haqinpro.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,11 +59,15 @@ fun BatchScreen(
 
     Column(Modifier.fillMaxSize()) {
         GlassTopBar(
-            title = "تعديل دفعة",
+            title = stringResource(R.string.batch_title),
             subtitle = when {
-                batch.items.isEmpty() -> "${projectIds.size} مشروع"
-                batch.finished -> "انتهت: ${batch.succeeded}/${batch.items.size} ناجح"
-                else -> "جارٍ ${batch.completed + 1} من ${batch.items.size}"
+                batch.items.isEmpty() -> stringResource(R.string.batch_projects_count, projectIds.size)
+                batch.finished -> stringResource(
+                    R.string.batch_finished,
+                    batch.succeeded,
+                    batch.items.size,
+                )
+                else -> stringResource(R.string.batch_progress, batch.completed + 1, batch.items.size)
             },
             collapsed = true,
             onBack = onBack,
@@ -74,12 +80,12 @@ fun BatchScreen(
                 .padding(Space.screen),
         ) {
             HaqinCard {
-                Text("إعدادات مشتركة", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.batch_shared_settings), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(Space.xxs))
                 Text(
                     state.template?.let {
-                        "تُنسخ إعدادات «${it.name}» على كل المشاريع المحددة ثم تُبنى بالتتابع."
-                    } ?: "لم تُحدد مشاريع.",
+                        stringResource(R.string.batch_note, it.name)
+                    } ?: stringResource(R.string.batch_no_selection),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -116,14 +122,14 @@ fun BatchScreen(
             if (batch.finished) {
                 Spacer(Modifier.height(Space.md))
                 HaqinPrimaryButton(
-                    text = "عرض المشاريع",
+                    text = stringResource(R.string.batch_view_projects),
                     onClick = onBack,
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else if (batch.running) {
                 Spacer(Modifier.height(Space.md))
                 HaqinSecondaryButton(
-                    text = "إيقاف الدفعة",
+                    text = stringResource(R.string.batch_stop),
                     onClick = { viewModel.cancel() },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -186,10 +192,10 @@ private fun BatchRow(item: BatchItem, onOpen: () -> Unit) {
                 )
                 Text(
                     when (item.status) {
-                        BatchStatus.QUEUED -> "في الانتظار"
-                        BatchStatus.RUNNING -> "جارٍ البناء…"
-                        BatchStatus.DONE -> "تم التوقيع والتحقق"
-                        BatchStatus.FAILED -> item.error?.titleAr ?: "فشل"
+                        BatchStatus.QUEUED -> stringResource(R.string.batch_waiting)
+                        BatchStatus.RUNNING -> stringResource(R.string.batch_building)
+                        BatchStatus.DONE -> stringResource(R.string.batch_signed)
+                        BatchStatus.FAILED -> item.error?.titleAr ?: stringResource(R.string.batch_failed)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = when (item.status) {
@@ -207,7 +213,7 @@ private fun BatchRow(item: BatchItem, onOpen: () -> Unit) {
             }
             if (item.status == BatchStatus.DONE) {
                 Spacer(Modifier.width(Space.xs))
-                HaqinSecondaryButton("فتح", onOpen)
+                HaqinSecondaryButton(stringResource(R.string.batch_open), onOpen)
             }
         }
     }

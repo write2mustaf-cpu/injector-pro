@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -172,14 +173,10 @@ class PayloadRuntimeTest {
 
     @Test
     fun broken_config_never_reaches_the_host_app() {
-        // The parser is strict, but Hook.load wraps it in try/catch so the host never sees it.
-        var thrown: Throwable? = null
-        try {
-            Cfg.parse("{not valid json")
-        } catch (error: Throwable) {
-            thrown = error
-        }
-        assertNotNull("strict parser rejects corrupt json", thrown)
+        // A corrupt config parses to null ("no config"), so nothing can reach the host app.
+        assertNull("corrupt json must read as no config", Cfg.parse("{not valid json"))
+        assertNull("empty json must read as no config", Cfg.parse(""))
+        assertNull("null text must read as no config", Cfg.parse(null))
 
         val host = activity()
         Hook.run(host)

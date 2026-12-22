@@ -133,6 +133,9 @@ final class Cfg {
 
     /** Dialog addressed by index: 0 is the primary one, then the extra dialogs. */
     Dialog dialogAt(int index) {
+        if (dialog == null) {
+            return null;
+        }
         if (index <= 0) {
             return dialog;
         }
@@ -143,9 +146,27 @@ final class Cfg {
         return dialog;
     }
 
+    /**
+     * Parses the injected config, or returns null when the text is not a JSON object.
+     *
+     * Callers treat null as "no config" and stay silent; throwing here would turn a malformed
+     * manifest value into a crash inside the host app.
+     */
     static Cfg parse(String json) {
+        if (json == null) {
+            return null;
+        }
+        Map<String, Object> root;
+        try {
+            root = Json.parseObject(json);
+        } catch (Throwable error) {
+            Logs.swallow("Cfg.parse", error);
+            return null;
+        }
+        if (root == null) {
+            return null;
+        }
         Cfg cfg = new Cfg();
-        Map<String, Object> root = Json.parseObject(json);
         cfg.pkg = str(root, "pkg", "");
         cfg.onOpen = bool(root, "onOpen", false);
         cfg.onExit = bool(root, "onExit", false);

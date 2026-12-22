@@ -17,7 +17,7 @@ class LogClearGuardTest {
         )
         assertTrue(
             "the confirmation dialog must exist",
-            source.contains("مسح السجل؟"),
+            source.contains("R.string.help_clear_confirm_title"),
         )
     }
 

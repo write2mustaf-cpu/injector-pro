@@ -38,7 +38,8 @@ import org.robolectric.annotation.Config
 /** Drives the real studio screen with the real view model, database and engine facade. */
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
-@Config(application = HiltTestApplication::class, sdk = [33])
+// Arabic qualifiers: the studio is Arabic-first, and its wording is asserted in Arabic.
+@Config(application = HiltTestApplication::class, sdk = [33], qualifiers = "ar-rSA-ldrtl")
 class StudioScreenTest {
 
     @get:Rule(order = 0)
@@ -89,6 +90,7 @@ class StudioScreenTest {
             ).id
         }
         viewModel = StudioViewModel(
+            ApplicationProvider.getApplicationContext(),
             deps.projects(),
             deps.templates(),
             deps.facade(),

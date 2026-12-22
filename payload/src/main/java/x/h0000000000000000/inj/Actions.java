@@ -45,12 +45,7 @@ final class Actions {
                 return;
             }
             if ("RATE".equals(act)) {
-                String pkg = activity.getPackageName();
-                try {
-                    openUrl(activity, "market://details?id=" + pkg);
-                } catch (Throwable ignored) {
-                    openUrl(activity, "https://play.google.com/store/apps/details?id=" + pkg);
-                }
+                openRate(activity);
                 return;
             }
             if ("ACTIVITY".equals(act)) {
@@ -84,12 +79,39 @@ final class Actions {
         try {
             Intent intent = new Intent();
             intent.setClassName(activity, className);
-            if (activity.getPackageName().equals(activity.getPackageName())) {
-                intent.setPackage(activity.getPackageName());
+            // Probing beats catching: the class may have been renamed or removed by the host build,
+            // and an explicit intent to a missing component must say so rather than fail blindly.
+            if (!canResolve(activity, intent)) {
+                toast(activity, "الشاشة المطلوبة غير موجودة في هذا التطبيق");
+                return;
             }
             activity.startActivity(intent);
         } catch (Throwable error) {
             toast(activity, "تعذر فتح الشاشة المطلوبة");
+        }
+    }
+
+    /**
+     * Opens the store listing of the host app, falling back to the web listing.
+     *
+     * The market URL is probed first: on devices without Play Store (or with a store that does not
+     * answer {@code market://}) an exception-driven fallback never fires, because [openUrl] already
+     * swallows the failure — the user would just see "no app can open this link".
+     */
+    static void openRate(Activity activity) {
+        String pkg = activity.getPackageName();
+        String market = "market://details?id=" + pkg;
+        String web = "https://play.google.com/store/apps/details?id=" + pkg;
+        openUrl(activity, canResolve(activity, new Intent(Intent.ACTION_VIEW, Uri.parse(market)))
+                ? market : web);
+    }
+
+    static boolean canResolve(Context context, Intent intent) {
+        try {
+            return context.getPackageManager().resolveActivity(intent, 0) != null;
+        } catch (Throwable error) {
+            Logs.swallow("Actions.canResolve", error);
+            return false;
         }
     }
 

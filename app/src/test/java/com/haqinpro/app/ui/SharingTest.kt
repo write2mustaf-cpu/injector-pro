@@ -44,7 +44,7 @@ class SharingTest {
         val outcome = Sharing.shareFile(context, file, "application/vnd.android.package-archive", "مشاركة")
 
         assertEquals(Sharing.Outcome.Shared, outcome)
-        assertNull("a successful share needs no message", Sharing.message(outcome))
+        assertNull("a successful share needs no message", Sharing.message(context, outcome))
         val started = shadowOf(context as android.app.Application).nextStartedActivity
         assertNotNull("a chooser must be started", started)
         assertEquals(android.content.Intent.ACTION_CHOOSER, started.action)
@@ -59,7 +59,7 @@ class SharingTest {
         val outcome = Sharing.shareFile(context, File(context.filesDir, "nope.apk"), "application/vnd.android.package-archive", "مشاركة")
 
         assertTrue(outcome is Sharing.Outcome.Failed)
-        assertTrue(Sharing.message(outcome)!!.contains("nope.apk"))
+        assertTrue(Sharing.message(context, outcome)!!.contains("nope.apk"))
     }
 
     @Test
@@ -69,7 +69,11 @@ class SharingTest {
         try {
             val outcome = Sharing.shareFile(context, outside, "application/vnd.android.package-archive", "مشاركة")
             assertTrue("expected NotShareable, got $outcome", outcome is Sharing.Outcome.NotShareable)
-            assertTrue(Sharing.message(outcome)!!.contains("مجلد المخرجات"))
+            // Compared against the resource: the default test locale is en-US, not Arabic.
+            assertEquals(
+                context.getString(com.haqinpro.app.R.string.share_not_shareable),
+                Sharing.message(context, outcome),
+            )
         } finally {
             outside.delete()
         }
@@ -85,7 +89,7 @@ class SharingTest {
             Sharing.Outcome.NotShareable("سبب"),
             Sharing.Outcome.Failed("سبب"),
         ).forEach { failure ->
-            val message = Sharing.message(failure)
+            val message = Sharing.message(context, failure)
             assertNotNull(message)
             assertTrue("the message must suggest what to do", message!!.contains("—"))
         }

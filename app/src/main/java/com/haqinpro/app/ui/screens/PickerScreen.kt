@@ -1,5 +1,6 @@
 package com.haqinpro.app.ui.screens
 
+import com.haqinpro.app.R
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -46,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -82,8 +84,8 @@ fun PickerScreen(
 
     Column(Modifier.fillMaxSize()) {
         GlassTopBar(
-            title = "اختيار التطبيق",
-            subtitle = "المثبتة أو ملف على الجهاز",
+            title = stringResource(R.string.picker_title),
+            subtitle = stringResource(R.string.picker_subtitle),
             collapsed = true,
             onBack = onBack,
         )
@@ -92,7 +94,10 @@ fun PickerScreen(
             containerColor = androidx.compose.ui.graphics.Color.Transparent,
             divider = {},
         ) {
-            listOf("المثبتة", "ملف APK").forEachIndexed { index, label ->
+            listOf(
+                stringResource(R.string.picker_tab_installed),
+                stringResource(R.string.picker_tab_file),
+            ).forEachIndexed { index, label ->
                 Tab(
                     selected = tab == index,
                     onClick = { tab = index },
@@ -103,7 +108,7 @@ fun PickerScreen(
         Spacer(Modifier.height(Space.sm))
         if (tab == 0) {
             Box(Modifier.padding(horizontal = Space.screen)) {
-                SearchField(query, { query = it }, "ابحث عن تطبيق…")
+                SearchField(query, { query = it }, stringResource(R.string.picker_search_hint))
             }
             Spacer(Modifier.height(Space.sm))
             when {
@@ -130,8 +135,8 @@ fun PickerScreen(
                     if (filtered.isEmpty()) {
                         EmptyState(
                             Icons.Rounded.Android,
-                            "لا توجد تطبيقات",
-                            "جرّب البحث باسم آخر، أو اختر ملف APK من التبويب الثاني.",
+                            stringResource(R.string.picker_empty_title),
+                            stringResource(R.string.picker_empty_body),
                         )
                     } else {
                         LazyColumn(
@@ -166,16 +171,16 @@ fun PickerScreen(
                         modifier = Modifier.size(36.dp),
                     )
                     Spacer(Modifier.height(Space.sm))
-                    Text("اختر ملف الحزمة", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.picker_choose_file), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(Space.xxs))
                     Text(
-                        "يدعم APK و APKS و XAPK. تُنسخ الحزمة إلى مساحة التطبيق قبل المعالجة.",
+                        stringResource(R.string.picker_file_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(Space.md))
                     HaqinPrimaryButton(
-                        text = "فتح مدير الملفات",
+                        text = stringResource(R.string.picker_open_manager),
                         onClick = {
                             fileLauncher.launch(
                                 arrayOf(
@@ -192,7 +197,7 @@ fun PickerScreen(
                 }
                 Spacer(Modifier.height(Space.md))
                 HaqinSecondaryButton(
-                    text = "فتح إعدادات التطبيقات",
+                    text = stringResource(R.string.picker_open_settings),
                     onClick = {
                         context.startActivity(
                             Intent(android.provider.Settings.ACTION_APPLICATION_SETTINGS)
@@ -213,7 +218,7 @@ fun PickerScreen(
             ) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(Space.xs))
-                Text(state.status ?: "جارٍ التحضير…", style = MaterialTheme.typography.bodySmall)
+                Text(state.status ?: stringResource(R.string.picker_preparing), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -276,7 +281,7 @@ fun ErrorPanel(
     solution: String,
     code: String = "",
     onRetry: (() -> Unit)? = null,
-    retryLabel: String = "إعادة المحاولة",
+    retryLabel: String? = null,
 ) {
     Column(
         Modifier
@@ -308,13 +313,13 @@ fun ErrorPanel(
         )
         Spacer(Modifier.height(Space.xs))
         Text(
-            "الحل: $solution",
+            stringResource(R.string.picker_solution, solution),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f),
         )
         if (onRetry != null) {
             Spacer(Modifier.height(Space.sm))
-            HaqinSecondaryButton(retryLabel, onRetry)
+            HaqinSecondaryButton(retryLabel ?: stringResource(R.string.action_retry), onRetry)
         }
     }
 }

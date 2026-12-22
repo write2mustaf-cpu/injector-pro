@@ -42,17 +42,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.haqinpro.app.data.ThemeMode
 import com.haqinpro.app.ui.SettingsViewModel
 import com.haqinpro.app.ui.collectAsStateSafe
+import com.haqinpro.app.R
 import com.haqinpro.app.ui.components.GlassTopBar
 import com.haqinpro.app.ui.components.HaqinCard
 import com.haqinpro.app.ui.components.HaqinSecondaryButton
+import com.haqinpro.app.ui.components.HaqinChoiceGrid
 import com.haqinpro.app.ui.components.HaqinSegmentedRow
 import com.haqinpro.app.ui.components.HaqinTextButton
 import com.haqinpro.app.ui.components.SectionTitle
+import com.haqinpro.app.ui.locale.AppLanguage
 import com.haqinpro.app.ui.studio.DisabledNote
 import com.haqinpro.app.ui.studio.FlowChipRow
 import com.haqinpro.app.ui.studio.StyleChip
@@ -71,12 +75,30 @@ fun matchingSettingsBlocks(query: String, catalogue: List<Pair<String, List<Stri
 }
 
 private val SETTINGS_CATALOGUE = listOf(
-    "theme" to listOf("المظهر", "الوضع", "داكن", "فاتح", "theme", "dark", "light"),
-    "language" to listOf("اللغة", "عربي", "إنجليزي", "language", "english", "arabic"),
-    "signing" to listOf("التوقيع", "المفتاح", "مفاتيح", "sign", "key", "jks", "p12", "v1", "v2", "v3"),
-    "engine" to listOf("المحرك", "متقدم", "اختبار سريع", "محاذاة", "crc", "silent", "engine"),
-    "backup" to listOf("النسخ", "الاحتياطي", "تصدير", "استيراد", "backup", "export", "import"),
-    "privacy" to listOf("الخصوصية", "بيانات", "إنترنت", "privacy", "data"),
+    "theme" to listOf(
+        "المظهر", "الوضع", "داكن", "فاتح", "theme", "appearance", "dark", "light",
+        "тема", "оформление", "тёмная", "светлая", "tema", "görünüm", "koyu", "açık",
+    ),
+    "language" to listOf(
+        "اللغة", "عربي", "إنجليزي", "language", "english", "arabic", "russian", "turkish",
+        "язык", "русский", "dil", "türkçe",
+    ),
+    "signing" to listOf(
+        "التوقيع", "المفتاح", "مفاتيح", "sign", "key", "jks", "p12", "v1", "v2", "v3",
+        "подпись", "ключ", "imza", "anahtar",
+    ),
+    "engine" to listOf(
+        "المحرك", "متقدم", "اختبار سريع", "محاذاة", "crc", "silent", "engine",
+        "движок", "проверка", "motor", "hızlı",
+    ),
+    "backup" to listOf(
+        "النسخ", "الاحتياطي", "تصدير", "استيراد", "backup", "export", "import",
+        "резервная", "экспорт", "импорт", "yedek", "dışa", "içe",
+    ),
+    "privacy" to listOf(
+        "الخصوصية", "بيانات", "إنترنت", "privacy", "data",
+        "приватность", "данные", "gizlilik", "veri",
+    ),
 )
 
 @Composable
@@ -133,7 +155,7 @@ fun SettingsScreen(
     fun shown(id: String): Boolean = id in visible
 
     Column(Modifier.fillMaxSize()) {
-        GlassTopBar(title = "الإعدادات", collapsed = true, onBack = onBack)
+        GlassTopBar(title = stringResource(R.string.settings_title), collapsed = true, onBack = onBack)
         Column(
             Modifier
                 .weight(1f)
@@ -143,7 +165,7 @@ fun SettingsScreen(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("ابحث في الإعدادات…") },
+                placeholder = { Text(stringResource(R.string.settings_search_hint)) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier
@@ -152,18 +174,18 @@ fun SettingsScreen(
             )
             if (visible.isEmpty()) {
                 Spacer(Modifier.height(Space.md))
-                DisabledNote("لا إعداد يطابق «$query». جرّب كلمة أقصر مثل «توقيع» أو «مظهر».")
+                DisabledNote(stringResource(R.string.settings_no_match, query))
             }
 
             if (shown("theme")) {
                 Spacer(Modifier.height(Space.lg))
-                SectionTitle("المظهر")
+                SectionTitle(stringResource(R.string.settings_theme))
                 Spacer(Modifier.height(Space.xs))
                 HaqinSegmentedRow(
                     options = listOf(
-                        ThemeMode.LIGHT to "فاتح",
-                        ThemeMode.DARK to "داكن",
-                        ThemeMode.SYSTEM to "النظام",
+                        ThemeMode.LIGHT to stringResource(R.string.theme_light),
+                        ThemeMode.DARK to stringResource(R.string.theme_dark),
+                        ThemeMode.SYSTEM to stringResource(R.string.theme_system),
                     ),
                     selected = settings?.theme,
                     onSelect = { viewModel.setTheme(it) },
@@ -172,126 +194,123 @@ fun SettingsScreen(
 
             if (shown("language")) {
                 Spacer(Modifier.height(Space.lg))
-                SectionTitle("اللغة")
+                SectionTitle(stringResource(R.string.settings_language))
                 Spacer(Modifier.height(Space.xs))
-                HaqinSegmentedRow(
-                    options = listOf("ar" to "العربية", "en" to "English"),
+                HaqinChoiceGrid(
+                    options = AppLanguage.entries.map { it.tag to stringResource(it.labelRes) },
                     selected = settings?.language,
                     onSelect = { viewModel.setLanguage(it) },
                 )
-                if (settings?.language == "en") {
-                    Spacer(Modifier.height(Space.xs))
-                    DisabledNote(
-                        "الشاشات معرّبة بالكامل اليوم؛ اختيار الإنجليزية يغيّر تنسيق الأرقام والتواريخ " +
-                            "فقط حتى تُترجم النصوص. لن تظهر نصوص إنجليزية ناقصة.",
-                    )
-                }
+                Spacer(Modifier.height(Space.xs))
+                DisabledNote(stringResource(R.string.settings_language_applies))
             }
 
             if (shown("signing")) {
                 Spacer(Modifier.height(Space.lg))
-                SectionTitle("مفاتيح التوقيع")
+                SectionTitle(stringResource(R.string.settings_signing_keys))
                 Spacer(Modifier.height(Space.xs))
                 HaqinCard {
                     Text(
-                        settings?.defaultKeyAlias?.let { "المفتاح الحالي: $it" }
-                            ?: "المفتاح الافتراضي (يُنشأ تلقائياً)",
+                        settings?.defaultKeyAlias?.let {
+                            stringResource(R.string.settings_current_key, it)
+                        } ?: stringResource(R.string.settings_default_key),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Spacer(Modifier.height(Space.xxs))
                     Text(
                         settings?.defaultKeyPath
-                            ?: "لا يوجد ملف مخصص — يُستخدم مفتاح التطبيق الداخلي.",
+                            ?: stringResource(R.string.settings_no_custom_key),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(Space.sm))
-                    Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                        HaqinSecondaryButton("إنشاء مفتاح", { showCreateKey = true }, Modifier.weight(1f))
-                        HaqinSecondaryButton(
-                            "استيراد JKS/P12",
-                            { keyPicker.launch(arrayOf("*/*")) },
-                            Modifier.weight(1f),
-                        )
-                    }
+                    HaqinSecondaryButton(
+                        stringResource(R.string.settings_create_key),
+                        { showCreateKey = true },
+                        Modifier.fillMaxWidth(),
+                    )
                     Spacer(Modifier.height(Space.xs))
                     HaqinSecondaryButton(
-                        "العودة للمفتاح الافتراضي",
+                        stringResource(R.string.settings_import_key),
+                        { keyPicker.launch(arrayOf("*/*")) },
+                        Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(Space.xs))
+                    HaqinSecondaryButton(
+                        stringResource(R.string.settings_reset_key),
                         { viewModel.ensureDefaultKey() },
                         Modifier.fillMaxWidth(),
                     )
                 }
 
                 Spacer(Modifier.height(Space.xs))
-                Text("مخططات التوقيع", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.settings_sign_schemes), style = MaterialTheme.typography.labelLarge)
                 HaqinCard {
                     val v1 = settings?.signV1 == true
                     val v2 = settings?.signV2 != false
                     val v3 = settings?.signV3 != false
                     ToggleRow(
                         "v1 (JAR)",
-                        "لأندرويد 6 وأقدم؛ لا يُستخدم فعلياً عند minSdk 24 وما فوق.",
+                        stringResource(R.string.sign_v1_note),
                         v1,
                     ) { value -> viewModel.setSignSchemes(value, v2, v3) }
                     ToggleRow(
                         "v2 (APK Signature Scheme)",
-                        "الأساس على أندرويد 7+؛ يبقى مفعّلاً كحد أدنى ولا يمكن إيقافه.",
+                        stringResource(R.string.sign_v2_note),
                         v2,
                     ) { value -> viewModel.setSignSchemes(v1, value, v3) }
                     ToggleRow(
-                        "v3 (تدوير المفاتيح)",
-                        "يسمح بتغيير المفتاح مستقبلاً بلا فقدان التحديثات.",
+                        stringResource(R.string.sign_v3_label),
+                        stringResource(R.string.sign_v3_note),
                         v3,
                     ) { value -> viewModel.setSignSchemes(v1, v2, value) }
                     if (!v2 || (settings?.signV2 == false)) {
-                        DisabledNote(
-                            "أوقفت v2 ثم أُعيد تشغيله تلقائياً: الحزمة بلا v2 لا تُثبَّت على أندرويد 7+.",
-                        )
+                        DisabledNote(stringResource(R.string.sign_v2_forced))
                     }
                 }
             }
 
             if (shown("engine")) {
                 Spacer(Modifier.height(Space.lg))
-                SectionTitle("المحرك المتقدم")
+                SectionTitle(stringResource(R.string.settings_engine))
                 Spacer(Modifier.height(Space.xs))
                 HaqinCard {
                     ToggleRow(
-                        "اختبار سريع",
-                        "يتخطى فحص CRC الكامل لتسريع التحقق.",
+                        stringResource(R.string.settings_quick_test),
+                        stringResource(R.string.settings_quick_test_note),
                         settings?.quickTest == true,
                     ) { viewModel.setQuickTest(it) }
                     ToggleRow(
-                        "الاحتفاظ بمجلد العمل",
-                        "يبقي الملفات الوسيطة لتشخيص المشاكل.",
+                        stringResource(R.string.settings_keep_workspace),
+                        stringResource(R.string.settings_keep_workspace_note),
                         settings?.keepWorkspace == true,
                     ) { viewModel.setKeepWorkspace(it) }
                     ToggleRow(
-                        "محاذاة 16KB للمكتبات",
-                        "مطلوبة لأجهزة Android الحديثة ذات الصفحات 16KB.",
+                        stringResource(R.string.settings_align16),
+                        stringResource(R.string.settings_align16_note),
                         settings?.pageAlignment16k == true,
                     ) { viewModel.setAlign16k(it) }
                     ToggleRow(
-                        "فحص CRC عند التحقق",
-                        "يفحص سلامة كل مدخل قبل التسليم.",
+                        stringResource(R.string.settings_verify_crc),
+                        stringResource(R.string.settings_verify_crc_note),
                         settings?.verifyCrc == true,
                     ) { viewModel.setVerifyCrc(it) }
                     ToggleRow(
-                        "تثبيت صامت",
-                        "يثبّت الناتج بلا نافذة تأكيد عبر Shizuku أو الجذر، ويعود للتثبيت العادي إن تعذّر.",
+                        stringResource(R.string.settings_silent_install),
+                        stringResource(R.string.settings_silent_install_note),
                         settings?.silentInstall == true,
                     ) { viewModel.setSilentInstall(it) }
                     if (settings?.silentInstall == true) {
                         val status by viewModel.silentStatus.collectAsStateSafe()
                         LaunchedEffect(Unit) { viewModel.refreshSilentStatus() }
                         Text(
-                            status.ifBlank { "جارٍ الفحص…" },
+                            silentStatusText(status),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(Space.xs))
                         HaqinSecondaryButton(
-                            "طلب إذن Shizuku",
+                            stringResource(R.string.settings_request_shizuku),
                             {
                                 viewModel.requestShizukuPermission()
                                 viewModel.refreshSilentStatus()
@@ -304,42 +323,37 @@ fun SettingsScreen(
 
             if (shown("backup")) {
                 Spacer(Modifier.height(Space.lg))
-                SectionTitle("النسخ الاحتياطي للإعدادات")
+                SectionTitle(stringResource(R.string.settings_backup))
                 Spacer(Modifier.height(Space.xs))
                 HaqinCard {
                     Text(
-                        "ملف JSON يحوي اختياراتك (المظهر، اللغة، التوقيع، المحرك) دون مفاتيح خاصة أو " +
-                            "معرّفات — يمكن نقله بين أجهزتك.",
+                        stringResource(R.string.settings_backup_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(Space.sm))
                     FlowChipRow {
-                        StyleChip("تصدير JSON", selected = false) {
+                        StyleChip(stringResource(R.string.settings_export_json), selected = false) {
                             viewModel.exportBackup { ready ->
                                 pendingExport = ready
                                 exportLauncher.launch("haqin-settings.json")
                             }
                         }
-                        StyleChip("استيراد JSON", selected = false) {
+                        StyleChip(stringResource(R.string.settings_import_json), selected = false) {
                             importLauncher.launch("application/json")
                         }
                     }
-                    DisabledNote(
-                        "الاستيراد جزئي: يُغيّر الحقول الموجودة في الملف فقط، ولا يمسّ مسار المفتاح " +
-                            "ولا موافقة الاستخدام.",
-                    )
+                    DisabledNote(stringResource(R.string.settings_import_note))
                 }
             }
 
             if (shown("privacy")) {
                 Spacer(Modifier.height(Space.lg))
-                SectionTitle("الخصوصية")
+                SectionTitle(stringResource(R.string.settings_privacy))
                 Spacer(Modifier.height(Space.xs))
                 HaqinCard {
                     Text(
-                        "لا يتصل التطبيق بالإنترنت، ولا يجمع تحليلات أو معرّفات. جميع الملفات تبقى داخل " +
-                            "مساحة التطبيق وتُحذف عند حذف المشروع.",
+                        stringResource(R.string.settings_privacy_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -358,11 +372,14 @@ fun SettingsScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            currentMessage,
+                            if (currentMessage == "need_scheme") stringResource(R.string.settings_need_scheme)
+                            else currentMessage,
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(1f),
                         )
-                        HaqinTextButton(onClick = { viewModel.consumeMessage() }) { Text("إخفاء") }
+                        HaqinTextButton(onClick = { viewModel.consumeMessage() }) {
+                            Text(stringResource(R.string.action_hide))
+                        }
                     }
                 }
             }
@@ -373,20 +390,20 @@ fun SettingsScreen(
     if (showCreateKey) {
         AlertDialog(
             onDismissRequest = { showCreateKey = false },
-            title = { Text("إنشاء مفتاح توقيع") },
+            title = { Text(stringResource(R.string.settings_create_key)) },
             text = {
                 Column {
                     OutlinedTextField(
                         value = alias,
                         onValueChange = { alias = it },
-                        label = { Text("اسم المفتاح (alias)") },
+                        label = { Text(stringResource(R.string.settings_key_alias)) },
                         singleLine = true,
                     )
                     Spacer(Modifier.height(Space.xs))
                     PasswordField(
                         value = password,
                         onValueChange = { password = it },
-                        label = "كلمة المرور (6 أحرف على الأقل)",
+                        label = stringResource(R.string.settings_key_password_rule),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -397,10 +414,12 @@ fun SettingsScreen(
                     alias = ""
                     password = ""
                     showCreateKey = false
-                }) { Text("إنشاء") }
+                }) { Text(stringResource(R.string.settings_create)) }
             },
             dismissButton = {
-                HaqinTextButton(onClick = { showCreateKey = false }) { Text("إلغاء") }
+                HaqinTextButton(onClick = { showCreateKey = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -409,11 +428,11 @@ fun SettingsScreen(
     if (pendingUri != null) {
         AlertDialog(
             onDismissRequest = { pendingKeyUri = null },
-            title = { Text("كلمة مرور المفتاح") },
+            title = { Text(stringResource(R.string.settings_key_password)) },
             text = {
                 Column {
                     Text(
-                        "يُقرأ المفتاح بكلمة المرور الخاصة به؛ لا تُخزَّن ولا تُرسَل.",
+                        stringResource(R.string.settings_key_password_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -421,14 +440,14 @@ fun SettingsScreen(
                     PasswordField(
                         value = keyPassword,
                         onValueChange = { keyPassword = it },
-                        label = "كلمة مرور keystore",
+                        label = stringResource(R.string.settings_keystore_password),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(Space.xs))
                     OutlinedTextField(
                         value = keyAlias,
                         onValueChange = { keyAlias = it },
-                        label = { Text("alias (اتركه فارغاً لاختيار الأول)") },
+                        label = { Text(stringResource(R.string.settings_alias_optional)) },
                         singleLine = true,
                     )
                 }
@@ -441,13 +460,26 @@ fun SettingsScreen(
                         keyPassword = ""
                         keyAlias = ""
                     }
-                }) { Text("استيراد") }
+                }) { Text(stringResource(R.string.settings_import)) }
             },
             dismissButton = {
-                HaqinTextButton(onClick = { pendingKeyUri = null }) { Text("إلغاء") }
+                HaqinTextButton(onClick = { pendingKeyUri = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
+}
+
+/** Maps the installer status code to the current language. */
+@Composable
+private fun silentStatusText(code: String): String = when (code) {
+    "shizuku_ready" -> stringResource(R.string.settings_silent_ready_shizuku)
+    "shizuku_permission" -> stringResource(R.string.settings_silent_permission)
+    "root_ready" -> stringResource(R.string.settings_silent_ready_root)
+    "shizuku_missing" -> stringResource(R.string.settings_silent_missing)
+    "unavailable" -> stringResource(R.string.settings_silent_unavailable)
+    else -> stringResource(R.string.settings_silent_checking)
 }
 
 @Composable
@@ -497,7 +529,8 @@ private fun PasswordField(
             IconButton(onClick = { revealed = !revealed }) {
                 Icon(
                     imageVector = if (revealed) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                    contentDescription = if (revealed) "إخفاء كلمة المرور" else "إظهار كلمة المرور",
+                    contentDescription = if (revealed) stringResource(R.string.settings_hide_password)
+                    else stringResource(R.string.settings_show_password),
                 )
             }
         },

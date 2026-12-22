@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.haqinpro.app.data.SettingsRepository
+import com.haqinpro.app.ui.locale.ProvideAppLanguage
 import com.haqinpro.app.ui.screens.SettingsScreen
 import com.haqinpro.app.ui.screens.matchingSettingsBlocks
 import com.haqinpro.app.ui.theme.HaqinTheme
@@ -67,7 +68,9 @@ class SettingsScreenTest {
 
     @Test
     fun search_narrows_the_page_and_explains_an_empty_result() {
-        compose.setContent { HaqinTheme { SettingsScreen(viewModel, onBack = {}) } }
+        compose.setContent {
+            HaqinTheme { ProvideAppLanguage("ar") { SettingsScreen(viewModel, onBack = {}) } }
+        }
         compose.waitForIdle()
         compose.onNodeWithText("المظهر").assertIsDisplayed()
 
@@ -82,7 +85,9 @@ class SettingsScreenTest {
 
     @Test
     fun searching_for_signing_hides_the_theme_card() {
-        compose.setContent { HaqinTheme { SettingsScreen(viewModel, onBack = {}) } }
+        compose.setContent {
+            HaqinTheme { ProvideAppLanguage("ar") { SettingsScreen(viewModel, onBack = {}) } }
+        }
         compose.waitForIdle()
 
         compose.onNodeWithTag("settings_search").performTextInput("sign")
@@ -94,7 +99,9 @@ class SettingsScreenTest {
 
     @Test
     fun the_backup_card_is_reachable_from_the_page() {
-        compose.setContent { HaqinTheme { SettingsScreen(viewModel, onBack = {}) } }
+        compose.setContent {
+            HaqinTheme { ProvideAppLanguage("ar") { SettingsScreen(viewModel, onBack = {}) } }
+        }
         compose.waitForIdle()
         compose.onNodeWithText("النسخ الاحتياطي للإعدادات").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("تصدير JSON").performScrollTo().assertIsDisplayed()

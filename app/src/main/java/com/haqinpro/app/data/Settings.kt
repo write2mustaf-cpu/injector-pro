@@ -27,6 +27,7 @@ data class AppSettings(
     val signV1: Boolean = true,
     val signV2: Boolean = true,
     val signV3: Boolean = true,
+    val protectionLevel: Int = 0,
 )
 
 class SettingsRepository(private val store: DataStore<Preferences>) {
@@ -44,6 +45,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             autoBackup = prefs[KEY_AUTO_BACKUP] ?: true,
             verifyCrc = prefs[KEY_VERIFY_CRC] ?: true,
             silentInstall = prefs[KEY_SILENT_INSTALL] ?: false,
+            protectionLevel = prefs[KEY_PROTECTION] ?: 0,
             signV1 = prefs[KEY_SIGN_V1] ?: true,
             signV2 = prefs[KEY_SIGN_V2] ?: true,
             signV3 = prefs[KEY_SIGN_V3] ?: true,
@@ -78,6 +80,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         it[KEY_SIGN_V2] = v2
         it[KEY_SIGN_V3] = v3
         if (!v1 && !v2 && !v3) it[KEY_SIGN_V2] = true
+    }
+
+    /** Protection level applied to the next build (0..3, see ProtectionLevel). */
+    suspend fun setProtectionLevel(level: Int) = store.edit {
+        it[KEY_PROTECTION] = level.coerceIn(0, 3)
     }
 
     /** Serialises the user's choices as a portable JSON document. */
@@ -126,6 +133,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val KEY_SILENT_INSTALL = booleanPreferencesKey("silent_install")
         private val KEY_AUTO_BACKUP = booleanPreferencesKey("auto_backup")
         private val KEY_VERIFY_CRC = booleanPreferencesKey("verify_crc")
+        private val KEY_PROTECTION = androidx.datastore.preferences.core.intPreferencesKey("protection_level")
         private val KEY_SIGN_V1 = booleanPreferencesKey("sign_v1")
         private val KEY_SIGN_V2 = booleanPreferencesKey("sign_v2")
         private val KEY_SIGN_V3 = booleanPreferencesKey("sign_v3")

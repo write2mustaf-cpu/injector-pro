@@ -1,5 +1,7 @@
 package com.haqinpro.app.ui.studio
 
+import com.haqinpro.app.R
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,45 +107,49 @@ fun HaqinActionButton(
 }
 
 /** Every button type offered by the single "add button" menu. */
-enum class ButtonPreset(val label: String) {
-    CLOSE("زر إغلاق"),
-    LINK("زر رابط"),
-    CALL("زر اتصال"),
-    COPY("زر نسخ نص"),
-    PACKAGE("زر فتح تطبيق"),
-    SNOOZE("زر تأجيل"),
-    ACTIVITY("زر شاشة داخلية"),
-    BROADCAST("زر Broadcast"),
-    SHARE("زر مشاركة"),
-    RATE("زر تقييم"),
-    EXIT("زر إغلاق التطبيق"),
-    SAVED("زر «لا تُظهر مجدداً»"),
+enum class ButtonPreset(val labelRes: Int) {
+    CLOSE(R.string.button_preset_close),
+    LINK(R.string.button_preset_link),
+    CALL(R.string.button_preset_call),
+    COPY(R.string.button_preset_copy),
+    PACKAGE(R.string.button_preset_package),
+    SNOOZE(R.string.button_preset_snooze),
+    ACTIVITY(R.string.button_preset_activity),
+    BROADCAST(R.string.button_preset_broadcast),
+    SHARE(R.string.button_preset_share),
+    RATE(R.string.button_preset_rate),
+    EXIT(R.string.button_preset_exit),
+    SAVED(R.string.button_preset_saved),
     ;
 
+    @Composable
+    fun label(): String = stringResource(labelRes)
+
+    @Composable
     fun create(): DialogButtonSpec = when (this) {
-        CLOSE -> DialogButtonSpec("إغلاق", ButtonAction.DISMISS, "", ButtonStyle.PRIMARY,
+        CLOSE -> DialogButtonSpec(stringResource(R.string.action_dismiss), ButtonAction.DISMISS, "", ButtonStyle.PRIMARY,
             events = listOf(EventSpec(EventType.CLOSE)))
-        LINK -> DialogButtonSpec("زيارة الرابط", ButtonAction.URL, "https://example.com", ButtonStyle.PRIMARY,
+        LINK -> DialogButtonSpec(stringResource(R.string.button_text_visit), ButtonAction.URL, "https://example.com", ButtonStyle.PRIMARY,
             events = listOf(EventSpec(EventType.URL, "https://example.com"), EventSpec(EventType.CLOSE)))
-        CALL -> DialogButtonSpec("اتصال", ButtonAction.DISMISS, "", ButtonStyle.SECONDARY,
+        CALL -> DialogButtonSpec(stringResource(R.string.button_text_call), ButtonAction.DISMISS, "", ButtonStyle.SECONDARY,
             events = listOf(EventSpec(EventType.CALL, "+966500000000"), EventSpec(EventType.CLOSE)))
-        COPY -> DialogButtonSpec("نسخ الكود", ButtonAction.DISMISS, "", ButtonStyle.SECONDARY,
+        COPY -> DialogButtonSpec(stringResource(R.string.button_text_copy), ButtonAction.DISMISS, "", ButtonStyle.SECONDARY,
             events = listOf(EventSpec(EventType.COPY, "HAQIN-PRO"), EventSpec(EventType.CLOSE)))
-        PACKAGE -> DialogButtonSpec("فتح التطبيق", ButtonAction.DISMISS, "", ButtonStyle.SECONDARY,
+        PACKAGE -> DialogButtonSpec(stringResource(R.string.button_text_open_app), ButtonAction.DISMISS, "", ButtonStyle.SECONDARY,
             events = listOf(EventSpec(EventType.PACKAGE, "com.android.vending", "")))
-        SNOOZE -> DialogButtonSpec("لاحقاً", ButtonAction.DISMISS, "", ButtonStyle.SECONDARY,
+        SNOOZE -> DialogButtonSpec(stringResource(R.string.button_text_later), ButtonAction.DISMISS, "", ButtonStyle.SECONDARY,
             events = listOf(EventSpec(EventType.SNOOZE, "3600", "2")))
-        ACTIVITY -> DialogButtonSpec("متابعة", ButtonAction.ACTIVITY, "", ButtonStyle.PRIMARY,
+        ACTIVITY -> DialogButtonSpec(stringResource(R.string.action_continue), ButtonAction.ACTIVITY, "", ButtonStyle.PRIMARY,
             events = listOf(EventSpec(EventType.ACTIVITY, ""), EventSpec(EventType.CLOSE)))
-        BROADCAST -> DialogButtonSpec("إرسال حدث", ButtonAction.DISMISS, "", ButtonStyle.SECONDARY,
+        BROADCAST -> DialogButtonSpec(stringResource(R.string.button_text_broadcast), ButtonAction.DISMISS, "", ButtonStyle.SECONDARY,
             events = listOf(EventSpec(EventType.BROADCAST, "com.example.EVENT"), EventSpec(EventType.CLOSE)))
-        SHARE -> DialogButtonSpec("مشاركة", ButtonAction.SHARE, "", ButtonStyle.SECONDARY,
+        SHARE -> DialogButtonSpec(stringResource(R.string.button_text_share), ButtonAction.SHARE, "", ButtonStyle.SECONDARY,
             events = listOf(EventSpec(EventType.SHARE, "")))
-        RATE -> DialogButtonSpec("تقييم", ButtonAction.RATE, "", ButtonStyle.SECONDARY,
+        RATE -> DialogButtonSpec(stringResource(R.string.button_text_rate), ButtonAction.RATE, "", ButtonStyle.SECONDARY,
             events = listOf(EventSpec(EventType.RATE), EventSpec(EventType.CLOSE)))
-        EXIT -> DialogButtonSpec("خروج", ButtonAction.EXIT, "", ButtonStyle.SECONDARY,
+        EXIT -> DialogButtonSpec(stringResource(R.string.button_text_exit), ButtonAction.EXIT, "", ButtonStyle.SECONDARY,
             events = listOf(EventSpec(EventType.EXIT)))
-        SAVED -> DialogButtonSpec("لا تُظهر مجدداً", ButtonAction.DISMISS, "", ButtonStyle.SECONDARY,
+        SAVED -> DialogButtonSpec(stringResource(R.string.button_text_saved), ButtonAction.DISMISS, "", ButtonStyle.SECONDARY,
             events = listOf(EventSpec(EventType.SAVE, "done", "", key = "never_again"), EventSpec(EventType.CLOSE)))
     }
 }
@@ -159,9 +166,9 @@ fun DialogButtonsTab(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("أزرار الدايلوك", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.studio_section_buttons), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${dialog.buttons.size} من 3 · لكل زر سلسلة أحداث مستقلة",
+                    stringResource(R.string.button_chain_note, dialog.buttons.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -174,19 +181,18 @@ fun DialogButtonsTab(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(Space.xxs))
-                    Text("إضافة زر")
+                    Text(stringResource(R.string.button_add))
                 }
                 DropdownMenu(expanded = addOpen, onDismissRequest = { addOpen = false }) {
                     ButtonPreset.entries.forEach { preset ->
+                        val created = preset.create()
                         DropdownMenuItem(
-                            text = { Text(preset.label) },
+                            text = { Text(preset.label()) },
                             onClick = {
                                 addOpen = false
                                 update { current ->
                                     val d = current.dialog ?: return@update current
-                                    current.copy(
-                                        dialog = d.copy(buttons = d.buttons + preset.create()),
-                                    )
+                                    current.copy(dialog = d.copy(buttons = d.buttons + created))
                                 }
                             },
                             modifier = Modifier.testTag("preset_${preset.name}"),
@@ -198,7 +204,7 @@ fun DialogButtonsTab(
 
         if (dialog.buttons.isEmpty()) {
             Text(
-                "لا أزرار. أضف زراً من القائمة أعلاه — كل نوع يجهّز سلسلة أحداث جاهزة.",
+                stringResource(R.string.button_empty),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -260,56 +266,56 @@ private fun ButtonCard(
         Column(Modifier.padding(Space.sm), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "${index + 1}. ${button.label.ifBlank { "زر بلا نص" }}",
+                    "${index + 1}. ${button.label.ifBlank { stringResource(R.string.studio_button_no_text) }}",
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 HaqinIconButton(onClick = { onMove(-1) }, enabled = index > 0) {
-                    Icon(Icons.Rounded.ArrowUpward, contentDescription = "تقديم الزر")
+                    Icon(Icons.Rounded.ArrowUpward, contentDescription = stringResource(R.string.button_move_up))
                 }
                 HaqinIconButton(onClick = { onMove(1) }, enabled = index < lastIndex) {
-                    Icon(Icons.Rounded.ArrowDownward, contentDescription = "تأخير الزر")
+                    Icon(Icons.Rounded.ArrowDownward, contentDescription = stringResource(R.string.button_move_down))
                 }
                 HaqinTextButton(
                     onClick = { expanded = !expanded },
                     modifier = Modifier.testTag("toggle_button_$index"),
                 ) {
-                    Text(if (expanded) "إخفاء" else "تحرير")
+                    Text(if (expanded) stringResource(R.string.action_hide) else stringResource(R.string.action_edit))
                 }
                 HaqinIconButton(
                     onClick = onRemove,
                     modifier = Modifier.testTag("remove_button_$index"),
                 ) {
-                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف الزر")
+                    Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.button_delete))
                 }
             }
             if (expanded) {
                 OutlinedTextField(
                     value = button.label,
                     onValueChange = { onChange(button.copy(label = it)) },
-                    label = { Text("نص الزر") },
+                    label = { Text(stringResource(R.string.studio_field_button_text)) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("button_label_$index"),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    StyleChip("أساسي", button.style == ButtonStyle.PRIMARY) {
+                    StyleChip(stringResource(R.string.button_style_primary), button.style == ButtonStyle.PRIMARY) {
                         onChange(button.copy(style = ButtonStyle.PRIMARY))
                     }
-                    StyleChip("ثانوي", button.style == ButtonStyle.SECONDARY) {
+                    StyleChip(stringResource(R.string.button_style_secondary), button.style == ButtonStyle.SECONDARY) {
                         onChange(button.copy(style = ButtonStyle.SECONDARY))
                     }
                 }
                 Text(
-                    "${button.chain().size} حدث للنقرة · ${button.longEvents.size} للنقرة المطوّلة",
+                    stringResource(R.string.button_chain_summary, button.chain().size, button.longEvents.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 HaqinTextButton(onClick = { onEditEvents() }, modifier = Modifier.testTag("edit_events_$index")) {
-                    Text("تحرير الأحداث في قسم «الأحداث»")
+                    Text(stringResource(R.string.button_edit_events_hint))
                 }
             }
         }

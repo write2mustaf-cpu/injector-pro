@@ -75,6 +75,11 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun taskRegistry(): com.haqinpro.engine.tasks.TaskRegistry =
+        com.haqinpro.engine.tasks.TaskRegistry()
+
+    @Provides
+    @Singleton
     fun keyStoreManager(@ApplicationContext context: Context): KeyStoreManager =
         KeyStoreManager(File(context.filesDir, "keys"))
 
@@ -114,6 +119,7 @@ object AppModule {
     @Provides
     @Singleton
     fun engineFacade(
+        @ApplicationContext context: Context,
         pipeline: Pipeline,
         logger: EngineLogger,
         keyStoreManager: KeyStoreManager,
@@ -122,6 +128,7 @@ object AppModule {
         workspace: Workspace,
         installer: ApkInstaller,
     ): EngineFacade = EngineFacade(
+        context = context,
         pipeline = pipeline,
         logger = logger,
         keyStoreManager = keyStoreManager,

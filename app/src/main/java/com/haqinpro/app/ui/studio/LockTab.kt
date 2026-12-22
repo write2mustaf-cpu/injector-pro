@@ -1,5 +1,7 @@
 package com.haqinpro.app.ui.studio
 
+import com.haqinpro.app.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +15,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +49,7 @@ fun LockTab(
     issues: List<SpecIssue> = emptyList(),
 ) {
     val lock = spec.lock
+    val context = LocalContext.current
     var password by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -77,9 +82,9 @@ fun LockTab(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("قفل بكلمة مرور", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "شاشة قفل كاملة تُعرض قبل أي شاشة في التطبيق الهدف.",
+                    stringResource(R.string.lock_intro),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -93,7 +98,7 @@ fun LockTab(
 
         if (!lock.enabled) {
             Text(
-                "القفل معطّل. فعّله لطلب كلمة مرور عند تشغيل التطبيق المستهدف.",
+                stringResource(R.string.lock_off_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = Space.sm),
@@ -102,25 +107,25 @@ fun LockTab(
         }
 
         Spacer(Modifier.height(Space.xs))
-        Text("وضع القفل", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.lock_field_mode), style = MaterialTheme.typography.labelLarge)
         FlowChipRow {
-            StyleChip("مرة لكل جلسة", lock.mode == LockMode.SESSION) {
+            StyleChip(stringResource(R.string.studio_once_per_session), lock.mode == LockMode.SESSION) {
                 write { it.copy(mode = LockMode.SESSION) }
             }
-            StyleChip("دائم (كل فتح)", lock.mode == LockMode.ALWAYS) {
+            StyleChip(stringResource(R.string.lock_mode_permanent), lock.mode == LockMode.ALWAYS) {
                 write { it.copy(mode = LockMode.ALWAYS) }
             }
         }
 
-        Text("نوع الإدخال", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.lock_field_input), style = MaterialTheme.typography.labelLarge)
         FlowChipRow {
-            StyleChip("أرقام", lock.inputType == LockInputType.NUMERIC) {
+            StyleChip(stringResource(R.string.lock_input_digits), lock.inputType == LockInputType.NUMERIC) {
                 write { it.copy(inputType = LockInputType.NUMERIC) }
             }
-            StyleChip("نص", lock.inputType == LockInputType.TEXT) {
+            StyleChip(stringResource(R.string.lock_input_text), lock.inputType == LockInputType.TEXT) {
                 write { it.copy(inputType = LockInputType.TEXT) }
             }
-            StyleChip("نمط", lock.inputType == LockInputType.PATTERN) {
+            StyleChip(stringResource(R.string.lock_input_pattern), lock.inputType == LockInputType.PATTERN) {
                 write { it.copy(inputType = LockInputType.PATTERN) }
             }
         }
@@ -128,14 +133,14 @@ fun LockTab(
         OutlinedTextField(
             value = lock.title,
             onValueChange = { value -> write { it.copy(title = value) } },
-            label = { Text("عنوان القفل") },
+            label = { Text(stringResource(R.string.lock_field_title)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
             value = lock.subtitle,
             onValueChange = { value -> write { it.copy(subtitle = value) } },
-            label = { Text("السطر التوضيحي") },
+            label = { Text(stringResource(R.string.lock_field_subtitle)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -146,7 +151,7 @@ fun LockTab(
                 password = value
                 deriveAndStore(value, forAnswer = false)
             },
-            label = { Text(if (lock.hasPassword) "كلمة مرور جديدة (محفوظة حالياً)" else "كلمة المرور") },
+            label = { Text(if (lock.hasPassword) stringResource(R.string.lock_field_password_new) else stringResource(R.string.lock_field_password)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(
@@ -158,11 +163,11 @@ fun LockTab(
             supportingText = {
                 Text(
                     when {
-                        busy -> "يُشفّر…"
+                        busy -> stringResource(R.string.lock_encrypting)
                         passwordIssue != null && !lock.hasPassword ->
-                            "${passwordIssue.messageAr} — ${passwordIssue.hintAr}"
-                        lock.hasPassword -> "تُخزَّن بصمة PBKDF2 فقط (${lock.iterations} دورة) — لا نص صريح."
-                        else -> "اكتب كلمة المرور لتفعيل القفل."
+                            passwordIssue.titleAndHint(context)
+                        lock.hasPassword -> stringResource(R.string.lock_pbkdf2_note, lock.iterations)
+                        else -> stringResource(R.string.lock_password_hint)
                     }
                 )
             },
@@ -173,9 +178,14 @@ fun LockTab(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("محاولات قبل التصعيد", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.lock_field_attempts), style = MaterialTheme.typography.labelLarge)
                 Text(
-                    "المهلة: ${lock.lockoutStepsSeconds.joinToString(" → ") { "${it}ث" }}",
+                    stringResource(
+                        R.string.lock_ladder_summary,
+                        lock.lockoutStepsSeconds.joinToString(" → ") {
+                            context.getString(R.string.lock_ladder_step, it)
+                        },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -195,13 +205,13 @@ fun LockTab(
                     .mapNotNull { it.trim().toIntOrNull()?.coerceIn(0, 3600) }
                 write { it.copy(lockoutStepsSeconds = steps.ifEmpty { listOf(5) }) }
             },
-            label = { Text("سلّم المهلة بالثواني (مفصولة بفاصلة)") },
+            label = { Text(stringResource(R.string.lock_field_ladder)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("إغلاق التطبيق بعد استنفاد المحاولات", modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.lock_exit_after_attempts), modifier = Modifier.weight(1f))
             Switch(
                 checked = lock.exitAfterAttempts,
                 onCheckedChange = { value -> write { it.copy(exitAfterAttempts = value) } },
@@ -209,9 +219,9 @@ fun LockTab(
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("فتح بالبصمة", modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.lock_biometric), modifier = Modifier.weight(1f))
                 Text(
-                    "متاح على Android 9+، ويُضاف إذن USE_BIOMETRIC تلقائياً.",
+                    stringResource(R.string.lock_biometric_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -225,24 +235,24 @@ fun LockTab(
         OutlinedTextField(
             value = lock.errorText,
             onValueChange = { value -> write { it.copy(errorText = value) } },
-            label = { Text("رسالة الخطأ") },
+            label = { Text(stringResource(R.string.lock_field_error)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
             value = lock.remainingTemplate,
             onValueChange = { value -> write { it.copy(remainingTemplate = value) } },
-            label = { Text("نص المحاولات المتبقية ({n} = العدد)") },
+            label = { Text(stringResource(R.string.lock_field_attempts_text)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
 
         Spacer(Modifier.height(Space.sm))
-        Text("نسيت كلمة المرور", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.lock_forgot), style = MaterialTheme.typography.titleSmall)
         OutlinedTextField(
             value = lock.forgotQuestion,
             onValueChange = { value -> write { it.copy(forgotQuestion = value) } },
-            label = { Text("سؤال الأمان") },
+            label = { Text(stringResource(R.string.lock_field_question)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -252,16 +262,16 @@ fun LockTab(
                 answer = value
                 deriveAndStore(value, forAnswer = true)
             },
-            label = { Text(if (lock.hasForgotAnswer) "جواب جديد (محفوظ حالياً)" else "الجواب") },
+            label = { Text(if (lock.hasForgotAnswer) stringResource(R.string.lock_field_answer_new) else stringResource(R.string.lock_field_answer)) },
             singleLine = true,
             isError = answerIssue != null && !lock.hasForgotAnswer,
-            supportingText = { answerIssue?.let { Text("${it.messageAr} — ${it.hintAr}") } },
+            supportingText = { answerIssue?.let { Text(it.titleAndHint(context)) } },
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
             value = lock.forgotUrl,
             onValueChange = { value -> write { it.copy(forgotUrl = value) } },
-            label = { Text("رابط دعم بديل (اختياري)") },
+            label = { Text(stringResource(R.string.lock_field_support)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -269,24 +279,24 @@ fun LockTab(
         Spacer(Modifier.height(Space.xs))
         AdvancedBlock(expanded = advanced, onToggle = { advanced = !advanced }) {
             ColorField(
-                label = "خلفية القفل",
+                label = stringResource(R.string.lock_field_background),
                 value = lock.backgroundColor,
                 presets = listOf("#221B14", "#1F1A15", "#FFFFFF", "#FBF6EC"),
             ) { hex -> write { it.copy(backgroundColor = hex) } }
             ColorField(
-                label = "نص القفل",
+                label = stringResource(R.string.lock_field_text),
                 value = lock.textColor,
                 presets = listOf("#FFFDF8", "#2B2118", "#C4B4A1"),
             ) { hex -> write { it.copy(textColor = hex) } }
             ColorField(
-                label = "لون القفل الأساسي",
+                label = stringResource(R.string.lock_field_accent),
                 value = lock.accentColor,
                 presets = listOf("#D9733B", "#6B7F4E", "#B3402F", "#3B6EA5"),
             ) { hex -> write { it.copy(accentColor = hex) } }
             OutlinedTextField(
                 value = lock.iconEmoji,
                 onValueChange = { value -> write { it.copy(iconEmoji = value.take(2)) } },
-                label = { Text("أيقونة القفل (إيموجي)") },
+                label = { Text(stringResource(R.string.lock_field_icon)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -297,7 +307,7 @@ fun LockTab(
                         write { it.copy(iterations = value.coerceIn(10_000, 600_000)) }
                     }
                 },
-                label = { Text("دورات PBKDF2 (100000 أو أكثر)") },
+                label = { Text(stringResource(R.string.lock_field_iterations)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )

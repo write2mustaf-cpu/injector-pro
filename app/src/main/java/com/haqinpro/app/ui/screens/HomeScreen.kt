@@ -9,12 +9,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,7 +32,9 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Verified
@@ -47,17 +52,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.haqinpro.app.R
 import com.haqinpro.app.data.ProjectEntity
-import com.haqinpro.app.ui.components.AccordionItem
 import com.haqinpro.app.ui.components.FeatureCard
 import com.haqinpro.app.ui.components.GlassTopBar
 import com.haqinpro.app.ui.components.HaqinCard
 import com.haqinpro.app.ui.components.HaqinPrimaryButton
 import com.haqinpro.app.ui.components.HaqinSecondaryButton
 import com.haqinpro.app.ui.components.SectionTitle
-import com.haqinpro.app.ui.components.StepCard
 import com.haqinpro.app.ui.theme.Space
 
 @Composable
@@ -66,7 +70,7 @@ fun HomeScreen(
     onStart: () -> Unit,
     onProjects: () -> Unit,
     onOpenProject: (ProjectEntity) -> Unit,
-    onHelp: () -> Unit,
+    onUltimate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -83,8 +87,8 @@ fun HomeScreen(
     ) {
         item {
             GlassTopBar(
-                title = "حاقن برو",
-                subtitle = "استوديو الحقن والتوقيع",
+                title = stringResource(R.string.app_name),
+                subtitle = stringResource(R.string.home_topbar_subtitle),
                 collapsed = collapsed,
                 actions = {
                     Box(
@@ -106,62 +110,69 @@ fun HomeScreen(
         }
         item { HeroSection(onStart = onStart, onProjects = onProjects) }
         item { Spacer(Modifier.height(Space.xl)) }
+        item { Spacer(Modifier.height(Space.xl)) }
         item {
             Column(Modifier.padding(horizontal = Space.screen)) {
-                SectionTitle("كيف يعمل")
+                SectionTitle(stringResource(R.string.home_features_title))
                 Spacer(Modifier.height(Space.md))
-                StepCard(
-                    0,
-                    "اختر التطبيق",
-                    "من التطبيقات المثبتة أو من ملف APK/APKS/XAPK على جهازك.",
-                )
-                Spacer(Modifier.height(Space.md))
-                StepCard(
-                    1,
-                    "صمّم الحقن",
-                    "دايلوك أو زر عائم، مع معاينة حية مطابقة للنتيجة النهائية.",
-                )
-                Spacer(Modifier.height(Space.md))
-                StepCard(
-                    2,
-                    "ابنِ وثبّت",
-                    "حقن، إعادة بناء، محاذاة، توقيع، تحقق، ثم تثبيت بخطوات واضحة.",
-                )
+                Row(
+                    Modifier.height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                ) {
+                    FeatureCard(
+                        Icons.Rounded.Bolt,
+                        stringResource(R.string.feature_safe_title),
+                        Modifier.weight(1f).fillMaxHeight(),
+                    )
+                    FeatureCard(
+                        Icons.Rounded.Verified,
+                        stringResource(R.string.feature_sign_title),
+                        Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
+                Spacer(Modifier.height(Space.sm))
+                Row(
+                    Modifier.height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                ) {
+                    FeatureCard(
+                        Icons.Rounded.Lock,
+                        stringResource(R.string.feature_privacy_title),
+                        Modifier.weight(1f).fillMaxHeight(),
+                    )
+                    FeatureCard(
+                        Icons.Rounded.Tune,
+                        stringResource(R.string.feature_control_title),
+                        Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
             }
         }
         item { Spacer(Modifier.height(Space.xl)) }
         item {
             Column(Modifier.padding(horizontal = Space.screen)) {
-                SectionTitle("المميزات")
-                Spacer(Modifier.height(Space.md))
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    FeatureCard(
-                        Icons.Rounded.Bolt,
-                        "حقن آمن",
-                        "حمولة مستقلة بلا اعتماديات، مع حماية من الانهيار.",
-                        Modifier.weight(1f),
-                    )
-                    FeatureCard(
-                        Icons.Rounded.Verified,
-                        "توقيع موثوق",
-                        "v1 و v2 و v3 مع تحقق نهائي قبل التسليم.",
-                        Modifier.weight(1f),
-                    )
-                }
+                SectionTitle(stringResource(R.string.home_advanced_title))
                 Spacer(Modifier.height(Space.sm))
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    FeatureCard(
-                        Icons.Rounded.Lock,
-                        "خصوصية كاملة",
-                        "بلا إنترنت، بلا تتبّع، كل شيء على جهازك.",
-                        Modifier.weight(1f),
-                    )
-                    FeatureCard(
-                        Icons.Rounded.Tune,
-                        "تحكم دقيق",
-                        "شروط العرض والتكرار والأزرار والإجراءات.",
-                        Modifier.weight(1f),
-                    )
+                HaqinCard(onClick = onUltimate) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Rounded.Memory,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Column(Modifier.weight(1f).padding(start = Space.sm)) {
+                            Text(
+                                stringResource(R.string.home_advanced_card_title),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                stringResource(R.string.home_advanced_card_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = null)
+                    }
                 }
             }
         }
@@ -169,7 +180,11 @@ fun HomeScreen(
             item { Spacer(Modifier.height(Space.xl)) }
             item {
                 Column(Modifier.padding(horizontal = Space.screen)) {
-                    SectionTitle("آخر المشاريع", action = "الكل", onAction = onProjects)
+                    SectionTitle(
+                        stringResource(R.string.home_recent_projects),
+                        action = stringResource(R.string.action_all),
+                        onAction = onProjects,
+                    )
                     Spacer(Modifier.height(Space.sm))
                 }
             }
@@ -179,30 +194,6 @@ fun HomeScreen(
                 }
             }
         }
-        item { Spacer(Modifier.height(Space.xl)) }
-        item {
-            Column(Modifier.padding(horizontal = Space.screen)) {
-                SectionTitle("الأسئلة الشائعة")
-                Spacer(Modifier.height(Space.sm))
-                AccordionItem(
-                    "هل أحتاج إنترنت؟",
-                    "لا. كل العمليات تتم محلياً: التحليل، الحقن، البناء، التوقيع والتحقق.",
-                    initiallyExpanded = true,
-                )
-                Spacer(Modifier.height(Space.xs))
-                AccordionItem(
-                    "لماذا يطلب حذف النسخة الأصلية؟",
-                    "لأن التوقيع يتغيّر. إن كان التطبيق الأصلي موقّعاً بمفتاح مختلف، سيطلب النظام حذفه أولاً — وهذا يعني فقدان بياناته.",
-                )
-                Spacer(Modifier.height(Space.xs))
-                AccordionItem(
-                    "هل تعمل الحماية مثل Jiagu؟",
-                    "بعض الحمايات تشفّر الكود وتمنع التعديل. المحلل يحذّرك قبل البدء بدل أن يفشل بصمت.",
-                )
-            }
-        }
-        item { Spacer(Modifier.height(Space.xl)) }
-        item { Footer(onHelp = onHelp) }
     }
 }
 
@@ -219,7 +210,8 @@ private fun HeroSection(onStart: () -> Unit, onProjects: () -> Unit) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(330.dp)
+                // A minimum, not a fixed height: the Russian and Turkish headlines need more room.
+                .heightIn(min = 330.dp)
                 .clip(RoundedCornerShape(32.dp))
                 .background(
                     Brush.linearGradient(
@@ -267,29 +259,36 @@ private fun HeroSection(onStart: () -> Unit, onProjects: () -> Unit) {
                         )
                         Spacer(Modifier.width(Space.xxs))
                         Text(
-                            "إصدار 1.0 · يعمل بالكامل دون إنترنت",
+                            stringResource(R.string.home_badge),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Spacer(Modifier.height(Space.md))
                     Text(
-                        "أضف لمستك\nعلى تطبيقك",
+                        stringResource(R.string.home_hero_title),
                         style = MaterialTheme.typography.displaySmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Spacer(Modifier.height(Space.sm))
                     Text(
-                        "دايلوك أنيق وزر عائم، بحقن آمن وتوقيع موثوق — كل ذلك على جهازك.",
+                        stringResource(R.string.home_hero_body),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(Space.lg))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        HaqinPrimaryButton("ابدأ التعديل", onStart)
-                        Spacer(Modifier.width(Space.sm))
-                        HaqinSecondaryButton("المشاريع", onProjects)
-                    }
+                    // Stacked, full width: side by side they clip the Russian and Turkish labels.
+                    HaqinPrimaryButton(
+                        stringResource(R.string.home_cta_start),
+                        onStart,
+                        Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(Space.xs))
+                    HaqinSecondaryButton(
+                        stringResource(R.string.home_cta_projects),
+                        onProjects,
+                        Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
@@ -323,44 +322,5 @@ private fun ProjectRow(project: ProjectEntity, onClick: () -> Unit) {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun Footer(onHelp: () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-            .padding(Space.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Rounded.Folder,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(Space.xs))
-            Text("حاقن برو", style = MaterialTheme.typography.titleMedium)
-        }
-        Spacer(Modifier.height(Space.xs))
-        Text(
-            "أداة محلية لتعديل التطبيقات التي تملكها. لا بيانات تُرسل خارج الجهاز.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(Space.sm))
-        Text(
-            "المساعدة والتشخيص",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClick = onHelp)
-                .padding(horizontal = Space.sm, vertical = Space.xs),
-        )
     }
 }

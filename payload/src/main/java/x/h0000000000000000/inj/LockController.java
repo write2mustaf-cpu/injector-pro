@@ -275,7 +275,11 @@ final class LockController {
                         activity.finishAffinity();
                         return;
                     }
+                    // The attempt that reaches the limit earns the last rung of the ladder; resetting
+                    // first would hand the harshest failure the mildest wait and restart the ladder.
+                    lockFor(spec, attempts, unlock, input);
                     attempts = 0;
+                    return;
                 }
                 lockFor(spec, attempts, unlock, input);
             }

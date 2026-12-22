@@ -144,6 +144,17 @@ class AndroidManifest(val document: AxmlDocument) {
     fun metaDataNames(): List<String> =
         application.childrenNamed("meta-data").mapNotNull { it.androidText("name") }
 
+    /** name -> value of every application meta-data entry that carries a value. */
+    fun metaData(): Map<String, String> = application.childrenNamed("meta-data")
+        .mapNotNull { element ->
+            val name = element.androidText("name") ?: return@mapNotNull null
+            val value = element.androidText("value")
+                ?: element.androidText("resource")?.let { "@$it" }
+                ?: return@mapNotNull null
+            name to value
+        }
+        .toMap()
+
     fun setExtractNativeLibs(value: Boolean) {
         application.setAndroidBoolean("extractNativeLibs", value)
     }

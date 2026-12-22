@@ -1,5 +1,8 @@
 package com.haqinpro.app.engine
 
+import android.content.Context
+import com.haqinpro.app.R
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.haqinpro.app.data.ProjectRepository
 import com.haqinpro.app.data.SettingsRepository
 import com.haqinpro.core.error.EngineException
@@ -80,6 +83,7 @@ data class BuildState(
  * persists every transition and exposes one observable build state.
  */
 class EngineFacade(
+    @ApplicationContext private val context: Context,
     private val pipeline: Pipeline,
     val logger: EngineLogger,
     private val keyStoreManager: KeyStoreManager,
@@ -114,7 +118,10 @@ class EngineFacade(
         cancelFlag.set(false)
         val request = pending
         if (request != null) {
-            _state.value = BuildState(projectId = request.projectId, message = "إعادة المحاولة…")
+            _state.value = BuildState(
+                projectId = request.projectId,
+                message = context.getString(R.string.eng_retry),
+            )
         }
     }
 
@@ -131,13 +138,20 @@ class EngineFacade(
     }
 
     suspend fun executePending(): BuildState {
-        val request = pending ?: return _state.value
+        val base = pending ?: return _state.value
         val settingsValue = runCatching { settings.settings.first() }.getOrNull()
-        _state.value = BuildState(projectId = request.projectId, running = true, message = "جارٍ البدء…")
+        val request = base.copy(
+            protection = com.haqinpro.core.model.ultimate.ProtectionLevel.of(settingsValue?.protectionLevel ?: 0),
+        )
+        _state.value = BuildState(
+            projectId = request.projectId,
+            running = true,
+            message = context.getString(R.string.eng_starting),
+        )
 
         val listener = object : StageListener {
             override fun onStage(stage: Stage, status: StageStatus, message: String, detail: String?) {
-                if (cancelFlag.get()) throw CancellationException("أُلغي بواسطة المستخدم")
+                if (cancelFlag.get()) throw CancellationException(context.getString(R.string.eng_cancelled))
                 _state.value = _state.value.copy(
                     stage = stage,
                     status = status,
@@ -152,6 +166,7 @@ class EngineFacade(
             .onFailure { logger.info("BACKUP", "تعذّر حفظ نسخة أصلية: ${it.message ?: "خطأ غير معروف"}") }
 
         return try {
+            logger.info("BUILD", "مستوى الحماية: ${request.protection.titleAr}")
             val result = pipeline.execute(request, listener)
             _state.value = _state.value.copy(
                 running = false,
@@ -159,13 +174,13 @@ class EngineFacade(
                 result = result,
                 stage = Stage.VERIFIED,
                 status = StageStatus.SUCCEEDED,
-                message = "تم البناء والتوقيع والتحقق بنجاح",
+                message = context.getString(R.string.eng_build_success),
             )
             projects.recordStage(
                 id = request.projectId,
                 stage = Stage.VERIFIED,
                 status = StageStatus.SUCCEEDED,
-                message = "الحزمة النهائية جاهزة",
+                message = context.getString(R.string.eng_package_ready),
                 detail = result.output.absolutePath,
                 outputPath = result.output.absolutePath,
             )

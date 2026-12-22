@@ -1,5 +1,6 @@
 package com.haqinpro.app.ui.screens
 
+import com.haqinpro.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haqinpro.app.ui.components.HaqinPrimaryButton
@@ -82,13 +84,13 @@ fun ConsentScreen(onAccept: () -> Unit) {
             }
             Spacer(Modifier.height(Space.lg))
             Text(
-                "حاقن برو",
+                stringResource(R.string.app_name),
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.height(Space.xs))
             Text(
-                "استوديو تعديل التطبيقات على جهازك",
+                stringResource(R.string.consent_subtitle),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -102,13 +104,13 @@ fun ConsentScreen(onAccept: () -> Unit) {
                     .background(MaterialTheme.colorScheme.surface)
                     .padding(Space.lg),
             ) {
-                Text("قبل أن تبدأ", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.consent_title), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(Space.sm))
                 listOf(
-                    "استخدم التطبيق لتعديل تطبيقات تملكها أو لديك إذن صريح بتعديلها فقط.",
-                    "لا يوفّر التطبيق أي وسيلة لتجاوز التراخيص أو الحمايات أو إخفاء سلوك.",
-                    "كل المعالجة تحدث محلياً على جهازك، دون إنترنت أو تحليلات أو تتبّع.",
-                    "التعديل يعيد توقيع الحزمة بمفتاحك، لذا قد تحتاج لحذف النسخة الأصلية أولاً.",
+                    R.string.consent_point_1,
+                    R.string.consent_point_2,
+                    R.string.consent_point_3,
+                    R.string.consent_point_4,
                 ).forEach { line ->
                     Row(Modifier.padding(vertical = Space.xxs)) {
                         Icon(
@@ -119,7 +121,7 @@ fun ConsentScreen(onAccept: () -> Unit) {
                         )
                         Spacer(Modifier.width(Space.xs))
                         Text(
-                            line,
+                            stringResource(line),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -147,20 +149,20 @@ fun ConsentScreen(onAccept: () -> Unit) {
                     colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary),
                 )
                 Text(
-                    "أفهم وأوافق على الاستخدام المسؤول",
+                    stringResource(R.string.consent_accept),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             Spacer(Modifier.height(Space.lg))
             HaqinPrimaryButton(
-                text = "ابدأ الآن",
+                text = stringResource(R.string.consent_start),
                 onClick = onAccept,
                 enabled = accepted,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(Space.md))
             Text(
-                "بالضغط على «ابدأ الآن» تُقرّ بمسؤوليتك الكاملة عن التطبيقات التي تعدّلها.",
+                stringResource(R.string.consent_footnote),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

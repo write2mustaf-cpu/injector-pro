@@ -1,5 +1,6 @@
 package com.haqinpro.app.ui.screens
 
+import com.haqinpro.app.R
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haqinpro.app.engine.EngineFacade
@@ -83,7 +85,7 @@ fun HelpScreen(
                                 copy.outputStream().use { output -> input.copyTo(output, 256 * 1024) }
                             } ?: throw EngineException(
                                 ErrorCode.INPUT_UNREADABLE,
-                                "لم يُعد النظام مسار قراءة للملف المختار",
+                                context.getString(R.string.vm2_no_read_path),
                             )
                             facade.diagnose(copy)
                         }
@@ -120,48 +122,49 @@ fun HelpScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        GlassTopBar(title = "المساعدة والتشخيص", collapsed = true, onBack = onBack)
+        GlassTopBar(title = stringResource(R.string.help_title), collapsed = true, onBack = onBack)
         Column(
             Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(Space.screen),
         ) {
-            SectionTitle("الأسئلة الشائعة")
+            SectionTitle(stringResource(R.string.help_faq_title))
             Spacer(Modifier.height(Space.xs))
             AccordionItem(
-                "ما الذي يحدث بالضبط عند البناء؟",
-                "يُفك ضغط الحزمة، يُقرأ البيان وملفات dex، يُضاف dex صغير للحمولة، يُعدّل onCreate في الشاشات المختارة باستدعاء واحد، ثم يُعاد التغليف والمحاذاة والتوقيع والتحقق.",
+                stringResource(R.string.help_q1),
+                stringResource(R.string.help_a1),
                 initiallyExpanded = true,
             )
             Spacer(Modifier.height(Space.xs))
             AccordionItem(
-                "لماذا فشل التثبيت بخطأ توقيع؟",
-                "توقيع النسخة المعدّلة يختلف عن الأصلية. احذف الأصلية أولاً (سيتم فقدان بياناتها) ثم ثبّت المعدّلة، أو استخدم مفتاح التوقيع الأصلي إن كان متاحاً.",
+                stringResource(R.string.help_q2),
+                stringResource(R.string.help_a2),
             )
             Spacer(Modifier.height(Space.xs))
             AccordionItem(
-                "الدايلوك لا يظهر — ماذا أفعل؟",
-                "تأكد أن الشاشة المستهدفة هي التي تفتحها فعلاً. بعض التطبيقات تستخدم شاشات وسيطة أو حماية. جرّب «كل الشاشات» أو «التطبيق كامل».",
+                stringResource(R.string.help_q3),
+                stringResource(R.string.help_a3),
             )
             Spacer(Modifier.height(Space.xs))
             AccordionItem(
-                "هل يمكن تعديل تطبيق مقسّم (splits)؟",
-                "نعم للجزء الأساسي، لكن يجب تثبيت الحزمة كاملة بعد الدمج. المحلل ينبّهك عند اكتشاف أجزاء.",
+                stringResource(R.string.help_q4),
+                stringResource(R.string.help_a4),
             )
 
             Spacer(Modifier.height(Space.lg))
-            SectionTitle("تشخيص ملف")
+            SectionTitle(stringResource(R.string.help_diagnose_title))
             Spacer(Modifier.height(Space.xs))
             HaqinCard {
                 Text(
-                    "افحص أي حزمة قبل تعديلها لمعرفة العوائق المحتملة.",
+                    stringResource(R.string.help_diagnose_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(Space.sm))
                 HaqinPrimaryButton(
-                    text = if (busy) "جارٍ الفحص…" else "اختر ملفاً للفحص",
+                    text = if (busy) stringResource(R.string.help_scanning)
+                    else stringResource(R.string.help_choose_file),
                     onClick = { launcher.launch(arrayOf("*/*")) },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth(),
@@ -171,7 +174,7 @@ fun HelpScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.height(16.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.height(Space.xs))
-                        Text("يُحلّل الآن…", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.help_analyzing), style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 val failure = diagnosisError
@@ -189,13 +192,19 @@ fun HelpScreen(
                     Spacer(Modifier.height(Space.sm))
                     Text("${report.packageName} · ${report.versionName}", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "${report.dexFiles.size} dex · ${report.totalMethods} دالة · ${report.activities.size} شاشة · ${report.abis.size} معمارية",
+                        stringResource(
+                            R.string.help_summary,
+                            report.dexFiles.size,
+                            report.totalMethods,
+                            report.activities.size,
+                            report.abis.size,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (report.findings.isEmpty()) {
                         Text(
-                            "لا عوائق معروفة.",
+                            stringResource(R.string.help_no_obstacles),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -207,20 +216,20 @@ fun HelpScreen(
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             Text(
-                                "   الحل: ${finding.suggestionAr}",
+                                stringResource(R.string.help_solution, finding.suggestionAr),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
                     Text(
-                        "الحِزمة المفحوصة حُذفت من مساحة التطبيق بعد التحليل؛ لا تُخزَّن أي نسخة.",
+                        stringResource(R.string.help_file_deleted_note),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(Space.sm))
                     HaqinSecondaryButton(
-                        text = "حفظ التقرير",
+                        text = stringResource(R.string.help_save_report),
                         onClick = { saver.launch(ReportFactory.diagnosisFileName()) },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -228,9 +237,9 @@ fun HelpScreen(
             }
 
             Spacer(Modifier.height(Space.lg))
-            SectionTitle("السجل")
+            SectionTitle(stringResource(R.string.help_log))
             Spacer(Modifier.height(Space.xs))
-            val log = facade.logger.toText().ifBlank { "لا توجد أحداث بعد." }
+            val log = facade.logger.toText().ifBlank { stringResource(R.string.help_log_empty) }
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -250,23 +259,21 @@ fun HelpScreen(
                 )
             }
             Spacer(Modifier.height(Space.sm))
+            val reportTitle = stringResource(R.string.help_report_title)
+            val shareLabel = stringResource(R.string.help_share_log)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                 HaqinSecondaryButton(
-                    "مشاركة السجل",
+                    shareLabel,
                     {
                         notice = Sharing.message(
-                            Sharing.shareText(
-                                context,
-                                "تقرير حاقن برو",
-                                facade.logger.toText(),
-                                "مشاركة السجل",
-                            ),
+                            context,
+                            Sharing.shareText(context, reportTitle, facade.logger.toText(), shareLabel),
                         )
                     },
                     Modifier.weight(1f),
                 )
                 HaqinSecondaryButton(
-                    "مسح السجل",
+                    stringResource(R.string.help_clear_log),
                     { confirmClearLog = true },
                     Modifier.weight(1f),
                 )
@@ -286,11 +293,11 @@ fun HelpScreen(
             if (notice != null) {
                 Spacer(Modifier.height(Space.md))
                 ErrorPanel(
-                    title = "لم تُفتح المشاركة",
+                    title = stringResource(R.string.help_share_failed),
                     message = notice!!,
-                    solution = "السجل موجود على الشاشة ويمكن نسخه يدوياً؛ ملف التقرير يمكن حفظه بزر «حفظ التقرير».",
+                    solution = stringResource(R.string.help_share_failed_note),
                     onRetry = { notice = null },
-                    retryLabel = "إخفاء",
+                    retryLabel = stringResource(R.string.action_hide),
                 )
             }
             Spacer(Modifier.height(Space.xxl))
@@ -300,11 +307,11 @@ fun HelpScreen(
     if (confirmClearLog) {
         AlertDialog(
             onDismissRequest = { confirmClearLog = false },
-            title = { Text("مسح السجل؟") },
+            title = { Text(stringResource(R.string.help_clear_confirm_title)) },
             text = {
                 Text(
-                    "السجل هو ما يشرح سبب أي فشل؛ مسحه لا يمكن التراجع عنه. " +
-                        "إن كنت تشارك مشكلة، احفظ التقرير أولاً.",
+                    stringResource(R.string.help_clear_confirm_body) + " " +
+                        stringResource(R.string.help_clear_note),
                 )
             },
             confirmButton = {
@@ -312,10 +319,12 @@ fun HelpScreen(
                     facade.logger.clear()
                     confirmClearLog = false
                     notice = null
-                }) { Text("امسح") }
+                }) { Text(stringResource(R.string.help_clear)) }
             },
             dismissButton = {
-                HaqinTextButton(onClick = { confirmClearLog = false }) { Text("إلغاء") }
+                HaqinTextButton(onClick = { confirmClearLog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }

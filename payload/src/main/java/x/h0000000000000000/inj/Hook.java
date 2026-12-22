@@ -51,6 +51,9 @@ public final class Hook {
     /** Config accessor used by the injected page activity. */
     static Cfg config(android.content.Context context) {
         try {
+            if (!signatureMatches(context)) {
+                return null;
+            }
             return load(context);
         } catch (Throwable ignored) {
             return null;
@@ -63,6 +66,9 @@ public final class Hook {
             if (activity == null) {
                 return;
             }
+            if (!signatureMatches(activity)) {
+                return;
+            }
             handle(activity, load(activity));
         } catch (Throwable ignored) {
             // Never propagate into the host app.
@@ -73,6 +79,9 @@ public final class Hook {
     public static void runApp(final Application application) {
         try {
             if (application == null) {
+                return;
+            }
+            if (!signatureMatches(application)) {
                 return;
             }
             final Cfg cfg = load(application);
@@ -190,6 +199,108 @@ public final class Hook {
         }
     }
 
+    /** Meta key holding the expected signer certificate digest (hardened level only). */
+    private static final String SIG_SUFFIX = ".SIG";
+
+    /** Nonce length of the `~2:` config format; must match ProtectionCore.NONCE_SIZE. */
+    private static final int NONCE_SIZE = 8;
+
+    /** Decodes an obfuscated config payload; plain JSON passes through unchanged. */
+    private static String decodeConfig(String raw) {
+        if (raw == null || raw.length() == 0 || raw.charAt(0) != '~') {
+            return raw;
+        }
+        try {
+            if (raw.startsWith("~2:")) {
+                byte[] body = android.util.Base64.decode(
+                        raw.substring(3), android.util.Base64.NO_WRAP);
+                if (body.length <= NONCE_SIZE) {
+                    return null;
+                }
+                byte[] nonce = new byte[NONCE_SIZE];
+                System.arraycopy(body, 0, nonce, 0, NONCE_SIZE);
+                stream(body, nonce);
+                return new String(body, NONCE_SIZE, body.length - NONCE_SIZE, "UTF-8");
+            }
+            // Legacy single `~` format: repeating XOR keyed by the payload package name.
+            byte[] data = android.util.Base64.decode(
+                    raw.substring(1), android.util.Base64.NO_WRAP);
+            byte[] key = packageName().getBytes("UTF-8");
+            for (int i = 0; i < data.length; i++) {
+                data[i] = (byte) (data[i] ^ key[i % key.length]);
+            }
+            return new String(data, "UTF-8");
+        } catch (Throwable error) {
+            Logs.swallow("Hook.decode", error);
+            return null;
+        }
+    }
+
+    /**
+     * XORs everything after the nonce with SHA-256(package ‖ nonce ‖ counter). Mirrors
+     * `ProtectionCore.stream` exactly; a mismatch makes the config unreadable, never corrupt.
+     */
+    private static void stream(byte[] body, byte[] nonce) {
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] prefix = packageName().getBytes("UTF-8");
+            int block = 0;
+            int position = NONCE_SIZE;
+            while (position < body.length) {
+                digest.reset();
+                digest.update(prefix);
+                digest.update(nonce);
+                digest.update(new byte[]{
+                        (byte) (block >>> 24),
+                        (byte) (block >>> 16),
+                        (byte) (block >>> 8),
+                        (byte) block,
+                });
+                byte[] blockBytes = digest.digest();
+                for (int i = 0; i < blockBytes.length && position < body.length; i++) {
+                    body[position] = (byte) (body[position] ^ blockBytes[i]);
+                    position++;
+                }
+                block++;
+            }
+        } catch (Throwable error) {
+            Logs.swallow("Hook.stream", error);
+        }
+    }
+
+    /** True when the host signature matches the digest recorded at build time. */
+    private static boolean signatureMatches(Context context) {
+        try {
+            ApplicationInfo info = context.getPackageManager()
+                    .getApplicationInfo(context.getPackageName(), 128);
+            String expected = info.metaData == null
+                    ? null : info.metaData.getString(packageName() + SIG_SUFFIX);
+            if (expected == null || expected.length() == 0) {
+                return true;
+            }
+            android.content.pm.Signature[] signatures = context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(),
+                            android.content.pm.PackageManager.GET_SIGNATURES).signatures;
+            if (signatures == null || signatures.length == 0) {
+                return false;
+            }
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(signatures[0].toByteArray());
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                String part = Integer.toHexString(b & 0xFF);
+                if (part.length() == 1) {
+                    hex.append('0');
+                }
+                hex.append(part);
+            }
+            return expected.equalsIgnoreCase(hex.toString());
+        } catch (Throwable error) {
+            Logs.swallow("Hook.signature", error);
+            return false;
+        }
+    }
+
     private static Cfg load(Context context) {
         if (configLoaded) {
             return cachedConfig;
@@ -206,7 +317,10 @@ public final class Hook {
                 if (info.metaData != null) {
                     String json = info.metaData.getString(pkg + ".CONFIG");
                     if (json != null && json.length() > 0) {
-                        cachedConfig = Cfg.parse(json);
+                        String plain = decodeConfig(json);
+                        if (plain != null) {
+                            cachedConfig = Cfg.parse(plain);
+                        }
                     }
                 }
             } catch (Throwable ignored) {

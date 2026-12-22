@@ -81,6 +81,8 @@ dependencies {
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit)
+    // The payload classes are the real runtime parser; the contract test loads them on the JVM.
+    testImplementation(project(":payload"))
     testImplementation(libs.truth)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.junit)

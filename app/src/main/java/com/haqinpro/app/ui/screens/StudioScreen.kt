@@ -1,5 +1,7 @@
 package com.haqinpro.app.ui.screens
 
+import com.haqinpro.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +42,9 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -82,6 +87,9 @@ import com.haqinpro.app.ui.studio.PageTab
 import com.haqinpro.app.ui.studio.SecondsField
 import com.haqinpro.app.ui.studio.StudioSection
 import com.haqinpro.app.ui.studio.StyleChip
+import com.haqinpro.app.ui.studio.hint
+import com.haqinpro.app.ui.studio.title
+import com.haqinpro.app.ui.studio.titleAndHint
 import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.core.model.AnalysisReport
 import com.haqinpro.core.model.ButtonAction
@@ -103,23 +111,27 @@ private val ACCENT_COLORS = listOf("#D9733B", "#6B7F4E", "#B3402F", "#3B6EA5", "
 private val TEXT_COLORS = listOf("#2B2118", "#4A3B2C", "#FFFFFF")
 
 /** Every collapsible block of the studio, in reading order. */
-enum class Section(val title: String) {
-    PREVIEW("المعاينة"),
-    TARGET("التطبيق الهدف"),
-    DIALOG("الدايلوك"),
-    BUTTONS("أزرار الدايلوك"),
-    EVENTS("الأحداث"),
-    TIMING("التوقيت والتكرار"),
-    FAB("الزر العائم"),
-    LOCK("القفل"),
-    PAGE("الصفحة الكاملة"),
-    APPEARANCE("المظهر"),
-    TEMPLATES("القوالب"),
-    BUILD("البناء والتوقيع"),
-    LOG("السجل والنسخ"),
+enum class Section(val titleRes: Int) {
+    PREVIEW(R.string.studio_section_preview),
+    TARGET(R.string.studio_section_target),
+    DIALOG(R.string.studio_section_dialog),
+    BUTTONS(R.string.studio_section_buttons),
+    EVENTS(R.string.studio_section_events),
+    TIMING(R.string.studio_section_timing),
+    FAB(R.string.studio_section_fab),
+    LOCK(R.string.studio_section_lock),
+    PAGE(R.string.studio_section_page),
+    APPEARANCE(R.string.studio_section_appearance),
+    TEMPLATES(R.string.studio_section_templates),
+    BUILD(R.string.studio_section_build),
+    LOG(R.string.studio_section_log),
 }
 
-/** Which section owns an issue, so "ابنِ الآن" can open it and scroll to it. */
+/** Resolved on every composition, so section titles follow the chosen language. */
+@Composable
+fun Section.title(): String = stringResource(titleRes)
+
+/** Which section owns an issue, so the build button can open it and scroll to it. */
 fun SpecField.section(): Section = when (this) {
     SpecField.TARGET_ACTIVITIES, SpecField.TARGET_APPLICATION -> Section.TARGET
     SpecField.DIALOG_TEXT, SpecField.DIALOG_IMAGE, SpecField.EXTRA_DIALOG -> Section.DIALOG
@@ -138,6 +150,7 @@ fun StudioScreen(
     onOpenSettings: () -> Unit = {},
     onOpenLog: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     val spec by viewModel.spec.collectAsStateSafe()
     val report by viewModel.report.collectAsStateSafe()
     val templates by viewModel.templatesList.collectAsStateSafe()
@@ -176,7 +189,9 @@ fun StudioScreen(
     }
 
     fun errorsOf(section: Section): List<String> =
-        issues.filter { it.field.section() == section && it.blocking }.map { it.messageAr }.distinct()
+        issues.filter { it.field.section() == section && it.blocking }
+            .map { it.title(context) }
+            .distinct()
 
     fun expand(section: Section) {
         expanded[section] = true
@@ -184,13 +199,13 @@ fun StudioScreen(
 
     Column(Modifier.fillMaxSize()) {
         GlassTopBar(
-            title = "استوديو الحقن",
+            title = stringResource(R.string.studio_title),
             subtitle = spec.name,
             collapsed = true,
             onBack = onBack,
             actions = {
                 HaqinIconButton(onClick = { showTemplateDialog = true }) {
-                    Icon(Icons.Rounded.Bookmark, contentDescription = "حفظ كقالب")
+                    Icon(Icons.Rounded.Bookmark, contentDescription = stringResource(R.string.studio_save_as_template))
                 }
             },
         )
@@ -213,10 +228,25 @@ fun StudioScreen(
                     }
                     Spacer(Modifier.height(Space.xs))
                     FlowChipRow {
-                        StatPill(if (spec.dialog != null) "دايلوك · ${spec.dialog!!.buttons.size} أزرار" else "دايلوك معطّل", "")
-                        StatPill(if (spec.fab.enabled) "زر مفعّل" else "زر معطّل", "")
-                        StatPill(if (spec.lock.enabled) "قفل" else "بلا قفل", "")
-                        StatPill(if (spec.page.enabled) "صفحة" else "بلا صفحة", "")
+                        StatPill(
+                            if (spec.dialog != null) {
+                                stringResource(R.string.studio_dialog_pill_buttons, spec.dialog!!.buttons.size)
+                            } else {
+                                stringResource(R.string.studio_dialog_off)
+                            },
+                            "",
+                        )
+                        StatPill(if (spec.fab.enabled) stringResource(R.string.studio_fab_on) else stringResource(R.string.studio_fab_off), "")
+                        StatPill(
+                            if (spec.lock.enabled) stringResource(R.string.studio_section_lock)
+                            else stringResource(R.string.studio_no_lock),
+                            "",
+                        )
+                        StatPill(
+                            if (spec.page.enabled) stringResource(R.string.studio_page)
+                            else stringResource(R.string.studio_no_page),
+                            "",
+                        )
                     }
                 }
             }
@@ -224,7 +254,7 @@ fun StudioScreen(
             item(key = "target") {
                 SectionShell(Section.TARGET, expanded, errorsOf(Section.TARGET)) {
                     StudioSection(
-                        title = Section.TARGET.title,
+                        title = Section.TARGET.title(),
                         summary = targetSummary(spec, project?.packageName, report?.versionName),
                         icon = Icons.Rounded.PhoneAndroid,
                         expanded = expanded[Section.TARGET] == true,
@@ -240,8 +270,8 @@ fun StudioScreen(
             item(key = "dialog") {
                 SectionShell(Section.DIALOG, expanded, errorsOf(Section.DIALOG)) {
                     StudioSection(
-                        title = Section.DIALOG.title,
-                        summary = if (spec.dialog == null) "معطّل — لا تظهر أي نافذة"
+                        title = Section.DIALOG.title(),
+                        summary = if (spec.dialog == null) stringResource(R.string.studio_dialog_off_summary)
                         else dialogSummary(spec.dialog!!),
                         icon = Icons.Rounded.Description,
                         expanded = expanded[Section.DIALOG] == true,
@@ -262,8 +292,8 @@ fun StudioScreen(
                     ) {
                         if (spec.dialog == null) {
                             DisabledNote(
-                                "الدايلوك معطّل: لا يُحقن أي كود عرض. فعّله من المفتاح أعلى القسم، " +
-                                    "أو استخدم الزر العائم/القفل/الصفحة كبديل.",
+                                stringResource(R.string.studio_dialog_off_note_1) + " " +
+                                    stringResource(R.string.studio_dialog_off_note_2),
                             )
                         } else {
                             DialogSection(spec, viewModel, issues)
@@ -275,16 +305,20 @@ fun StudioScreen(
             item(key = "buttons") {
                 SectionShell(Section.BUTTONS, expanded, errorsOf(Section.BUTTONS)) {
                     StudioSection(
-                        title = Section.BUTTONS.title,
-                        summary = if (spec.dialog == null) "تحتاج دايلوك مفعّلاً"
-                        else "${spec.dialog!!.buttons.size} من 3 أزرار · ${dialogChainEvents(spec)} حدثاً",
+                        title = Section.BUTTONS.title(),
+                        summary = if (spec.dialog == null) stringResource(R.string.studio_needs_dialog)
+                        else stringResource(
+                            R.string.studio_buttons_summary,
+                            spec.dialog!!.buttons.size,
+                            dialogChainEvents(spec),
+                        ),
                         icon = Icons.Rounded.AdsClick,
                         expanded = expanded[Section.BUTTONS] == true,
                         onExpandedChange = { expanded[Section.BUTTONS] = it },
                         errors = errorsOf(Section.BUTTONS),
                     ) {
                         if (spec.dialog == null) {
-                            DisabledNote("فعّل الدايلوك أولاً — لا معنى لأزرار بلا نافذة.")
+                            DisabledNote(stringResource(R.string.studio_enable_dialog_first))
                         } else {
                             DialogButtonsTab(
                                 spec = spec,
@@ -302,9 +336,13 @@ fun StudioScreen(
             item(key = "events") {
                 SectionShell(Section.EVENTS, expanded, errorsOf(Section.EVENTS)) {
                     StudioSection(
-                        title = Section.EVENTS.title,
-                        summary = if (spec.dialog == null) "تحتاج دايلوك مفعّلاً"
-                        else "${dialogChainEvents(spec)} حدثاً على ${spec.dialog!!.buttons.size} أزرار",
+                        title = Section.EVENTS.title(),
+                        summary = if (spec.dialog == null) stringResource(R.string.studio_needs_dialog)
+                        else stringResource(
+                            R.string.studio_events_summary,
+                            dialogChainEvents(spec),
+                            spec.dialog!!.buttons.size,
+                        ),
                         icon = Icons.Rounded.Bolt,
                         expanded = expanded[Section.EVENTS] == true,
                         onExpandedChange = { expanded[Section.EVENTS] = it },
@@ -318,16 +356,21 @@ fun StudioScreen(
             item(key = "timing") {
                 SectionShell(Section.TIMING, expanded, emptyList()) {
                     StudioSection(
-                        title = Section.TIMING.title,
+                        title = Section.TIMING.title(),
                         summary = spec.dialog?.let { dialog ->
-                            "${whenLabel(dialog.whenTrigger)} · ${frequencyLabel(dialog)} · تأخير ${dialog.delaySeconds}ث"
-                        } ?: "تحتاج دايلوك مفعّلاً",
+                            stringResource(
+                                R.string.studio_timing_summary,
+                                whenLabel(dialog.whenTrigger),
+                                frequencyLabel(dialog),
+                                dialog.delaySeconds,
+                            )
+                        } ?: stringResource(R.string.studio_needs_dialog),
                         icon = Icons.Rounded.Schedule,
                         expanded = expanded[Section.TIMING] == true,
                         onExpandedChange = { expanded[Section.TIMING] = it },
                     ) {
                         if (spec.dialog == null) {
-                            DisabledNote("التوقيت يخصّ الدايلوك؛ فعّله أولاً لتعديل متى يظهر.")
+                            DisabledNote(stringResource(R.string.studio_timing_needs_dialog))
                         } else {
                             TimingSection(spec, viewModel)
                         }
@@ -338,9 +381,14 @@ fun StudioScreen(
             item(key = "fab") {
                 SectionShell(Section.FAB, expanded, errorsOf(Section.FAB)) {
                     StudioSection(
-                        title = Section.FAB.title,
-                        summary = if (!spec.fab.enabled) "معطّل"
-                        else "${placementLabel(spec.fab.placement)} · ${spec.fab.iconEmoji} · شفافية ${spec.fab.alpha}%",
+                        title = Section.FAB.title(),
+                        summary = if (!spec.fab.enabled) stringResource(R.string.studio_state_off)
+                        else stringResource(
+                            R.string.studio_fab_summary,
+                            placementLabel(spec.fab.placement),
+                            spec.fab.iconEmoji,
+                            spec.fab.alpha,
+                        ),
                         icon = Icons.Rounded.SmartToy,
                         expanded = expanded[Section.FAB] == true,
                         onExpandedChange = { expanded[Section.FAB] = it },
@@ -364,10 +412,17 @@ fun StudioScreen(
             item(key = "lock") {
                 SectionShell(Section.LOCK, expanded, errorsOf(Section.LOCK)) {
                     StudioSection(
-                        title = Section.LOCK.title,
-                        summary = if (!spec.lock.enabled) "معطّل"
-                        else "مفعّل · ${if (spec.lock.mode.name == "SESSION") "مرة لكل جلسة" else "كل فتح"} · " +
-                            "${spec.lock.maxAttempts} محاولات",
+                        title = Section.LOCK.title(),
+                        summary = if (!spec.lock.enabled) stringResource(R.string.studio_state_off)
+                        else stringResource(
+                            R.string.studio_lock_summary,
+                            if (spec.lock.mode.name == "SESSION") {
+                                stringResource(R.string.studio_once_per_session)
+                            } else {
+                                stringResource(R.string.studio_every_open)
+                            },
+                            spec.lock.maxAttempts,
+                        ),
                         icon = Icons.Rounded.Lock,
                         expanded = expanded[Section.LOCK] == true,
                         onExpandedChange = { expanded[Section.LOCK] = it },
@@ -391,9 +446,13 @@ fun StudioScreen(
             item(key = "page") {
                 SectionShell(Section.PAGE, expanded, errorsOf(Section.PAGE)) {
                     StudioSection(
-                        title = Section.PAGE.title,
-                        summary = if (!spec.page.enabled) "معطّلة"
-                        else "${spec.page.title.ifBlank { "بلا عنوان" }} · ${spec.page.buttons.size} أزرار",
+                        title = Section.PAGE.title(),
+                        summary = if (!spec.page.enabled) stringResource(R.string.studio_state_off)
+                        else stringResource(
+                            R.string.studio_page_summary,
+                            spec.page.title.ifBlank { stringResource(R.string.studio_untitled) },
+                            spec.page.buttons.size,
+                        ),
                         icon = Icons.Rounded.Checklist,
                         expanded = expanded[Section.PAGE] == true,
                         onExpandedChange = { expanded[Section.PAGE] = it },
@@ -416,8 +475,8 @@ fun StudioScreen(
 
             item(key = "appearance") {
                 StudioSection(
-                    title = Section.APPEARANCE.title,
-                    summary = "ثيمات جاهزة تُطبّق الألوان على الدايلوك والصفحة والقفل والزر",
+                    title = Section.APPEARANCE.title(),
+                    summary = stringResource(R.string.studio_themes_summary),
                     icon = Icons.Rounded.Palette,
                     expanded = expanded[Section.APPEARANCE] == true,
                     onExpandedChange = { expanded[Section.APPEARANCE] = it },
@@ -429,8 +488,8 @@ fun StudioScreen(
 
             item(key = "templates") {
                 StudioSection(
-                    title = Section.TEMPLATES.title,
-                    summary = "${templates.size} قالب · حفظ/تطبيق/حذف/تصدير/استيراد",
+                    title = Section.TEMPLATES.title(),
+                    summary = stringResource(R.string.studio_templates_summary, templates.size),
                     icon = Icons.Rounded.Bookmark,
                     expanded = expanded[Section.TEMPLATES] == true,
                     onExpandedChange = { expanded[Section.TEMPLATES] = it },
@@ -450,7 +509,7 @@ fun StudioScreen(
 
             item(key = "build") {
                 StudioSection(
-                    title = Section.BUILD.title,
+                    title = Section.BUILD.title(),
                     summary = buildSummary(spec, settings),
                     icon = Icons.Rounded.Build,
                     expanded = expanded[Section.BUILD] == true,
@@ -463,8 +522,8 @@ fun StudioScreen(
 
             item(key = "log") {
                 StudioSection(
-                    title = Section.LOG.title,
-                    summary = "السجل الكامل، النسخة الأصلية، تنظيف الملفات المؤقتة",
+                    title = Section.LOG.title(),
+                    summary = stringResource(R.string.studio_log_summary),
                     icon = Icons.Rounded.Info,
                     expanded = expanded[Section.LOG] == true,
                     onExpandedChange = { expanded[Section.LOG] = it },
@@ -498,14 +557,18 @@ fun StudioScreen(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (blocking.isEmpty()) "جاهز للبناء" else "${blocking.size} مشكلة تمنع البناء",
+                    if (blocking.isEmpty()) {
+                        stringResource(R.string.studio_ready_to_build)
+                    } else {
+                        pluralStringResource(R.plurals.studio_blocking_summary, blocking.size, blocking.size)
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = if (blocking.isEmpty()) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.error,
                 )
                 Text(
-                    if (blocking.isEmpty()) "يُبنى ويُوقَّع ويُتحقق تلقائياً"
-                    else blocking.first().messageAr,
+                    if (blocking.isEmpty()) stringResource(R.string.studio_build_hint)
+                    else blocking.first().title(context),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -514,7 +577,7 @@ fun StudioScreen(
             }
             Spacer(Modifier.width(Space.sm))
             HaqinPrimaryButton(
-                text = "ابنِ الآن",
+                text = stringResource(R.string.studio_build_now),
                 onClick = {
                     if (blocking.isNotEmpty()) {
                         focus(blocking.first().field)
@@ -536,12 +599,12 @@ fun StudioScreen(
     if (showTemplateDialog) {
         AlertDialog(
             onDismissRequest = { showTemplateDialog = false },
-            title = { Text("حفظ كقالب") },
+            title = { Text(stringResource(R.string.studio_save_as_template)) },
             text = {
                 OutlinedTextField(
                     value = templateName,
                     onValueChange = { templateName = it },
-                    label = { Text("اسم القالب") },
+                    label = { Text(stringResource(R.string.studio_template_name)) },
                     singleLine = true,
                 )
             },
@@ -550,10 +613,10 @@ fun StudioScreen(
                     viewModel.saveAsTemplate(templateName)
                     templateName = ""
                     showTemplateDialog = false
-                }) { Text("حفظ") }
+                }) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
-                HaqinTextButton(onClick = { showTemplateDialog = false }) { Text("إلغاء") }
+                HaqinTextButton(onClick = { showTemplateDialog = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -575,6 +638,7 @@ private fun SectionShell(
 
 @Composable
 private fun BlockerCard(blockers: List<SpecIssue>, onJump: (SpecIssue) -> Unit) {
+    val context = LocalContext.current
     Column(
         Modifier
             .fillMaxWidth()
@@ -584,21 +648,21 @@ private fun BlockerCard(blockers: List<SpecIssue>, onJump: (SpecIssue) -> Unit) 
         verticalArrangement = Arrangement.spacedBy(Space.xs),
     ) {
         Text(
-            "${blockers.size} مشكلة تمنع البناء",
+            pluralStringResource(R.plurals.studio_blocking_summary, blockers.size, blockers.size),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onErrorContainer,
         )
         blockers.forEach { issue ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(issue.messageAr, style = MaterialTheme.typography.bodySmall)
+                    Text(issue.title(context), style = MaterialTheme.typography.bodySmall)
                     Text(
-                        issue.hintAr,
+                        issue.hint(context),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                HaqinTextButton(onClick = { onJump(issue) }) { Text("اذهب") }
+                HaqinTextButton(onClick = { onJump(issue) }) { Text(stringResource(R.string.action_go)) }
             }
         }
     }
@@ -614,12 +678,12 @@ private fun TargetSection(spec: InjectionSpec, report: AnalysisReport?, viewMode
     Text(
         listOfNotNull(
             report?.packageName,
-            report?.versionName?.let { "إصدار $it" },
+            report?.versionName?.let { stringResource(R.string.studio_version_label, it) },
             report?.minSdk?.let { "minSdk $it" },
             report?.targetSdk?.let { "targetSdk $it" },
             report?.dexFiles?.let { "${it.size} dex" },
             report?.abis?.takeIf { it.isNotEmpty() }?.joinToString(", "),
-        ).joinToString(" · ").ifBlank { "لم يُحلّل الملف بعد" },
+        ).joinToString(" · ").ifBlank { stringResource(R.string.studio_not_analysed) },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -631,7 +695,10 @@ private fun TargetSection(spec: InjectionSpec, report: AnalysisReport?, viewMode
 
     if (target.mode == TargetMode.SPECIFIC) {
         Spacer(Modifier.height(Space.xs))
-        Text("اختر شاشة أو أكثر (${target.activities.size} مختارة):", style = MaterialTheme.typography.labelMedium)
+        Text(
+            stringResource(R.string.studio_pick_screens, target.activities.size),
+            style = MaterialTheme.typography.labelMedium,
+        )
         activities.take(40).forEach { (name, isLauncher) ->
             val selected = target.activities.contains(name)
             Row(
@@ -655,32 +722,32 @@ private fun TargetSection(spec: InjectionSpec, report: AnalysisReport?, viewMode
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (isLauncher) Text("رئيسية", style = MaterialTheme.typography.labelSmall)
+                if (isLauncher) Text(stringResource(R.string.analysis_launcher), style = MaterialTheme.typography.labelSmall)
                 HaqinTextButton(onClick = {
                     val list = target.activities.toMutableList()
                     if (selected) list.remove(name) else list.add(name)
                     viewModel.update { it.copy(target = it.target.copy(activities = list)) }
-                }) { Text(if (selected) "إزالة" else "إضافة") }
+                }) { Text(if (selected) stringResource(R.string.action_remove) else stringResource(R.string.action_add)) }
             }
         }
         if (activities.isEmpty()) {
-            DisabledNote("لا شاشات معروفة — أعد تحليل ملف APK أولاً لقراءة الـ manifest.")
+            DisabledNote(stringResource(R.string.studio_no_screens))
         }
     }
 
     if (target.mode == TargetMode.APPLICATION) {
         DisabledNote(
-            "يُحقن في كائن Application: يظهر الأثر عند فتح التطبيق من أي شاشة، لكن عنصر القائمة " +
-                "(MENU) غير متاح في هذا الوضع لأن Application بلا قائمة.",
+            stringResource(R.string.studio_application_note_1) + " " +
+                stringResource(R.string.studio_application_note_2),
         )
     }
 
     Spacer(Modifier.height(Space.xs))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("إزالة الحقن السابق قبل الحقن الجديد", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.studio_remove_previous), style = MaterialTheme.typography.bodyMedium)
             Text(
-                "يُفحص الـ manifest وdex عن بصمة سابقة فيُنظَّف الكود المرتبط بها أولاً.",
+                stringResource(R.string.studio_remove_previous_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -693,7 +760,7 @@ private fun TargetSection(spec: InjectionSpec, report: AnalysisReport?, viewMode
         )
     }
     Text(
-        "إعادة التوقيع تغيّر بصمة الحزمة: ستحتاج إلغاء تثبيت النسخة الأصلية قبل تثبيت المعدّلة.",
+        stringResource(R.string.studio_resign_note),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.error,
     )
@@ -701,6 +768,7 @@ private fun TargetSection(spec: InjectionSpec, report: AnalysisReport?, viewMode
 
 @Composable
 private fun DialogSection(spec: InjectionSpec, viewModel: StudioViewModel, issues: List<SpecIssue>) {
+    val context = LocalContext.current
     val dialog = spec.dialog ?: return
     var advanced by remember { mutableStateOf(false) }
     var newDialogTitle by remember { mutableStateOf("") }
@@ -714,11 +782,11 @@ private fun DialogSection(spec: InjectionSpec, viewModel: StudioViewModel, issue
     OutlinedTextField(
         value = dialog.title,
         onValueChange = { value -> write { it.copy(title = value) } },
-        label = { Text("العنوان") },
+        label = { Text(stringResource(R.string.studio_field_title)) },
         singleLine = true,
         isError = textIssue != null,
         supportingText = {
-            Text(textIssue?.let { "${it.messageAr} — ${it.hintAr}" } ?: "يظهر بخط عريض أعلى النافذة")
+            Text(textIssue?.let { it.titleAndHint(context) } ?: stringResource(R.string.studio_field_title_hint))
         },
         modifier = Modifier
             .fillMaxWidth()
@@ -727,7 +795,7 @@ private fun DialogSection(spec: InjectionSpec, viewModel: StudioViewModel, issue
     OutlinedTextField(
         value = dialog.message,
         onValueChange = { value -> write { it.copy(message = value) } },
-        label = { Text("النص") },
+        label = { Text(stringResource(R.string.studio_field_text)) },
         minLines = 3,
         isError = textIssue != null,
         modifier = Modifier
@@ -737,40 +805,40 @@ private fun DialogSection(spec: InjectionSpec, viewModel: StudioViewModel, issue
     OutlinedTextField(
         value = dialog.iconEmoji,
         onValueChange = { value -> write { it.copy(iconEmoji = value.take(2)) } },
-        label = { Text("أيقونة (إيموجي)") },
+        label = { Text(stringResource(R.string.studio_field_icon)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
     ImageField(
-        label = "صورة علوية",
+        label = stringResource(R.string.studio_field_header_image),
         value = dialog.imageBase64,
-        error = imageIssue?.let { "${it.messageAr} — ${it.hintAr}" },
+        error = imageIssue?.let { it.titleAndHint(context) },
     ) { encoded -> write { it.copy(imageBase64 = encoded) } }
 
-    ColorField("لون الخلفية", dialog.backgroundColor, SURFACE_COLORS) { hex ->
+    ColorField(stringResource(R.string.studio_field_background), dialog.backgroundColor, SURFACE_COLORS) { hex ->
         write { it.copy(backgroundColor = hex) }
     }
-    ColorField("اللون الأساسي", dialog.accentColor, ACCENT_COLORS) { hex ->
+    ColorField(stringResource(R.string.studio_field_accent), dialog.accentColor, ACCENT_COLORS) { hex ->
         write { it.copy(accentColor = hex) }
     }
-    ColorField("لون النص", dialog.textColor, TEXT_COLORS) { hex -> write { it.copy(textColor = hex) } }
+    ColorField(stringResource(R.string.studio_field_text_color), dialog.textColor, TEXT_COLORS) { hex -> write { it.copy(textColor = hex) } }
 
-    SecondsField("حواف البطاقة", dialog.cornerRadiusDp, 0..40, suffix = "dp") { value ->
+    SecondsField(stringResource(R.string.studio_field_corners), dialog.cornerRadiusDp, 0..40, suffix = "dp") { value ->
         write { it.copy(cornerRadiusDp = value) }
     }
-    SecondsField("حجم الخط", dialog.textSizeSp, 12..28, suffix = "sp") { value ->
+    SecondsField(stringResource(R.string.studio_field_font_size), dialog.textSizeSp, 12..28, suffix = "sp") { value ->
         write { it.copy(textSizeSp = value) }
     }
-    SecondsField("الظل", dialog.elevationDp, 0..24, suffix = "dp") { value ->
+    SecondsField(stringResource(R.string.studio_field_shadow), dialog.elevationDp, 0..24, suffix = "dp") { value ->
         write { it.copy(elevationDp = value) }
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("قابل للإغلاق بالضغط خارجه", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.studio_cancelable_on), style = MaterialTheme.typography.bodyMedium)
             Text(
-                if (dialog.cancelable) "الضغط خارج البطاقة أو زر الرجوع يغلقها"
-                else "لا تُغلق إلا بزر — مفيد للرسائل الإلزامية",
+                if (dialog.cancelable) stringResource(R.string.studio_cancelable_hint_on)
+                else stringResource(R.string.studio_cancelable_hint_off),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -782,10 +850,10 @@ private fun DialogSection(spec: InjectionSpec, viewModel: StudioViewModel, issue
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("خيار «لا تعرض مجدداً»", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.studio_dna_option), style = MaterialTheme.typography.bodyMedium)
             Text(
-                if (dialog.cancelable) "يُخفى الخيار إن كانت النافذة غير قابلة للإغلاق"
-                else "معطّل: النافذة إلزامية ولا معنى لخيار الإخفاء",
+                if (dialog.cancelable) stringResource(R.string.studio_dna_hint)
+                else stringResource(R.string.studio_dna_off),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -798,9 +866,9 @@ private fun DialogSection(spec: InjectionSpec, viewModel: StudioViewModel, issue
     }
 
     AdvancedBlock(expanded = advanced, onToggle = { advanced = !advanced }) {
-        SectionTitle("دايلوكات إضافية (${spec.extraDialogs.size})")
+        SectionTitle(stringResource(R.string.studio_extra_dialogs, spec.extraDialogs.size))
         Text(
-            "تُفتح عبر حدث «إطلاق دايلوك آخر» بترتيبها (الدايلوك الأساسي رقم 0).",
+            stringResource(R.string.studio_chain_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -815,7 +883,7 @@ private fun DialogSection(spec: InjectionSpec, viewModel: StudioViewModel, issue
                             current.copy(extraDialogs = list)
                         }
                     },
-                    label = { Text("عنوان الدايلوك ${index + 1}") },
+                    label = { Text(stringResource(R.string.studio_extra_dialog_title, index + 1)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
@@ -823,7 +891,7 @@ private fun DialogSection(spec: InjectionSpec, viewModel: StudioViewModel, issue
                     viewModel.update { current ->
                         current.copy(extraDialogs = current.extraDialogs.filterIndexed { i, _ -> i != index })
                     }
-                }) { Icon(Icons.Rounded.Delete, contentDescription = "حذف الدايلوك") }
+                }) { Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.studio_delete_dialog)) }
             }
             OutlinedTextField(
                 value = extra.message,
@@ -834,7 +902,7 @@ private fun DialogSection(spec: InjectionSpec, viewModel: StudioViewModel, issue
                         current.copy(extraDialogs = list)
                     }
                 },
-                label = { Text("نص الدايلوك ${index + 1}") },
+                label = { Text(stringResource(R.string.studio_extra_dialog_text, index + 1)) },
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -843,7 +911,7 @@ private fun DialogSection(spec: InjectionSpec, viewModel: StudioViewModel, issue
             OutlinedTextField(
                 value = newDialogTitle,
                 onValueChange = { newDialogTitle = it },
-                label = { Text("عنوان دايلوك جديد") },
+                label = { Text(stringResource(R.string.studio_new_dialog_title)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
@@ -854,7 +922,7 @@ private fun DialogSection(spec: InjectionSpec, viewModel: StudioViewModel, issue
                     }
                     newDialogTitle = ""
                 }
-            }) { Text("+ إضافة") }
+            }) { Text(stringResource(R.string.studio_add_prefix)) }
         }
     }
 }
@@ -863,18 +931,18 @@ private fun DialogSection(spec: InjectionSpec, viewModel: StudioViewModel, issue
 private fun EventsSection(spec: InjectionSpec, viewModel: StudioViewModel) {
     val dialog = spec.dialog
     if (dialog == null) {
-        DisabledNote("فعّل الدايلوك أولاً؛ الأحداث مرتبطة بأزراره.")
+        DisabledNote(stringResource(R.string.studio_events_need_dialog))
         return
     }
     if (dialog.buttons.isEmpty()) {
-        DisabledNote("لا أزرار بعد. أضف زراً من قسم «أزرار الدايلوك» ثم ارجع هنا لبناء سلسلة أحداثه.")
+        DisabledNote(stringResource(R.string.studio_events_no_buttons))
         return
     }
     val dialogs = spec.dialogChain().size
     dialog.buttons.forEachIndexed { index, button ->
-        Text("${index + 1}. ${button.label.ifBlank { "زر بلا نص" }}", style = MaterialTheme.typography.titleSmall)
+        Text("${index + 1}. ${button.label.ifBlank { stringResource(R.string.studio_button_no_text) }}", style = MaterialTheme.typography.titleSmall)
         EventChainEditor(
-            title = "أحداث النقرة",
+            title = stringResource(R.string.studio_tap_events),
             events = button.chain(),
             onChange = { events ->
                 viewModel.update { current ->
@@ -886,10 +954,10 @@ private fun EventsSection(spec: InjectionSpec, viewModel: StudioViewModel) {
             },
             dialogCount = dialogs,
             scope = EventScope.DIALOG,
-            addLabel = "إضافة حدث للنقرة",
+            addLabel = stringResource(R.string.studio_add_tap_event),
         )
         EventChainEditor(
-            title = "أحداث النقرة المطوّلة",
+            title = stringResource(R.string.studio_long_events),
             events = button.longEvents,
             onChange = { events ->
                 viewModel.update { current ->
@@ -901,7 +969,7 @@ private fun EventsSection(spec: InjectionSpec, viewModel: StudioViewModel) {
             },
             dialogCount = dialogs,
             scope = EventScope.DIALOG,
-            addLabel = "إضافة حدث للنقرة المطوّلة",
+            addLabel = stringResource(R.string.studio_add_long_event),
         )
         Spacer(Modifier.height(Space.xs))
     }
@@ -915,39 +983,40 @@ private fun TimingSection(spec: InjectionSpec, viewModel: StudioViewModel) {
         viewModel.update { current -> current.copy(dialog = current.dialog?.let(transform)) }
     }
 
-    Text("متى يظهر", style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.studio_field_when), style = MaterialTheme.typography.labelLarge)
     ChoiceGroup(
         options = TriggerWhen.entries.map { it to whenLabel(it) },
         selected = dialog.whenTrigger,
     ) { value -> write { it.copy(whenTrigger = value) } }
 
     Spacer(Modifier.height(Space.xs))
-    Text("كم مرة", style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.studio_field_frequency), style = MaterialTheme.typography.labelLarge)
     ChoiceGroup(
         options = TriggerFrequency.entries.map { it to frequencyLabel(it) },
         selected = dialog.frequency,
     ) { value -> write { it.copy(frequency = value) } }
 
     if (dialog.frequency == TriggerFrequency.EVERY_N) {
-        SecondsField("كل كم مرة", dialog.everyN, 2..20, suffix = "مرة") { value ->
+        SecondsField(stringResource(R.string.studio_field_every_n), dialog.everyN, 2..20, suffix = stringResource(R.string.studio_unit_times)) { value ->
             write { it.copy(everyN = value) }
         }
     } else {
         DisabledNote(
             when (dialog.frequency) {
-                TriggerFrequency.FIRST -> "يظهر مرة واحدة فقط ثم يُسجَّل في SharedPreferences."
-                TriggerFrequency.PER_VERSION -> "يعود الظهور عند كل إصدار جديد من التطبيق الهدف."
-                else -> "يظهر في كل مرة يحقّق فيها الشرط."
+                TriggerFrequency.FIRST -> stringResource(R.string.studio_freq_first_note)
+                TriggerFrequency.PER_VERSION -> stringResource(R.string.studio_freq_version_note)
+                else -> stringResource(R.string.studio_freq_every_note)
             },
         )
     }
-    SecondsField("تأخير العرض", dialog.delaySeconds, 0..30, suffix = "ثانية") { value ->
+    SecondsField(stringResource(R.string.studio_field_delay), dialog.delaySeconds, 0..30, suffix = stringResource(R.string.studio_unit_seconds)) { value ->
         write { it.copy(delaySeconds = value) }
     }
 }
 
 @Composable
 private fun FabSection(spec: InjectionSpec, viewModel: StudioViewModel, issues: List<SpecIssue>) {
+    val context = LocalContext.current
     val fab = spec.fab
     var advanced by remember { mutableStateOf(false) }
     val valueIssue = issues.firstOrNull { it.field == SpecField.FAB_VALUE }
@@ -958,39 +1027,39 @@ private fun FabSection(spec: InjectionSpec, viewModel: StudioViewModel, issues: 
     }
 
     if (!fab.enabled) {
-        DisabledNote("الزر معطّل: لا يُحقن أي View في التطبيق الهدف. فعّله من المفتاح أعلى القسم.")
+        DisabledNote(stringResource(R.string.studio_fab_off_note))
         return
     }
-    Text("الموضع", style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.studio_field_placement), style = MaterialTheme.typography.labelLarge)
     ChoiceGroup(
         options = FabPlacement.entries.map { it to placementLabel(it) },
         selected = fab.placement,
     ) { value -> write { it.copy(placement = value) } }
     placementIssue?.let {
         Text(
-            "${it.messageAr} — ${it.hintAr}",
+            it.titleAndHint(context),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
     }
     if (fab.placement == FabPlacement.MENU) {
         DisabledNote(
-            "عنصر القائمة يظهر في قائمة النقاط الثلاث ويحتاج ActionBar أو Toolbar في التطبيق الهدف؛ " +
-                "بلا شريط أدوات لن يظهر العنصر.",
+            stringResource(R.string.studio_menu_note_1) + " " +
+                stringResource(R.string.studio_menu_note_2),
         )
     }
 
-    Text("الشكل", style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.studio_field_shape), style = MaterialTheme.typography.labelLarge)
     ChoiceGroup(
         options = FabShape.entries.map { it to shapeLabel(it) },
         selected = fab.shape,
     ) { value -> write { it.copy(shape = value) } }
 
-    ColorField("اللون", fab.color, ACCENT_COLORS) { hex -> write { it.copy(color = hex) } }
+    ColorField(stringResource(R.string.studio_field_color), fab.color, ACCENT_COLORS) { hex -> write { it.copy(color = hex) } }
     OutlinedTextField(
         value = fab.iconEmoji,
         onValueChange = { text -> write { it.copy(iconEmoji = text.take(2)) } },
-        label = { Text("الأيقونة (إيموجي)") },
+        label = { Text(stringResource(R.string.studio_field_fab_icon)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -998,28 +1067,28 @@ private fun FabSection(spec: InjectionSpec, viewModel: StudioViewModel, issues: 
         OutlinedTextField(
             value = fab.label,
             onValueChange = { text -> write { it.copy(label = text.take(40)) } },
-            label = { Text(if (fab.placement == FabPlacement.MENU) "نص العنصر" else "نص الزر") },
+            label = { Text(if (fab.placement == FabPlacement.MENU) stringResource(R.string.studio_field_menu_text) else stringResource(R.string.studio_field_button_text)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
     } else {
-        DisabledNote("نص الزر غير مستخدم في الوضع العائم — الزر أيقونة فقط. اختر «داخل الواجهة» لإظهار نص.")
+        DisabledNote(stringResource(R.string.studio_fab_text_unused))
     }
 
-    SecondsField("الشفافية", fab.alpha, 30..100, suffix = "%") { value -> write { it.copy(alpha = value) } }
+    SecondsField(stringResource(R.string.studio_field_opacity), fab.alpha, 30..100, suffix = "%") { value -> write { it.copy(alpha = value) } }
     if (fab.placement == FabPlacement.OVERLAY) {
-        SecondsField("الموضع الأفقي", (fab.positionX * 100).toInt(), 2..92, suffix = "%") { value ->
+        SecondsField(stringResource(R.string.studio_field_x), (fab.positionX * 100).toInt(), 2..92, suffix = "%") { value ->
             write { it.copy(positionX = value / 100f) }
         }
-        SecondsField("الموضع الرأسي", (fab.positionY * 100).toInt(), 2..92, suffix = "%") { value ->
+        SecondsField(stringResource(R.string.studio_field_y), (fab.positionY * 100).toInt(), 2..92, suffix = "%") { value ->
             write { it.copy(positionY = value / 100f) }
         }
     } else {
-        DisabledNote("الموضع الرقمي يخصّ الزر العائم القابل للسحب فقط.")
+        DisabledNote(stringResource(R.string.studio_fab_position_note))
     }
 
     Spacer(Modifier.height(Space.xs))
-    Text("عند الضغط", style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.studio_field_on_press), style = MaterialTheme.typography.labelLarge)
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         StyleChip(text = actionLabel(fab.action), selected = true) { menuOpen = true }
@@ -1042,14 +1111,14 @@ private fun FabSection(spec: InjectionSpec, viewModel: StudioViewModel, issues: 
             label = { Text(valueHint(fab.action)) },
             singleLine = true,
             isError = valueIssue != null,
-            supportingText = { valueIssue?.let { Text("${it.messageAr} — ${it.hintAr}") } },
+            supportingText = { valueIssue?.let { Text(it.titleAndHint(context)) } },
             modifier = Modifier.fillMaxWidth(),
         )
     }
     AdvancedBlock(expanded = advanced, onToggle = { advanced = !advanced }) {
         Text(
-            "الزر يُضاف برمجياً إلى android.R.id.content مع حماية من الحقن المزدوج، ويتذكر موضعه " +
-                "في SharedPreferences بعد السحب.",
+            stringResource(R.string.studio_fab_note_1) + " " +
+                stringResource(R.string.studio_fab_note_2),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1058,15 +1127,16 @@ private fun FabSection(spec: InjectionSpec, viewModel: StudioViewModel, issues: 
 
 @Composable
 private fun AppearanceSection(spec: InjectionSpec, viewModel: StudioViewModel) {
+    val context = LocalContext.current
     val themes = listOf(
-        "كريمي دافئ" to Triple("#FFFDF8", "#2B2118", "#D9733B"),
-        "ليلي عميق" to Triple("#1F1A15", "#F3E9DA", "#D9733B"),
-        "أخضر زيتوني" to Triple("#F3F7EC", "#2B2118", "#6B7F4E"),
-        "أزرق هادئ" to Triple("#F2F6FB", "#1F2A37", "#3B6EA5"),
-        "أحمر ترابي" to Triple("#FBF1ED", "#2B2118", "#B3402F"),
+        stringResource(R.string.theme_cream) to Triple("#FFFDF8", "#2B2118", "#D9733B"),
+        stringResource(R.string.theme_night) to Triple("#1F1A15", "#F3E9DA", "#D9733B"),
+        stringResource(R.string.theme_olive) to Triple("#F3F7EC", "#2B2118", "#6B7F4E"),
+        stringResource(R.string.theme_blue) to Triple("#F2F6FB", "#1F2A37", "#3B6EA5"),
+        stringResource(R.string.theme_earth) to Triple("#FBF1ED", "#2B2118", "#B3402F"),
     )
     Text(
-        "اختر ثيماً فيُطبَّق على الدايلوك والصفحة والقفل والزر معاً؛ التغيير يُكتب في المشروع فوراً.",
+        stringResource(R.string.studio_theme_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -1112,13 +1182,13 @@ private fun AppearanceSection(spec: InjectionSpec, viewModel: StudioViewModel) {
                         fab = current.fab.copy(color = accent),
                     )
                 }
-                viewModel.pushMessage("طُبّق ثيم «$name»")
-            }) { Text(if (selected) "مطبَّق" else "تطبيق") }
+                viewModel.pushMessage(context.getString(R.string.studio_theme_applied_toast, name))
+            }) { Text(if (selected) stringResource(R.string.studio_theme_applied) else stringResource(R.string.action_apply)) }
         }
     }
     DisabledNote(
-        "الثيم هنا يخصّ العناصر المحقونة فقط. مظهر تطبيق حاقن برو نفسه يُضبط من شاشة الإعدادات " +
-            "(فاتح/داكن/تلقائي).",
+        stringResource(R.string.studio_theme_scope_1) + " " +
+            stringResource(R.string.studio_theme_scope_2),
     )
 }
 
@@ -1132,7 +1202,7 @@ private fun TemplatesSection(
     importJson: (String) -> Unit,
     onRestoreBuiltIns: () -> Unit = {},
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
@@ -1161,7 +1231,7 @@ private fun TemplatesSection(
     }
 
     if (templates.isEmpty()) {
-        Text("لا قوالب بعد.", style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.studio_no_templates), style = MaterialTheme.typography.bodySmall)
     }
     templates.forEach { template ->
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1173,22 +1243,22 @@ private fun TemplatesSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            HaqinTextButton(onClick = { onApply(template) }) { Text("تطبيق") }
+            HaqinTextButton(onClick = { onApply(template) }) { Text(stringResource(R.string.action_apply)) }
             if (!template.builtIn) {
                 HaqinIconButton(onClick = { onDelete(template.id) }) {
-                    Icon(Icons.Rounded.Delete, contentDescription = "حذف القالب")
+                    Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.studio_delete_template))
                 }
             }
         }
     }
     Spacer(Modifier.height(Space.xs))
     FlowChipRow {
-        StyleChip("حفظ الحالي كقالب", selected = false, onClick = onSave)
-        StyleChip("تصدير JSON", selected = false) { exportLauncher.launch("haqin-templates.json") }
-        StyleChip("استيراد JSON", selected = false) { importLauncher.launch("application/json") }
-        StyleChip("استعادة القوالب المدمجة", selected = false) { onRestoreBuiltIns() }
+        StyleChip(stringResource(R.string.studio_save_current_template), selected = false, onClick = onSave)
+        StyleChip(stringResource(R.string.studio_export_json), selected = false) { exportLauncher.launch("haqin-templates.json") }
+        StyleChip(stringResource(R.string.studio_import_json), selected = false) { importLauncher.launch("application/json") }
+        StyleChip(stringResource(R.string.studio_restore_builtin), selected = false) { onRestoreBuiltIns() }
     }
-    DisabledNote("القوالب المدمجة لا تُحذف. التطبيق يستبدل إعدادات الحقن ويُبقي اسم المشروع وهدفه.")
+    DisabledNote(stringResource(R.string.studio_builtin_note))
 }
 
 @Composable
@@ -1204,116 +1274,141 @@ private fun BuildSection(
             viewModel.update { it.copy(name = name.take(48)) }
             viewModel.saveSpec()
         },
-        label = { Text("اسم الملف الناتج") },
+        label = { Text(stringResource(R.string.studio_field_output_name)) },
         singleLine = true,
-        supportingText = { Text("يُحفظ الملف بصيغة <الاسم>-<بادئة المشروع>-signed.apk") },
+        supportingText = { Text(stringResource(R.string.studio_output_name_note)) },
         modifier = Modifier.fillMaxWidth(),
     )
     Text(
-        if (settings.defaultKeyPath == null) "المفتاح: الافتراضي المرفق داخل مساحة التطبيق"
-        else "المفتاح: ${settings.defaultKeyAlias ?: "الافتراضي"} · " +
+        if (settings.defaultKeyPath == null) stringResource(R.string.studio_key_default)
+        else stringResource(
+            R.string.studio_key_summary,
+            settings.defaultKeyAlias ?: stringResource(R.string.studio_key_default_alias),
             settings.defaultKeyPath.substringAfterLast('/'),
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Text(
-        "مخططات التوقيع المستخدمة: ${signSchemeSummary(settings)}",
+        stringResource(R.string.studio_schemes_summary, signSchemeSummary(settings)),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    HaqinTextButton(onClick = onOpenSettings) { Text("تعديل مخططات التوقيع في الإعدادات") }
+    HaqinTextButton(onClick = onOpenSettings) { Text(stringResource(R.string.studio_edit_schemes)) }
     DisabledNote(
-        "الترتيب محاذاة ثم توقيع، ويُتحقق من الحزمة الناتجة قبل عرضها. المخططات والمفتاح " +
-            "إعدادات عامة للتطبيق، وتُدار من شاشة الإعدادات فقط.",
+        stringResource(R.string.studio_sign_note_1) + " " +
+            stringResource(R.string.studio_sign_note_2),
     )
 }
 
+@Composable
 private fun signSchemeSummary(settings: AppSettings): String =
     listOfNotNull(
         "v1".takeIf { settings.signV1 },
         "v2".takeIf { settings.signV2 },
         "v3".takeIf { settings.signV3 },
-    ).joinToString(" + ").ifEmpty { "v2 (الحد الأدنى المفروض)" }
+    ).joinToString(" + ").ifEmpty { stringResource(R.string.studio_v2_minimum) }
 
 @Composable
 private fun LogSection(projectId: String, viewModel: StudioViewModel, onOpenLog: () -> Unit) {
     FlowChipRow {
-        StyleChip("فتح السجل الكامل", selected = false, onClick = onOpenLog)
-        StyleChip("استعادة النسخة الأصلية", selected = false) { viewModel.restoreOriginal(projectId) }
-        StyleChip("تنظيف الملفات المؤقتة", selected = false) { viewModel.clearTemp(projectId) }
+        StyleChip(stringResource(R.string.studio_open_full_log), selected = false, onClick = onOpenLog)
+        StyleChip(stringResource(R.string.result_restore), selected = false) { viewModel.restoreOriginal(projectId) }
+        StyleChip(stringResource(R.string.studio_clean_temp), selected = false) { viewModel.clearTemp(projectId) }
     }
     DisabledNote(
-        "الاستعادة تنسخ original.apk إلى مجلد المخرجات دون المساس بالمشروع؛ والتنظيف يحذف مجلد " +
-            "العمل ويُبقي النسخة الأصلية وملف التحليل.",
+        stringResource(R.string.studio_restore_note_1) + " " +
+            stringResource(R.string.studio_restore_note_2),
     )
 }
 
 // ------------------------------------------------------------------ helpers
 
+@Composable
 private fun targetSummary(spec: InjectionSpec, packageName: String?, versionName: String?): String =
     buildString {
         append(modeLabel(spec.target.mode))
-        if (spec.target.mode == TargetMode.SPECIFIC) append(" · ${spec.target.activities.size} شاشة")
+        if (spec.target.mode == TargetMode.SPECIFIC) {
+            append(" · " + stringResource(R.string.studio_screen_count, spec.target.activities.size))
+        }
         if (packageName != null) append(" · $packageName")
         if (versionName != null) append(" · $versionName")
     }
 
+@Composable
 private fun dialogSummary(dialog: DialogSpec): String =
-    "${dialog.title.ifBlank { dialog.message.take(24).ifBlank { "بلا نص" } }} · ${dialog.buttons.size} أزرار · ${dialog.cornerRadiusDp}dp"
+    stringResource(
+        R.string.studio_dialog_summary,
+        dialog.title.ifBlank {
+            dialog.message.take(24).ifBlank { stringResource(R.string.studio_no_text) }
+        },
+        dialog.buttons.size,
+        dialog.cornerRadiusDp,
+    )
 
 private fun dialogChainEvents(spec: InjectionSpec): Int =
     spec.dialog?.buttons?.sumOf { it.chain().size + it.longEvents.size } ?: 0
 
+@Composable
 private fun buildSummary(spec: InjectionSpec, settings: AppSettings): String =
     "${spec.name} · v1 ${settings.signV1.tick()} · v2 ${settings.signV2.tick()} · v3 ${settings.signV3.tick()}"
 
 private fun Boolean.tick(): String = if (this) "✓" else "✗"
 
+@Composable
 private fun modeLabel(mode: TargetMode): String = when (mode) {
-    TargetMode.LAUNCHER -> "الشاشة الرئيسية"
-    TargetMode.APPLICATION -> "التطبيق كامل"
-    TargetMode.SPECIFIC -> "شاشات محددة"
-    TargetMode.ALL -> "كل الشاشات"
+    TargetMode.LAUNCHER -> stringResource(R.string.target_mode_launcher)
+    TargetMode.APPLICATION -> stringResource(R.string.target_mode_application)
+    TargetMode.SPECIFIC -> stringResource(R.string.target_mode_specific)
+    TargetMode.ALL -> stringResource(R.string.target_mode_all)
 }
 
+@Composable
 private fun whenLabel(whenTrigger: TriggerWhen): String = when (whenTrigger) {
-    TriggerWhen.OPEN -> "عند فتح الشاشة"
-    TriggerWhen.APP_OPEN -> "عند فتح التطبيق"
-    TriggerWhen.EXIT -> "عند الخروج"
+    TriggerWhen.OPEN -> stringResource(R.string.when_open)
+    TriggerWhen.APP_OPEN -> stringResource(R.string.when_app_open)
+    TriggerWhen.EXIT -> stringResource(R.string.when_exit)
 }
 
+@Composable
 private fun frequencyLabel(frequency: TriggerFrequency): String = when (frequency) {
-    TriggerFrequency.EVERY -> "كل مرة"
-    TriggerFrequency.FIRST -> "أول مرة"
-    TriggerFrequency.EVERY_N -> "كل N مرات"
-    TriggerFrequency.PER_VERSION -> "مرة لكل إصدار"
+    TriggerFrequency.EVERY -> stringResource(R.string.freq_every)
+    TriggerFrequency.FIRST -> stringResource(R.string.freq_first)
+    TriggerFrequency.EVERY_N -> stringResource(R.string.freq_every_n)
+    TriggerFrequency.PER_VERSION -> stringResource(R.string.freq_per_version)
 }
 
+@Composable
 private fun frequencyLabel(dialog: DialogSpec): String =
-    if (dialog.frequency == TriggerFrequency.EVERY_N) "كل ${dialog.everyN} مرات"
+    if (dialog.frequency == TriggerFrequency.EVERY_N) {
+        stringResource(R.string.studio_freq_every_n_value, dialog.everyN)
+    }
     else frequencyLabel(dialog.frequency)
 
+@Composable
 private fun placementLabel(placement: FabPlacement): String = when (placement) {
-    FabPlacement.OVERLAY -> "عائم قابل للسحب"
-    FabPlacement.INLINE -> "داخل الواجهة"
-    FabPlacement.MENU -> "عنصر قائمة"
+    FabPlacement.OVERLAY -> stringResource(R.string.placement_overlay)
+    FabPlacement.INLINE -> stringResource(R.string.placement_inline)
+    FabPlacement.MENU -> stringResource(R.string.placement_menu)
 }
 
+@Composable
 private fun shapeLabel(shape: FabShape): String = when (shape) {
-    FabShape.CIRCLE -> "دائري"
-    FabShape.ROUNDED -> "مدوّر"
-    FabShape.SQUARE -> "مربع"
+    FabShape.CIRCLE -> stringResource(R.string.shape_circle)
+    FabShape.ROUNDED -> stringResource(R.string.shape_rounded)
+    FabShape.SQUARE -> stringResource(R.string.shape_square)
 }
 
+@Composable
 private fun actionLabel(action: ButtonAction): String = when (action) {
-    ButtonAction.DISMISS -> "إغلاق"
-    ButtonAction.URL -> "فتح رابط"
-    ButtonAction.TELEGRAM -> "تيليجرام"
-    ButtonAction.WHATSAPP -> "واتساب"
-    ButtonAction.SHARE -> "مشاركة"
-    ButtonAction.RATE -> "تقييم التطبيق"
-    ButtonAction.ACTIVITY -> "فتح شاشة"
-    ButtonAction.EXIT -> "إغلاق التطبيق"
+    ButtonAction.DISMISS -> stringResource(R.string.action_dismiss)
+    ButtonAction.URL -> stringResource(R.string.action_open_url)
+    ButtonAction.TELEGRAM -> stringResource(R.string.action_telegram)
+    ButtonAction.WHATSAPP -> stringResource(R.string.action_whatsapp)
+    ButtonAction.SHARE -> stringResource(R.string.button_text_share)
+    ButtonAction.RATE -> stringResource(R.string.action_rate)
+    ButtonAction.ACTIVITY -> stringResource(R.string.action_open_activity)
+    ButtonAction.EXIT -> stringResource(R.string.action_exit_app)
 }
 
 private fun needsValue(action: ButtonAction): Boolean = when (action) {
@@ -1323,11 +1418,12 @@ private fun needsValue(action: ButtonAction): Boolean = when (action) {
     else -> false
 }
 
+@Composable
 private fun valueHint(action: ButtonAction): String = when (action) {
     ButtonAction.URL -> "https://…"
     ButtonAction.TELEGRAM -> "https://t.me/username"
     ButtonAction.WHATSAPP -> "9665xxxxxxxx"
-    ButtonAction.SHARE -> "نص المشاركة"
+    ButtonAction.SHARE -> stringResource(R.string.action_share_text)
     ButtonAction.ACTIVITY -> "com.example.TargetActivity"
-    else -> "القيمة"
+    else -> stringResource(R.string.action_value)
 }
