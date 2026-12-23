@@ -158,6 +158,10 @@ class ApkVerifierWrapper(private val context: Context? = null) {
                 !arsc.isStored -> issues.add(
                     StructureIssue("resources.arsc مضغوط (يجب أن يكون STORED)", fatal = true),
                 )
+                // The platform mmaps the table, so a stored one must start on a 4-byte boundary.
+                arsc.dataOffset % 4L != 0L -> issues.add(
+                    StructureIssue("resources.arsc غير محاذى على 4 بايت", fatal = true),
+                )
             }
             archive.entries.filter { it.name.startsWith("lib/") && it.name.endsWith(".so") }
                 .filter { it.dataOffset % NATIVE_PAGE != 0L }

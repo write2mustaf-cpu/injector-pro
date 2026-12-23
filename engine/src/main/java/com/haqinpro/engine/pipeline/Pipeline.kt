@@ -25,6 +25,7 @@ import com.haqinpro.engine.sign.ApkSignerWrapper
 import com.haqinpro.engine.sign.SignOptions
 import com.haqinpro.engine.sign.SigningKey
 import com.haqinpro.engine.verify.ApkVerifierWrapper
+import com.haqinpro.engine.verify.PackageRepair
 import com.haqinpro.engine.verify.VerifyReport
 import java.io.File
 
@@ -71,6 +72,7 @@ class Pipeline(
     private val builder: ApkBuilder = ApkBuilder(),
     private val signer: ApkSignerWrapper = ApkSignerWrapper(),
     private val verifier: ApkVerifierWrapper = ApkVerifierWrapper(),
+    private val repair: PackageRepair = PackageRepair(),
 ) {
 
     fun execute(request: PipelineRequest, listener: StageListener): PipelineResult {
@@ -174,6 +176,21 @@ class Pipeline(
         }
 
         stage(Stage.ALIGNED, listener) {
+            val blocking = verifier.inspectStructure(unsignedApk, analysis.targetSdk).filter { it.fatal }
+            if (blocking.isNotEmpty() && repair.canRepair(blocking)) {
+                val repairedFile = File(workspace, "repaired.apk")
+                val report = repair.repair(unsignedApk, repairedFile, analysis.targetSdk)
+                if (report.success) {
+                    repairedFile.copyTo(unsignedApk, overwrite = true)
+                    report.repaired.forEach { logger.warn("ALIGNED", "إصلاح بنيوي: $it") }
+                } else {
+                    logger.warn(
+                        "ALIGNED",
+                        "تعذّر إصلاح ${report.remaining.size} عائقاً: " +
+                            report.remaining.joinToString("؛ ") { it.message },
+                    )
+                }
+            }
             val misaligned = ApkBuilder.misalignedEntries(unsignedApk)
             if (misaligned.isNotEmpty()) {
                 logger.warn("ALIGNED", "${misaligned.size} مدخل غير محاذ، إعادة بناء")

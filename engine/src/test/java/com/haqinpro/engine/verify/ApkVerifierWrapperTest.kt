@@ -33,6 +33,7 @@ class ApkVerifierWrapperTest {
                     "resources.arsc",
                     ByteArray(512) { (it % 5).toByte() },
                     compress = arscCompressed,
+                    alignment = 4,
                 )
             }
             extra.forEach { (name, value) -> writer.addBytes(name, value.first, compress = value.second) }
