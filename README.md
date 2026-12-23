@@ -47,8 +47,8 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-2.9.0-release.apk`](dist/HaqinPro-2.9.0-release.apk) | 2.9.0 (25) | 3.9 م.ب | `895c3dd1599dc8a3394958f4ad2446af716f471e0ed3bbd7aeb57572f0418ea2` | **المفضّل** — R8، موقّع v1+v2+v3 |
-| [`HaqinPro-2.9.0-debug.apk`](dist/HaqinPro-2.9.0-debug.apk) | 2.9.0 (25) | 23.9 م.ب | `e94da500ba441c3af075cbaca6f88a50f60c2573c4572f517d47949a1ab7a90f` | بلا تصغير، للتشخيص |
+| [`HaqinPro-2.9.0-release.apk`](dist/HaqinPro-2.9.0-release.apk) | 2.9.0 (25) | 3.9 م.ب | `aefe686f4b7e54e9f0f600cb1eac11cd89ea9c7b34c085381c6c46aea4b7a4ec` | **المفضّل** — R8، موقّع v1+v2+v3 |
+| [`HaqinPro-2.9.0-debug.apk`](dist/HaqinPro-2.9.0-debug.apk) | 2.9.0 (25) | 23.9 م.ب | `310f775afcf9fcb9f017ed4048a804cd080a79ab2a8607a151f3c6203b8abf69` | بلا تصغير، للتشخيص |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).

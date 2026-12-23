@@ -83,6 +83,14 @@ class PipelineEndToEndTest {
         assertTrue(result.verification.schemes.contains("v2"))
         assertTrue(result.output.exists() && result.output.length() > 0)
         assertEquals(listOf("com.haqinpro.fixture.MainActivity"), result.injectedTargets)
+        val audit = result.audit ?: error("the pipeline must audit the delivered package")
+        assertTrue(audit.summaryAr(), audit.ok)
+        assertEquals(1, audit.entries.size)
+        assertEquals(
+            "com.haqinpro.fixture.MainActivity",
+            com.haqinpro.engine.dex.DexAnalyzer.classNameOf(audit.entries.single().target),
+        )
+        assertNotNull("the payload dex must be in the final package", audit.payloadDex)
 
         ZipArchive.open(result.output).use { archive ->
             val names = archive.entries.map { it.name }
@@ -126,6 +134,7 @@ class PipelineEndToEndTest {
         val (result, _) = runPipeline(workRoot, spec, "e2e-second")
         assertTrue(result.verification.valid)
         assertEquals(listOf("com.haqinpro.fixture.SecondActivity"), result.injectedTargets)
+        assertTrue(result.audit?.summaryAr() ?: "no audit", result.audit?.ok == true)
         ZipArchive.open(result.output).use { archive ->
             val classes = archive.readAll("classes.dex")!!
             DexInjector.verify(

@@ -208,6 +208,9 @@
     <string name="result_signature">Подпись</string>
     <string name="result_signature_default">По умолчанию</string>
     <string name="result_path">Путь</string>
+    <string name="result_audit">Проверка внедрения</string>
+    <string name="result_audit_ok">Подтверждено</string>
+    <string name="result_audit_bad">Не подтверждено</string>
     <string name="result_installing">Установка…</string>
     <string name="result_installed_silently">Установлено без запроса</string>
     <string name="result_install_now">Установить</string>

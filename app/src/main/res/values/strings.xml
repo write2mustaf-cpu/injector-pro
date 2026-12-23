@@ -214,6 +214,9 @@
     <string name="result_signature">التوقيع</string>
     <string name="result_signature_default">افتراضي</string>
     <string name="result_path">المسار</string>
+    <string name="result_audit">تأكيد الحقن</string>
+    <string name="result_audit_ok">الحقن مؤكد</string>
+    <string name="result_audit_bad">غير مؤكد</string>
     <string name="result_installing">جارٍ التثبيت…</string>
     <string name="result_installed_silently">تم التثبيت بصمت</string>
     <string name="result_install_now">تثبيت الآن</string>

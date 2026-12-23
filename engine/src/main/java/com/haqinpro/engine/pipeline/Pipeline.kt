@@ -24,6 +24,8 @@ import com.haqinpro.engine.payload.PayloadBuilder
 import com.haqinpro.engine.sign.ApkSignerWrapper
 import com.haqinpro.engine.sign.SignOptions
 import com.haqinpro.engine.sign.SigningKey
+import com.haqinpro.engine.dex.InjectionAudit
+import com.haqinpro.engine.dex.InjectionAuditor
 import com.haqinpro.engine.verify.ApkVerifierWrapper
 import com.haqinpro.engine.verify.PackageRepair
 import com.haqinpro.engine.verify.VerifyReport
@@ -50,6 +52,7 @@ data class PipelineResult(
     val signSchemes: List<String>,
     val payloadPackage: String,
     val injectedTargets: List<String>,
+    val audit: InjectionAudit? = null,
     val durationMs: Long,
     val protection: ProtectionLevel = ProtectionLevel.NONE,
     val protectionNotes: List<String> = emptyList(),
@@ -73,6 +76,7 @@ class Pipeline(
     private val signer: ApkSignerWrapper = ApkSignerWrapper(),
     private val verifier: ApkVerifierWrapper = ApkVerifierWrapper(),
     private val repair: PackageRepair = PackageRepair(),
+    private val auditor: InjectionAuditor = InjectionAuditor(),
 ) {
 
     fun execute(request: PipelineRequest, listener: StageListener): PipelineResult {
@@ -236,7 +240,19 @@ class Pipeline(
                 throw EngineException(ErrorCode.VERIFY_FAILED, report.errors.firstOrNull())
             }
             logger.success("VERIFIED", report.summaryAr())
-            report
+
+            val planned = (plan.targets + listOfNotNull(plan.applicationTarget) +
+                plan.attachTargets + plan.menuTargets).distinct()
+            val audit = auditor.audit(signedApk, planned, plan.hookClass)
+            if (!audit.ok) {
+                logger.error("VERIFIED", audit.summaryAr())
+                throw EngineException(
+                    ErrorCode.VERIFY_FAILED,
+                    audit.summaryAr() + " — أعد البناء بعد تعطيل الحقن في هذا الهدف أو اختر هدفاً آخر",
+                )
+            }
+            logger.success("VERIFIED", audit.summaryAr())
+            report to audit
         }
 
         request.outputFile.parentFile?.mkdirs()
@@ -258,7 +274,8 @@ class Pipeline(
         return PipelineResult(
             output = request.outputFile,
             analysis = analysis,
-            verification = verification,
+            verification = verification.first,
+            audit = verification.second,
             repack = repack,
             signSchemes = signResult.schemes,
             payloadPackage = plan.payloadPackage,

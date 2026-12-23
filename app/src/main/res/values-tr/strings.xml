@@ -208,6 +208,9 @@
     <string name="result_signature">İmza</string>
     <string name="result_signature_default">Varsayılan</string>
     <string name="result_path">Yol</string>
+    <string name="result_audit">Enjeksiyon kanıtı</string>
+    <string name="result_audit_ok">Doğrulandı</string>
+    <string name="result_audit_bad">Doğrulanmadı</string>
     <string name="result_installing">Kuruluyor…</string>
     <string name="result_installed_silently">Sessizce kuruldu</string>
     <string name="result_install_now">Şimdi kur</string>

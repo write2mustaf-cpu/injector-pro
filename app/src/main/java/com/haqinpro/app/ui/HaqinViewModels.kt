@@ -472,6 +472,8 @@ class ResultViewModel @Inject constructor(
         val project: ProjectEntity? = null,
         val output: File? = null,
         val installMessage: String? = null,
+        /** Null when the output predates this session; the build log still holds the details. */
+        val audit: com.haqinpro.engine.dex.InjectionAudit? = null,
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -480,9 +482,11 @@ class ResultViewModel @Inject constructor(
     fun load(projectId: String) {
         viewModelScope.launch {
             val project = projects.byId(projectId)
+            val built = facade.state.value.result?.takeIf { it.output == project?.outputPath?.let(::File) }
             _state.value = UiState(
                 project = project,
                 output = project?.outputPath?.let { File(it) }?.takeIf { it.exists() },
+                audit = built?.audit,
             )
         }
     }

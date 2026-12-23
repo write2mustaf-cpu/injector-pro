@@ -159,6 +159,17 @@ fun ResultScreen(
                 InfoRow(stringResource(R.string.result_signature), project?.signatureSha256?.take(16)?.plus("…") ?: stringResource(R.string.result_signature_default))
                 DividerSoft(Modifier.padding(vertical = Space.xs))
                 InfoRow(stringResource(R.string.result_path), output?.parent ?: "—")
+                state.audit?.let { audit ->
+                    DividerSoft(Modifier.padding(vertical = Space.xs))
+                    InfoRow(
+                        stringResource(R.string.result_audit),
+                        if (audit.ok) {
+                            stringResource(R.string.result_audit_ok) + " · ${audit.entries.size}"
+                        } else {
+                            stringResource(R.string.result_audit_bad)
+                        },
+                    )
+                }
             }
 
             Spacer(Modifier.height(Space.lg))

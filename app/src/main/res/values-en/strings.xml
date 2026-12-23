@@ -208,6 +208,9 @@
     <string name="result_signature">Signature</string>
     <string name="result_signature_default">Default</string>
     <string name="result_path">Path</string>
+    <string name="result_audit">Injection proof</string>
+    <string name="result_audit_ok">Verified</string>
+    <string name="result_audit_bad">Unverified</string>
     <string name="result_installing">Installing…</string>
     <string name="result_installed_silently">Installed silently</string>
     <string name="result_install_now">Install now</string>
