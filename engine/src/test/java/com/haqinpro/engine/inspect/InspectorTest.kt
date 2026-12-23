@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.haqinpro.engine.zip.ZipArchive
+import com.haqinpro.engine.zip.ZipWriter
 import java.io.File
 
 /** The inspector must report what is in the archive, measured, not guessed. */
@@ -11,6 +13,34 @@ class InspectorTest {
 
     private val fixture: File by lazy {
         File(System.getProperty("fixtureApkPath") ?: "src/test/resources/fixtures/fixture.apk")
+    }
+
+    @Test
+    fun `a healthy package carries no blocking structure note`() {
+        val notes = Inspector().inspect(fixture).compatibility.filter { it.severity == "ERROR" }
+        assertEquals("unexpected blocking notes: ${notes.map { it.detail }}", emptyList<Any>(), notes)
+    }
+
+    @Test
+    fun `a compressed resource table is reported before any work starts`() {
+        val broken = File.createTempFile("inspector-arsc", ".apk").also { it.deleteOnExit() }
+        ZipArchive.open(fixture).use { archive ->
+            ZipWriter(broken).use { writer ->
+                archive.entries.forEach { entry ->
+                    when {
+                        // Big and highly compressible, so the writer really deflates it.
+                        entry.name == "resources.arsc" ->
+                            writer.addBytes(entry.name, ByteArray(4096) { (it % 7).toByte() }, compress = true)
+                        entry.name.endsWith(".so") -> writer.copy(archive, entry, alignment = 4096)
+                        else -> writer.copy(archive, entry)
+                    }
+                }
+                writer.finish()
+            }
+        }
+        val report = Inspector().inspect(broken)
+        val blocking = report.compatibility.filter { it.severity == "ERROR" }
+        assertTrue(blocking.toString(), blocking.any { it.detail.contains("resources.arsc") })
     }
 
     @Test

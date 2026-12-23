@@ -32,9 +32,12 @@ class AndroidManifest(val document: AxmlDocument) {
 
     val versionName: String = root.androidText("versionName") ?: ""
 
-    val isSplit: Boolean = root.android("split")?.asString() != null
+    // `<manifest split="config.arm64_v8a">` is a plain attribute; some tools add the android
+    // namespace, so both spellings are accepted.
+    private val splitAttribute = root.attribute("split", null) ?: root.attribute("split", ANDROID_NS)
+    val isSplit: Boolean = splitAttribute != null
 
-    val splitName: String? = root.android("split")?.asString()
+    val splitName: String? = splitAttribute?.value?.asString()
 
     val usesSdk: XmlElement? = root.child("uses-sdk")
     val minSdk: Int = usesSdk?.android("minSdkVersion")?.asInt(1) ?: 1

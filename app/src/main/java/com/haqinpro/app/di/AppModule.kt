@@ -30,6 +30,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.File
 import javax.inject.Singleton
+import com.haqinpro.engine.verify.ApkVerifierWrapper
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -91,10 +92,17 @@ object AppModule {
     @Provides
     @Singleton
     fun pipeline(
+        @ApplicationContext context: Context,
         payloadBuilder: PayloadBuilder,
         logger: EngineLogger,
         storage: StorageProbe,
-    ): Pipeline = Pipeline(payloadBuilder, logger, storage)
+    ): Pipeline = Pipeline(
+        payloadBuilder = payloadBuilder,
+        logger = logger,
+        storage = storage,
+        // The final gate also asks the platform to parse the package it is about to hand over.
+        verifier = ApkVerifierWrapper(context),
+    )
 
     @Provides
     @Singleton

@@ -208,7 +208,12 @@ class Pipeline(
         }
 
         val verification = stage(Stage.VERIFIED, listener) {
-            val report = verifier.verify(signedApk, maxOf(analysis.minSdk, 21), checkCrc = !request.quickTest)
+            val report = verifier.verify(
+                signedApk,
+                maxOf(analysis.minSdk, 21),
+                checkCrc = !request.quickTest,
+                targetSdk = analysis.targetSdk,
+            )
             if (!report.valid) {
                 logger.error("VERIFIED", report.summaryAr())
                 throw EngineException(ErrorCode.VERIFY_FAILED, report.errors.firstOrNull())

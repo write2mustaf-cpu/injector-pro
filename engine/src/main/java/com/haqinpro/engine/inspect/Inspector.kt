@@ -24,6 +24,7 @@ import java.security.cert.X509Certificate
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.haqinpro.engine.verify.ApkVerifierWrapper
 
 /**
  * Structural forensic read of one package. Everything reported here is measured from the bytes of
@@ -78,7 +79,7 @@ class Inspector {
                     ?.asBoolean(false),
                 extractNativeLibs = manifest.extractNativeLibs,
                 isSplit = manifest.isSplit,
-                splitNames = manifest.root.androidText("split")?.let(::listOf) ?: emptyList(),
+                splitNames = listOfNotNull(manifest.splitName),
                 permissions = manifest.permissions,
                 declaredPermissions = manifest.root.childrenNamed("permission")
                     .mapNotNull { it.androidText("name") },
@@ -100,7 +101,7 @@ class Inspector {
                 generatedAt = started,
             )
             val complete = report.copy(
-                compatibility = compatibilityOf(report, archive),
+                compatibility = compatibilityOf(report, archive) + structureNotes(file, report),
                 protections = protectionsOf(archive, manifest, report),
             )
             log("اكتمل الفحص في ${System.currentTimeMillis() - started}ms")
@@ -318,6 +319,19 @@ class Inspector {
         app.childrenNamed("provider").forEach { add("provider", it) }
         return out
     }
+
+    /**
+     * The same rules the delivery gate enforces, reported up front so a package that would be
+     * refused at the end is visible before any work starts.
+     */
+    private fun structureNotes(file: File, report: InspectorReport): List<CompatibilityNote> =
+        ApkVerifierWrapper().inspectStructure(file, report.targetSdk).map { issue ->
+            CompatibilityNote(
+                severity = if (issue.fatal) "ERROR" else "WARNING",
+                title = if (issue.fatal) "يمنع التسليم" else "ملاحظة بنيوية",
+                detail = issue.message,
+            )
+        }
 
     private fun compatibilityOf(report: InspectorReport, archive: ZipArchive): List<CompatibilityNote> {
         val notes = mutableListOf<CompatibilityNote>()
