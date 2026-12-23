@@ -56,6 +56,7 @@ import com.haqinpro.app.ui.components.HaqinIconButton
 import com.haqinpro.app.ui.components.HaqinTextButton
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import com.haqinpro.app.ui.locale.stageLabel
 
 @Composable
 fun ProjectsScreen(
@@ -276,7 +277,7 @@ private fun ProjectCard(
                             .padding(horizontal = Space.xs, vertical = 2.dp),
                     ) {
                         Text(
-                            stage.labelAr,
+                            stageLabel(stage),
                             style = MaterialTheme.typography.labelSmall,
                             color = badgeTextColor,
                         )

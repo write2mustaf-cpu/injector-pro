@@ -105,6 +105,7 @@ import com.haqinpro.core.validation.SpecField
 import com.haqinpro.core.validation.SpecIssue
 import com.haqinpro.core.validation.SpecValidator
 import kotlinx.coroutines.launch
+import com.haqinpro.app.ui.errors.ErrorText
 
 private val SURFACE_COLORS = listOf("#FFFDF8", "#FFFFFF", "#FDF1E7", "#F3F7EC", "#1F1A15")
 private val ACCENT_COLORS = listOf("#D9733B", "#6B7F4E", "#B3402F", "#3B6EA5", "#8C5BA8")
@@ -585,7 +586,9 @@ fun StudioScreen(
                         viewModel.startBuild(
                             projectId,
                             onStarted = { onBuild() },
-                            onError = { viewModel.pushMessage("${it.titleAr}: ${it.messageAr}") },
+                            onError = { info ->
+                                viewModel.pushMessage("${ErrorText.title(context, info)}: ${ErrorText.message(context, info)}")
+                            },
                         )
                     }
                 },

@@ -274,8 +274,7 @@ private fun StageList(state: BuildState) {
                 }
                 Spacer(Modifier.width(Space.sm))
                 Text(
-                    // A step that has not run never claims it did: "تم الضبط" -> "الضبط".
-                    if (row.state == StepState.DONE) row.stage.labelAr else row.stage.plainLabel(),
+                    row.stage.plainLabel(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = when (row.state) {
                         StepState.DONE, StepState.RUNNING -> MaterialTheme.colorScheme.onBackground

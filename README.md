@@ -47,8 +47,8 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-2.9.0-release.apk`](dist/HaqinPro-2.9.0-release.apk) | 2.9.0 (25) | 3.9 م.ب | `e22b8375517e0b9a7e58ad93af043e1269b612b832c007f48be1aeb2cecb0247` | **المفضّل** — R8، موقّع v1+v2+v3 |
-| [`HaqinPro-2.9.0-debug.apk`](dist/HaqinPro-2.9.0-debug.apk) | 2.9.0 (25) | 23.9 م.ب | `4b031ff05fea8ef7c58e53de3657efc0249516f7a67f8012aae65fdadfa51b13` | بلا تصغير، للتشخيص |
+| [`HaqinPro-2.9.0-release.apk`](dist/HaqinPro-2.9.0-release.apk) | 2.9.0 (25) | 3.9 م.ب | `84281adc679b899039263a9eb481d451bf3a6a4d465eee0848eb690977fdd811` | **المفضّل** — R8، موقّع v1+v2+v3 |
+| [`HaqinPro-2.9.0-debug.apk`](dist/HaqinPro-2.9.0-debug.apk) | 2.9.0 (25) | 23.9 م.ب | `7b78df5b7f11d8b75a9d733ca8face9b425b5da5b09216dc8df04319615c4169` | بلا تصغير، للتشخيص |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).
@@ -189,7 +189,7 @@ DataStore ويُقرأ عند كل بناء (`EngineFacade`)، والتدقيق 
 
 كيف تُضاف لغة خامسة:
 
-1. `res/values-<tag>/strings.xml` بمفاتيح مطابقة لـ`values/strings.xml` (897 مفتاحاً + جدول جمع لعدّاد العوائق).
+1. `res/values-<tag>/strings.xml` بمفاتيح مطابقة لـ`values/strings.xml` (1042 مفتاحاً + جدول جمع لعدّاد العوائق).
 2. أضف العنصر إلى `AppLanguage` في `ui/locale/AppLocales.kt` (`tag`, `labelRes`, `language_*`).
 3. أضف الوسم إلى `androidResources.localeFilters` في `app/build.gradle.kts`.
 4. `./gradlew :app:testDebugUnitTest --tests "*LocalizationResourcesTest"` — يفشل إن نقص مفتاح،
@@ -208,14 +208,19 @@ DataStore ويُقرأ عند كل بناء (`EngineFacade`)، والتدقيق 
 
 - **مدقّق المواصفة** (`SpecValidator`) يُصدر `SpecIssue(code, detail)`، والواجهة تحلّ الكود إلى
   `R.string.issue_*` في `ui/studio/IssueText.kt`. كود بلا ترجمة يسقط إلى نصّه العربي، فلا يظهر حقل فارغ.
+- **فهرس الأخطاء** (`ErrorCatalog`: 38 خطأً + خطأ عام) يُحلّ في `ui/errors/ErrorText.kt` بالكود (`HAP-xxxx`)،
+  فتعرض لوحة الخطأ عنواناً وشرحاً وحلاً بلغة الواجهة. `ErrorTextTest` يمنع انحراف الترجمة عن النص العربي
+  الأصلي، ويمنع تسرّب العربية إلى `en/ru/tr`.
+- **تسميات Enums** (`Confidence`، `ActivityKind`، `EventType`، `InstallLocation`، `Stage`) تُحلّ في
+  `ui/locale/EnumLabels.kt` و`StageLabels.kt`؛ الحقل العربي في `:core` يبقى للسجلات فقط.
 - **الحمولة (payload)** لا تحتوي نصاً عربياً أصلاً: كل ما تعرضه يأتي من `InjectionSpec`.
 - **محتوى الدايلوك الافتراضي** لمشروع جديد يُبنى من موارد اللغة المختارة (`DefaultSpec.create`)،
   فيبدأ المستخدم الإنجليزي بأزرار «OK / Later» لا «حسناً / لاحقاً». أما القوالب الجاهزة فهي
   **محتوى** يختاره المستخدم، فتبقى بلغتها كما كُتبت.
 
 ### ما بقي بالعربية ولماذا
-- تشخيصات المحرك (`ErrorCatalog`: 40 خطأً بعنوان وشرح وحل). لكل خطأ كود `HAP-xxxx` يظهر في الواجهة،
-  والنص نفسه عربي في `:core`. ترجمتها التالية تحتاج جدول كود ← مورد مثل `IssueText`.
+- سطور السجل (`logger.info`) وتقرير التشخيص المُصدَّر (`ReportFactory`) فقط. كل ما يراه المستخدم في
+  شاشة مترجمة: الأخطاء والتسميات ورسائل التقدّم صارت موارد.
 
 ## 4. لقطات الشاشة
 

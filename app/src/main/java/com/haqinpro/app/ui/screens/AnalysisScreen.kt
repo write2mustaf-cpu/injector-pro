@@ -58,6 +58,8 @@ import com.haqinpro.core.model.AnalysisReport
 import com.haqinpro.core.model.Confidence
 import com.haqinpro.core.model.Finding
 import com.haqinpro.core.model.Severity
+import com.haqinpro.app.ui.locale.activityKindLabel
+import com.haqinpro.app.ui.locale.confidenceLabel
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -304,9 +306,9 @@ private fun FindingCard(finding: Finding) {
 private fun ActivityRow(activity: ActivityInfo) {
     val palette = com.haqinpro.app.ui.theme.haqinPalette()
     val (badgeColor, badgeText) = when (activity.confidence) {
-        Confidence.HIGH -> palette.successContainer to Confidence.HIGH.labelAr
-        Confidence.MEDIUM -> palette.warningContainer to Confidence.MEDIUM.labelAr
-        Confidence.LOW -> MaterialTheme.colorScheme.errorContainer to Confidence.LOW.labelAr
+        Confidence.HIGH -> palette.successContainer to confidenceLabel(Confidence.HIGH)
+        Confidence.MEDIUM -> palette.warningContainer to confidenceLabel(Confidence.MEDIUM)
+        Confidence.LOW -> MaterialTheme.colorScheme.errorContainer to confidenceLabel(Confidence.LOW)
     }
     HaqinCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -351,7 +353,7 @@ private fun ActivityRow(activity: ActivityInfo) {
         }
         Spacer(Modifier.height(Space.xxs))
         Text(
-            "${activity.kind.labelAr}${
+            "${activityKindLabel(activity.kind)}${
                                 if (activity.hasOnCreate) stringResource(R.string.analysis_oncreate_exists)
                                 else stringResource(R.string.analysis_oncreate_will_create)
                             }",

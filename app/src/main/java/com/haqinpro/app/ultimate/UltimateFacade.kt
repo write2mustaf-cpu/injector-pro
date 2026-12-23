@@ -141,14 +141,14 @@ class UltimateFacade @Inject constructor(
             if (outcome.changes.isEmpty()) {
                 throw EngineException(
                     ErrorCode.CONFIG_INVALID,
-                    outcome.warnings.joinToString("؛ ")
+                    outcome.warnings.joinToString("; ")
                         .ifBlank { context.getString(R.string.ult_manifest_no_change) },
                 )
             }
             progress.stage(context.getString(R.string.ult_stage_rebuild), 0.45f)
             val output = outputFile(file, "manifest")
             val verify = repackAndSign(file, output, mapOf("AndroidManifest.xml" to outcome.bytes), key)
-            progress.stage("اكتمل", 1f)
+            progress.stage(context.getString(R.string.ult_stage_done), 1f)
             ManifestResult(output, outcome.changes, outcome.warnings, verify)
         }
     }
@@ -167,7 +167,7 @@ class UltimateFacade @Inject constructor(
                 spec = spec,
                 key = key,
             ) { progress.stage(context.getString(R.string.ult_task_signature), 0.8f) }
-            progress.stage("اكتمل", 1f)
+            progress.stage(context.getString(R.string.ult_stage_done), 1f)
             result
         }
     }
@@ -256,14 +256,14 @@ class UltimateFacade @Inject constructor(
             if (!result.changed) {
                 throw EngineException(
                     ErrorCode.DEX_EDIT_FAILED,
-                    result.validation.joinToString("؛ ")
+                    result.validation.joinToString("; ")
                         .ifBlank { context.getString(R.string.ult_no_change) },
                 )
             }
             progress.stage(context.getString(R.string.ult_stage_rebuild_sign), 0.6f)
             val output = outputFile(file, "dex")
             val verify = repackAndSign(file, output, mapOf(name to result.bytes), key)
-            progress.stage("اكتمل", 1f)
+            progress.stage(context.getString(R.string.ult_stage_done), 1f)
             DexResult(output, result.patched, result.sites, result.validation, verify)
         }
     }
@@ -298,7 +298,7 @@ class UltimateFacade @Inject constructor(
         }
         val report = verifier.verify(output)
         if (!report.valid) {
-            throw EngineException(ErrorCode.VERIFY_FAILED, report.errors.joinToString("؛ "))
+            throw EngineException(ErrorCode.VERIFY_FAILED, report.errors.joinToString("; "))
         }
         return report
     }

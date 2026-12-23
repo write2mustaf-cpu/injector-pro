@@ -33,6 +33,7 @@ import com.haqinpro.core.util.JsonCodec
 import com.haqinpro.engine.analysis.ApkAnalyzer
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import com.haqinpro.app.ui.errors.ErrorText
 
 class Workspace(val root: File, val outputs: File) {
     fun projectDir(projectId: String): File = File(root, projectId).apply { mkdirs() }
@@ -195,7 +196,7 @@ class EngineFacade(
                 id = request.projectId,
                 stage = Stage.FAILED,
                 status = StageStatus.FAILED,
-                message = info.titleAr,
+                message = ErrorText.title(context, info),
                 detail = null,
                 errorCode = ErrorCode.CANCELLED.code,
             )
@@ -215,7 +216,7 @@ class EngineFacade(
                 id = request.projectId,
                 stage = _state.value.stage,
                 status = StageStatus.FAILED,
-                message = engineError.info.titleAr,
+                message = ErrorText.title(context, engineError.info),
                 detail = engineError.detail,
                 errorCode = engineError.code.code,
             )

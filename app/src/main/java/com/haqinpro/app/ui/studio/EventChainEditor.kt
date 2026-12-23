@@ -54,6 +54,7 @@ import com.haqinpro.core.model.EventSpec
 import com.haqinpro.core.model.EventType
 import com.haqinpro.app.ui.components.HaqinIconButton
 import com.haqinpro.app.ui.components.HaqinTextButton
+import com.haqinpro.app.ui.locale.eventTypeLabel
 
 private val ROW_HEIGHT = 64.dp
 
@@ -63,7 +64,7 @@ enum class EventScope { DIALOG, PAGE, FAB }
 /** Full, never-truncated name of an event in its context. */
 @Composable
 fun EventType.labelIn(scope: EventScope): String = when {
-    this != EventType.CLOSE -> labelAr
+    this != EventType.CLOSE -> eventTypeLabel(this)
     scope == EventScope.PAGE -> stringResource(R.string.event_close_page)
     scope == EventScope.FAB -> stringResource(R.string.event_close_open_dialog)
     else -> stringResource(R.string.event_close_dialog)

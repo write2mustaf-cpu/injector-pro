@@ -62,6 +62,7 @@ import com.haqinpro.app.ui.components.Skeleton
 import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.app.ui.PickerViewModel
 import com.haqinpro.app.ui.collectAsStateSafe
+import com.haqinpro.app.ui.errors.ErrorText
 
 @Composable
 fun PickerScreen(
@@ -119,9 +120,9 @@ fun PickerScreen(
                 }
                 state.error != null -> Box(Modifier.padding(Space.screen)) {
                     ErrorPanel(
-                        title = state.error!!.titleAr,
-                        message = state.error!!.messageAr,
-                        solution = state.error!!.solutionAr,
+                        title = ErrorText.title(context, state.error!!),
+                        message = ErrorText.message(context, state.error!!),
+                        solution = ErrorText.solution(context, state.error!!),
                     code = state.error!!.code,
                         onRetry = { viewModel.clearError(); viewModel.load() },
                     )

@@ -58,6 +58,7 @@ import com.haqinpro.engine.install.InstallResultBus
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import com.haqinpro.app.ui.errors.ErrorText
 
 @Composable
 fun ResultScreen(
@@ -277,9 +278,12 @@ fun ResultScreen(
                 val failure = installError!!
                 val catalogEntry = failure.code?.let { com.haqinpro.core.error.ErrorCatalog.of(it) }
                 ErrorPanel(
-                    title = catalogEntry?.titleAr ?: stringResource(R.string.result_install_failed),
-                    message = catalogEntry?.messageAr ?: (failure.detail ?: stringResource(R.string.result_no_reason)),
-                    solution = catalogEntry?.solutionAr ?: stringResource(R.string.result_install_failed_hint),
+                    title = catalogEntry?.let { ErrorText.title(context, it) }
+                        ?: stringResource(R.string.result_install_failed),
+                    message = catalogEntry?.let { ErrorText.message(context, it) }
+                        ?: (failure.detail ?: stringResource(R.string.result_no_reason)),
+                    solution = catalogEntry?.let { ErrorText.solution(context, it) }
+                        ?: stringResource(R.string.result_install_failed_hint),
                     code = failure.code?.code ?: "",
                     onRetry = install,
                 )

@@ -40,6 +40,7 @@ import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.app.ui.screens.ErrorPanel
 import com.haqinpro.core.error.ErrorInfo
 import java.io.File
+import com.haqinpro.app.ui.errors.ErrorText
 
 /** File chooser plus the name of what is currently loaded. */
 @Composable
@@ -109,11 +110,12 @@ fun FailureCard(
     modifier: Modifier = Modifier,
 ) {
     if (error == null) return
+    val context = LocalContext.current
     Column(modifier.fillMaxWidth()) {
         ErrorPanel(
-            title = error.titleAr,
-            message = error.messageAr,
-            solution = error.solutionAr,
+            title = ErrorText.title(context, error),
+            message = ErrorText.message(context, error),
+            solution = ErrorText.solution(context, error),
             code = error.code,
         )
         if (!detail.isNullOrBlank()) {

@@ -22,6 +22,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.haqinpro.app.ui.errors.ErrorText
+import com.haqinpro.app.ui.locale.stageLabel
 
 /**
  * Foreground service that owns the long build. Keeping the work here (instead of a
@@ -52,9 +54,10 @@ class BuildService : Service() {
             facade.state.collect { state ->
                 val progress = state.progress
                 val text = when {
-                    state.error != null -> state.error?.titleAr ?: getString(R.string.svc_build_failed)
+                    state.error != null ->
+                        state.error?.let { ErrorText.title(this@BuildService, it) } ?: getString(R.string.svc_build_failed)
                     state.finished -> getString(R.string.svc_build_ok)
-                    else -> "${state.stage.labelAr} — ${state.message}"
+                    else -> "${stageLabel(this@BuildService, state.stage)} — ${state.message}"
                 }
                 manager.notify(
                     NOTIFICATION_ID,

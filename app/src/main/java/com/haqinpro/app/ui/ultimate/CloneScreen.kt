@@ -36,6 +36,7 @@ import com.haqinpro.app.ui.components.HaqinSecondaryButton
 import com.haqinpro.app.ui.components.SectionTitle
 import com.haqinpro.app.ui.theme.Space
 import com.haqinpro.core.model.ultimate.CloneSpec
+import com.haqinpro.app.ui.locale.installLocationLabel
 
 /** Produces an independent installable copy with a new identity. */
 @Composable
@@ -174,7 +175,7 @@ fun CloneScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
                         CloneSpec.InstallLocation.entries.forEach { location ->
                             HaqinChip(
-                                text = location.labelAr.substringBefore(" ("),
+                                text = installLocationLabel(location),
                                 selected = installLocation == location,
                                 onClick = { installLocation = location },
                             )
