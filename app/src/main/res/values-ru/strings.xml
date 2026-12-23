@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Haqin Pro</string>
 
     <string name="language_arabic">Арабский</string>
@@ -14,7 +14,6 @@
     <string name="action_all">Все</string>
     <string name="action_hide">Скрыть</string>
     <string name="action_cancel">Отмена</string>
-    <string name="action_ok">ОК</string>
     <string name="action_back">Назад</string>
 
     <string name="home_topbar_subtitle">Студия внедрения и подписи</string>
@@ -184,20 +183,16 @@
     <string name="analysis_launcher">Запуск</string>
     <string name="analysis_oncreate_exists">· onCreate есть</string>
     <string name="analysis_oncreate_will_create">· onCreate будет создан</string>
-    <string name="build_state_verified">Проверено</string>
     <string name="build_state_pending">Ожидание</string>
     <string name="build_state_running">Выполняется</string>
     <string name="build_state_done">Готово</string>
     <string name="build_state_failed">Сбой</string>
     <string name="build_state_skipped">Не выполнялось</string>
-    <string name="build_state_completed">Завершено</string>
     <string name="build_title">Сборка</string>
     <string name="build_stopping">Сборка остановлена</string>
     <string name="build_completed">Сборка завершена</string>
     <string name="build_not_started">Сборка не началась</string>
     <string name="build_not_started_hint">Нажмите «Повторить» или измените настройки</string>
-    <string name="build_configured">Настроено</string>
-    <string name="build_configure">Настройка</string>
     <string name="build_error_detail">Код: %1$s · этап: %2$s</string>
     <string name="build_fix_now">Исправить</string>
     <string name="build_copy_log">Копировать журнал</string>
@@ -482,7 +477,6 @@
     <string name="page_tpl_support_title">Нам нужна ваша помощь</string>
     <string name="page_tpl_support_body">Оцените приложение или напишите нам, чтобы улучшить его.</string>
     <string name="page_field_text_color">Цвет текста (#RRGGBB)</string>
-    <string name="page_default_title">Добро пожаловать</string>
     <string name="action_continue">Продолжить</string>
     <string name="button_preset_close">Кнопка «Закрыть»</string>
     <string name="button_preset_link">Кнопка «Ссылка»</string>
@@ -603,7 +597,7 @@
     <string name="button_chain_summary">Событий нажатия: %1$s · долгого: %2$s</string>
     <string name="lock_pbkdf2_note">Хранится только хеш PBKDF2 (%1$s итераций) — не открытый текст.</string>
     <string name="lock_ladder_summary">Ожидание: %1$s</string>
-    <string name="lock_ladder_step">%1$s с</string>
+    <string name="lock_ladder_step">%1$d с</string>
     <string name="event_open_package">Открыть %1$s</string>
     <string name="event_call_number">Позвонить %1$s</string>
     <string name="event_copy_value">Копировать: %1$s</string>
@@ -765,12 +759,9 @@
     <string name="vm_searching_calls">Поиск вызовов…</string>
     <string name="vm_disassembling">Дизассемблирование класса…</string>
     <string name="vm_removing_calls">Удаление вызовов…</string>
-    <string name="vm_removed_calls">Удалено вызовов: %1$s.</string>
     <string name="vm_patched_output">Изменённая копия: %1$s</string>
     <string name="vm_adding_log">Добавление логирования…</string>
-    <string name="vm_patched_methods">Изменено методов: %1$s.</string>
     <string name="vm_removing_log">Удаление логирования…</string>
-    <string name="vm_removed_log">Логирование удалено из методов: %1$s.</string>
     <string name="vm_cloning">Создание клона…</string>
     <string name="vm_clone_result">Клон: %1$s (%2$s)</string>
     <string name="vm_reading_manifest">Чтение manifest…</string>
@@ -804,37 +795,31 @@
     <string name="vm2_no_original">Для этого проекта нет сохранённого оригинала</string>
     <string name="vm2_restored">Оригинал восстановлен: %1$s</string>
     <string name="vm2_restore_failed">Не удалось восстановить оригинал: %1$s — %2$s</string>
-    <string name="vm2_freed_mb">Освобождено %1$s МБ временных файлов</string>
+    <string name="vm2_freed_mb">Освобождено %1$d МБ временных файлов</string>
     <string name="vm2_template_deleted">Шаблон удалён</string>
     <string name="vm2_templates_invalid">Файл шаблонов недействителен: %1$s</string>
     <string name="vm2_json_unexpected">неожиданный JSON</string>
     <string name="vm2_templates_empty_file">В файле шаблонов нет ни одного шаблона</string>
     <string name="vm2_import_none">Ничего не импортировано: все шаблоны уже есть или пусты</string>
-    <string name="vm2_import_partial">Импортировано %1$s, пропущено %2$s (уже есть или пусты)</string>
-    <string name="vm2_import_done">Импортировано шаблонов: %1$s</string>
+    <string name="vm2_import_partial">Импортировано %1$d, пропущено %2$d (уже есть или пусты)</string>
     <string name="vm2_builtin_all_present">Все встроенные шаблоны уже на месте</string>
-    <string name="vm2_builtin_restored">Восстановлено встроенных шаблонов: %1$s</string>
     <string name="vm2_installed">Установлено</string>
     <string name="vm2_project_deleted">Проект и его файлы удалены</string>
     <string name="vm2_no_leftovers">Нет остатков для очистки</string>
-    <string name="vm2_leftovers_freed">Освобождено %1$s из %2$s папок остатков</string>
     <string name="vm2_projects_not_found">Выбранные проекты не найдены</string>
     <string name="vm2_settings_export_failed">Не удалось экспортировать настройки: %1$s</string>
-    <string name="vm2_settings_imported">Импортировано настроек: %1$s</string>
     <string name="vm2_settings_import_none">Ничего не импортировано — %1$s</string>
     <string name="vm2_default_key_ready">Ключ по умолчанию готов: %1$s</string>
     <string name="vm2_key_create_failed">Не удалось создать ключ</string>
     <string name="vm2_key_fields_required">Нужно имя, а пароль — не короче 6 символов</string>
     <string name="vm2_key_created">Ключ %1$s создан и сохранён в %2$s</string>
     <string name="vm2_no_read_path">Система не вернула путь чтения для выбранного файла</string>
-    <string name="vm2_key_imported">Ключ %1$s импортирован (сохранено ключей: %2$s)</string>
     <string name="vm2_import_failed">Импорт не удался</string>
     <string name="svc_preparing">Подготовка…</string>
     <string name="svc_build_failed">Сборка не удалась</string>
     <string name="svc_build_ok">Сборка завершена</string>
     <string name="svc_channel_name">Сборка пакетов</string>
     <string name="svc_channel_desc">Ход внедрения и подписи</string>
-    <string name="issue_empty_value">(пусто)</string>
     <string name="issue_empty_spec">Нечего внедрять</string>
     <string name="issue_empty_spec_hint">Включите диалог, плавающую кнопку, блокировку или страницу — без этого приложение не изменится.</string>
     <string name="issue_no_target_activities">Экран не выбран</string>
@@ -958,7 +943,7 @@
     <string name="err_protected_app_solution">Работоспособность изменённой сборки не гарантируется. Попробуйте другое приложение или незащищённую копию.</string>
     <string name="err_split_apk_title">Разделённый пакет</string>
     <string name="err_split_apk_message">Файл разделён на части (base + config); правка только базовой части даёт пакет, который не установится поверх оригинала.</string>
-    <string name="err_split_apk_solution">Сначала объедините части: bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks, затем выберите app.apks.</string>
+    <string name="err_split_apk_solution" tools:ignore="TypographyDashes">Сначала объедините части: bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks, затем выберите app.apks.</string>
     <string name="err_analysis_failed_title">Не удалось проанализировать приложение</string>
     <string name="err_analysis_failed_message">Не удалось прочитать структуру пакета или файлы dex.</string>
     <string name="err_analysis_failed_solution">Убедитесь, что пакет полный и незащищённый, затем повторите.</string>
@@ -1062,4 +1047,55 @@
     <string name="install_location_auto">Автоматически (решает система)</string>
     <string name="install_location_internal">Только внутренняя память</string>
     <string name="install_location_prefer_external">Предпочитать внешнюю</string>
+
+
+    <!-- Counted messages: ar/ru need their own quantity forms -->
+    <plurals name="vm_removed_calls">
+        <item quantity="one">Удалён %1$d вызов.</item>
+        <item quantity="few">Удалено %1$d вызова.</item>
+        <item quantity="many">Удалено %1$d вызовов.</item>
+        <item quantity="other">Удалено %1$d вызова.</item>
+    </plurals>
+    <plurals name="vm_patched_methods">
+        <item quantity="one">Изменён %1$d метод.</item>
+        <item quantity="few">Изменено %1$d метода.</item>
+        <item quantity="many">Изменено %1$d методов.</item>
+        <item quantity="other">Изменено %1$d метода.</item>
+    </plurals>
+    <plurals name="vm_removed_log">
+        <item quantity="one">Логирование удалено из %1$d метода.</item>
+        <item quantity="few">Логирование удалено из %1$d методов.</item>
+        <item quantity="many">Логирование удалено из %1$d методов.</item>
+        <item quantity="other">Логирование удалено из %1$d метода.</item>
+    </plurals>
+    <plurals name="vm2_import_done">
+        <item quantity="one">Импортирован %1$d шаблон.</item>
+        <item quantity="few">Импортировано %1$d шаблона.</item>
+        <item quantity="many">Импортировано %1$d шаблонов.</item>
+        <item quantity="other">Импортировано %1$d шаблона.</item>
+    </plurals>
+    <plurals name="vm2_builtin_restored">
+        <item quantity="one">Восстановлен %1$d встроенный шаблон.</item>
+        <item quantity="few">Восстановлено %1$d встроенных шаблона.</item>
+        <item quantity="many">Восстановлено %1$d встроенных шаблонов.</item>
+        <item quantity="other">Восстановлено %1$d встроенных шаблона.</item>
+    </plurals>
+    <plurals name="vm2_leftovers_freed">
+        <item quantity="one">Освобождено %1$s из %2$d папки-остатка.</item>
+        <item quantity="few">Освобождено %1$s из %2$d папок-остатков.</item>
+        <item quantity="many">Освобождено %1$s из %2$d папок-остатков.</item>
+        <item quantity="other">Освобождено %1$s из %2$d папок-остатков.</item>
+    </plurals>
+    <plurals name="vm2_settings_imported">
+        <item quantity="one">Импортирована %1$d настройка.</item>
+        <item quantity="few">Импортировано %1$d настройки.</item>
+        <item quantity="many">Импортировано %1$d настроек.</item>
+        <item quantity="other">Импортировано %1$d настройки.</item>
+    </plurals>
+    <plurals name="vm2_key_imported">
+        <item quantity="one">Ключ %1$s импортирован (сохранён %2$d ключ).</item>
+        <item quantity="few">Ключ %1$s импортирован (сохранено %2$d ключа).</item>
+        <item quantity="many">Ключ %1$s импортирован (сохранено %2$d ключей).</item>
+        <item quantity="other">Ключ %1$s импортирован (сохранено %2$d ключа).</item>
+    </plurals>
 </resources>

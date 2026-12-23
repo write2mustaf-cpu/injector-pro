@@ -2,7 +2,6 @@ package com.haqinpro.core.security
 
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.util.Base64
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
@@ -22,15 +21,15 @@ object PasswordHash {
     fun newSalt(): String {
         val bytes = ByteArray(SALT_BYTES)
         SecureRandom().nextBytes(bytes)
-        return Base64.getEncoder().encodeToString(bytes)
+        return Base64Codec.encode(bytes)
     }
 
     fun derive(secret: String, saltBase64: String, iterations: Int = DEFAULT_ITERATIONS): String {
-        val salt = Base64.getDecoder().decode(saltBase64)
+        val salt = Base64Codec.decode(saltBase64)
         val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
         val spec = PBEKeySpec(secret.toCharArray(), salt, iterations, KEY_BITS)
         val hash = factory.generateSecret(spec).encoded
-        return Base64.getEncoder().encodeToString(hash)
+        return Base64Codec.encode(hash)
     }
 
     fun verify(secret: String, saltBase64: String, expectedBase64: String, iterations: Int): Boolean {

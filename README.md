@@ -47,8 +47,8 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-2.9.0-release.apk`](dist/HaqinPro-2.9.0-release.apk) | 2.9.0 (25) | 3.9 م.ب | `84281adc679b899039263a9eb481d451bf3a6a4d465eee0848eb690977fdd811` | **المفضّل** — R8، موقّع v1+v2+v3 |
-| [`HaqinPro-2.9.0-debug.apk`](dist/HaqinPro-2.9.0-debug.apk) | 2.9.0 (25) | 23.9 م.ب | `7b78df5b7f11d8b75a9d733ca8face9b425b5da5b09216dc8df04319615c4169` | بلا تصغير، للتشخيص |
+| [`HaqinPro-2.9.0-release.apk`](dist/HaqinPro-2.9.0-release.apk) | 2.9.0 (25) | 3.9 م.ب | `00dc3b335275f6b5b574b9848fdec5f5767e19c334b32bd047aa7c8b49d0cbf6` | **المفضّل** — R8، موقّع v1+v2+v3 |
+| [`HaqinPro-2.9.0-debug.apk`](dist/HaqinPro-2.9.0-debug.apk) | 2.9.0 (25) | 23.9 م.ب | `bd981a3558761bcc512a90c741ceb74b115bd4ae2480e393d31a9ef0cf25b6ec` | بلا تصغير، للتشخيص |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).
@@ -189,7 +189,7 @@ DataStore ويُقرأ عند كل بناء (`EngineFacade`)، والتدقيق 
 
 كيف تُضاف لغة خامسة:
 
-1. `res/values-<tag>/strings.xml` بمفاتيح مطابقة لـ`values/strings.xml` (1042 مفتاحاً + جدول جمع لعدّاد العوائق).
+1. `res/values-<tag>/strings.xml` بمفاتيح مطابقة لـ`values/strings.xml` (1042 مفتاحاً + 9 جداول جمع).
 2. أضف العنصر إلى `AppLanguage` في `ui/locale/AppLocales.kt` (`tag`, `labelRes`, `language_*`).
 3. أضف الوسم إلى `androidResources.localeFilters` في `app/build.gradle.kts`.
 4. `./gradlew :app:testDebugUnitTest --tests "*LocalizationResourcesTest"` — يفشل إن نقص مفتاح،

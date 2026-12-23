@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Haqin Pro</string>
 
     <string name="language_arabic">Arapça</string>
@@ -14,7 +14,6 @@
     <string name="action_all">Tümü</string>
     <string name="action_hide">Gizle</string>
     <string name="action_cancel">İptal</string>
-    <string name="action_ok">Tamam</string>
     <string name="action_back">Geri</string>
 
     <string name="home_topbar_subtitle">Enjeksiyon ve imzalama stüdyosu</string>
@@ -184,20 +183,16 @@
     <string name="analysis_launcher">Başlatıcı</string>
     <string name="analysis_oncreate_exists">· onCreate var</string>
     <string name="analysis_oncreate_will_create">· onCreate oluşturulacak</string>
-    <string name="build_state_verified">Doğrulandı</string>
     <string name="build_state_pending">Bekliyor</string>
     <string name="build_state_running">Çalışıyor</string>
     <string name="build_state_done">Bitti</string>
     <string name="build_state_failed">Başarısız</string>
     <string name="build_state_skipped">Çalıştırılmadı</string>
-    <string name="build_state_completed">Tamamlandı</string>
     <string name="build_title">Derleme</string>
     <string name="build_stopping">Derleme durdu</string>
     <string name="build_completed">Derleme tamamlandı</string>
     <string name="build_not_started">Derleme başlamadı</string>
     <string name="build_not_started_hint">«Yeniden dene» düğmesine bas veya ayarları değiştir</string>
-    <string name="build_configured">Yapılandırıldı</string>
-    <string name="build_configure">Yapılandır</string>
     <string name="build_error_detail">Kod: %1$s · aşama: %2$s</string>
     <string name="build_fix_now">Şimdi düzelt</string>
     <string name="build_copy_log">Günlüğü kopyala</string>
@@ -482,7 +477,6 @@
     <string name="page_tpl_support_title">Yardımına ihtiyacımız var</string>
     <string name="page_tpl_support_body">Deneyimi iyileştirmek için uygulamayı değerlendir ya da bize yaz.</string>
     <string name="page_field_text_color">Metin rengi (#RRGGBB)</string>
-    <string name="page_default_title">Hoş geldin</string>
     <string name="action_continue">Devam</string>
     <string name="button_preset_close">Kapat düğmesi</string>
     <string name="button_preset_link">Bağlantı düğmesi</string>
@@ -601,7 +595,7 @@
     <string name="button_chain_summary">%1$s dokunma · %2$s uzun basma olayı</string>
     <string name="lock_pbkdf2_note">Yalnızca PBKDF2 özeti saklanır (%1$s tur) — düz metin değil.</string>
     <string name="lock_ladder_summary">Bekleme: %1$s</string>
-    <string name="lock_ladder_step">%1$s sn</string>
+    <string name="lock_ladder_step">%1$d sn</string>
     <string name="event_open_package">%1$s aç</string>
     <string name="event_call_number">%1$s ara</string>
     <string name="event_copy_value">Kopyala: %1$s</string>
@@ -763,12 +757,9 @@
     <string name="vm_searching_calls">Çağrılar aranıyor…</string>
     <string name="vm_disassembling">Sınıf çözülüyor…</string>
     <string name="vm_removing_calls">Çağrılar kaldırılıyor…</string>
-    <string name="vm_removed_calls">%1$s çağrı kaldırıldı.</string>
     <string name="vm_patched_output">Yamalı kopya: %1$s</string>
     <string name="vm_adding_log">Kayıt ekleniyor…</string>
-    <string name="vm_patched_methods">%1$s yöntem yamalandı.</string>
     <string name="vm_removing_log">Kayıt kaldırılıyor…</string>
-    <string name="vm_removed_log">Kayıt %1$s yöntemden kaldırıldı.</string>
     <string name="vm_cloning">Klon oluşturuluyor…</string>
     <string name="vm_clone_result">Klon: %1$s (%2$s)</string>
     <string name="vm_reading_manifest">Manifest okunuyor…</string>
@@ -802,37 +793,31 @@
     <string name="vm2_no_original">Bu proje için kayıtlı özgün yok</string>
     <string name="vm2_restored">Özgün geri yüklendi: %1$s</string>
     <string name="vm2_restore_failed">Özgün geri yüklenemedi: %1$s — %2$s</string>
-    <string name="vm2_freed_mb">%1$s MB geçici dosya boşaltıldı</string>
+    <string name="vm2_freed_mb">%1$d MB geçici dosya boşaltıldı</string>
     <string name="vm2_template_deleted">Şablon silindi</string>
     <string name="vm2_templates_invalid">Şablon dosyası geçersiz: %1$s</string>
     <string name="vm2_json_unexpected">beklenmeyen JSON</string>
     <string name="vm2_templates_empty_file">Şablon dosyasında hiç şablon yok</string>
     <string name="vm2_import_none">Hiçbir şey içe aktarılmadı: tüm şablonlar zaten var veya boş</string>
-    <string name="vm2_import_partial">%1$s içe aktarıldı, %2$s atlandı (zaten var veya boş)</string>
-    <string name="vm2_import_done">%1$s şablon içe aktarıldı</string>
+    <string name="vm2_import_partial">%1$d içe aktarıldı, %2$d atlandı (zaten var veya boş)</string>
     <string name="vm2_builtin_all_present">Tüm yerleşik şablonlar zaten var</string>
-    <string name="vm2_builtin_restored">%1$s yerleşik şablon geri yüklendi</string>
     <string name="vm2_installed">Kuruldu</string>
     <string name="vm2_project_deleted">Proje ve dosyaları silindi</string>
     <string name="vm2_no_leftovers">Temizlenecek kalıntı yok</string>
-    <string name="vm2_leftovers_freed">%2$s kalıntı klasöründen %1$s boşaltıldı</string>
     <string name="vm2_projects_not_found">Seçilen projeler bulunamadı</string>
     <string name="vm2_settings_export_failed">Ayarlar dışa aktarılamadı: %1$s</string>
-    <string name="vm2_settings_imported">%1$s ayar içe aktarıldı</string>
     <string name="vm2_settings_import_none">Hiçbir şey içe aktarılmadı — %1$s</string>
     <string name="vm2_default_key_ready">Varsayılan anahtar hazır: %1$s</string>
     <string name="vm2_key_create_failed">Anahtar oluşturulamadı</string>
     <string name="vm2_key_fields_required">Ad gerekli ve parola en az 6 karakter olmalı</string>
     <string name="vm2_key_created">%1$s anahtarı oluşturuldu ve %2$s içine kaydedildi</string>
     <string name="vm2_no_read_path">Sistem seçilen dosya için okuma yolu vermedi</string>
-    <string name="vm2_key_imported">%1$s anahtarı içe aktarıldı (%2$s anahtar kayıtlı)</string>
     <string name="vm2_import_failed">İçe aktarma başarısız</string>
     <string name="svc_preparing">Hazırlanıyor…</string>
     <string name="svc_build_failed">Derleme başarısız</string>
     <string name="svc_build_ok">Derleme tamamlandı</string>
     <string name="svc_channel_name">Paket derlemeleri</string>
     <string name="svc_channel_desc">Enjeksiyon ve imzalama ilerlemesi</string>
-    <string name="issue_empty_value">(boş)</string>
     <string name="issue_empty_spec">Enjekte edilecek bir şey yok</string>
     <string name="issue_empty_spec_hint">Diyaloğu, yüzen düğmeyi, kilidi veya sayfayı etkinleştir — bunlar olmadan uygulama değişmez.</string>
     <string name="issue_no_target_activities">Hiç ekran seçilmedi</string>
@@ -956,7 +941,7 @@
     <string name="err_protected_app_solution">Değiştirilmiş derlemenin çalışacağı garanti edilemez. Başka bir uygulama veya korumasız kopya deneyin.</string>
     <string name="err_split_apk_title">Bölünmüş paket</string>
     <string name="err_split_apk_message">Dosya parçalara bölünmüş (base + config); yalnızca temel parçayı düzenlemek, orijinalin üzerine kurulamayan bir paket üretir.</string>
-    <string name="err_split_apk_solution">Önce parçaları birleştirin: bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks, sonra app.apks dosyasını seçin.</string>
+    <string name="err_split_apk_solution" tools:ignore="TypographyDashes">Önce parçaları birleştirin: bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks, sonra app.apks dosyasını seçin.</string>
     <string name="err_analysis_failed_title">Uygulama çözümlenemedi</string>
     <string name="err_analysis_failed_message">Paket yapısı veya dex dosyaları okunamadı.</string>
     <string name="err_analysis_failed_solution">Paketin eksiksiz ve korumasız olduğundan emin olup tekrar deneyin.</string>
@@ -1060,4 +1045,39 @@
     <string name="install_location_auto">Otomatik (sistem karar verir)</string>
     <string name="install_location_internal">Yalnızca dahili depolama</string>
     <string name="install_location_prefer_external">Hariciyi tercih et</string>
+
+
+    <!-- Counted messages: ar/ru need their own quantity forms -->
+    <plurals name="vm_removed_calls">
+        <item quantity="one">%1$d çağrı kaldırıldı.</item>
+        <item quantity="other">%1$d çağrı kaldırıldı.</item>
+    </plurals>
+    <plurals name="vm_patched_methods">
+        <item quantity="one">%1$d yöntem değiştirildi.</item>
+        <item quantity="other">%1$d yöntem değiştirildi.</item>
+    </plurals>
+    <plurals name="vm_removed_log">
+        <item quantity="one">%1$d yöntemden günlük kaldırıldı.</item>
+        <item quantity="other">%1$d yöntemden günlük kaldırıldı.</item>
+    </plurals>
+    <plurals name="vm2_import_done">
+        <item quantity="one">%1$d şablon içe aktarıldı.</item>
+        <item quantity="other">%1$d şablon içe aktarıldı.</item>
+    </plurals>
+    <plurals name="vm2_builtin_restored">
+        <item quantity="one">%1$d yerleşik şablon geri yüklendi.</item>
+        <item quantity="other">%1$d yerleşik şablon geri yüklendi.</item>
+    </plurals>
+    <plurals name="vm2_leftovers_freed">
+        <item quantity="one">%2$d artık klasörden %1$s boşaltıldı.</item>
+        <item quantity="other">%2$d artık klasörden %1$s boşaltıldı.</item>
+    </plurals>
+    <plurals name="vm2_settings_imported">
+        <item quantity="one">%1$d ayar içe aktarıldı.</item>
+        <item quantity="other">%1$d ayar içe aktarıldı.</item>
+    </plurals>
+    <plurals name="vm2_key_imported">
+        <item quantity="one">%1$s anahtarı içe aktarıldı (%2$d anahtar kayıtlı).</item>
+        <item quantity="other">%1$s anahtarı içe aktarıldı (%2$d anahtar kayıtlı).</item>
+    </plurals>
 </resources>

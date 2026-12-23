@@ -234,7 +234,7 @@ class UltimateViewModel @Inject constructor(
         _state.value = _state.value.copy(
             output = result.output,
             notes = listOf(
-                context.getString(R.string.vm_removed_calls, result.patched),
+                context.resources.getQuantityString(R.plurals.vm_removed_calls, result.patched, result.patched),
                 result.verify.summaryAr(),
             ) + result.validation,
             message = context.getString(R.string.vm_patched_output, result.output.name),
@@ -246,7 +246,7 @@ class UltimateViewModel @Inject constructor(
             val result = facade.injectLogging(file, className, method, level)
             _state.value = _state.value.copy(
                 output = result.output,
-                notes = listOf(context.getString(R.string.vm_patched_methods, result.patched)) + result.validation,
+                notes = listOf(context.resources.getQuantityString(R.plurals.vm_patched_methods, result.patched, result.patched)) + result.validation,
                 message = context.getString(R.string.vm_patched_output, result.output.name),
             )
         }
@@ -255,7 +255,7 @@ class UltimateViewModel @Inject constructor(
         val result = facade.stripLogging(file)
         _state.value = _state.value.copy(
             output = result.output,
-            notes = listOf(context.getString(R.string.vm_removed_log, result.patched)),
+            notes = listOf(context.resources.getQuantityString(R.plurals.vm_removed_log, result.patched, result.patched)),
             message = context.getString(R.string.vm_patched_output, result.output.name),
         )
     }

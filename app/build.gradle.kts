@@ -37,6 +37,9 @@ android {
         versionName = "2.9.0"
         androidResources.localeFilters += setOf("ar", "en", "ru", "tr")
         vectorDrawables.useSupportLibrary = true
+        // The language is switched inside the app, so every locale must ship in the base APK
+        // instead of arriving as a Play language split.
+        bundle.language.enableSplit = false
     }
 
     signingConfigs {

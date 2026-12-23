@@ -365,7 +365,11 @@ class StudioViewModel @Inject constructor(
             _message.value = when {
                 plan.accepted.isEmpty() -> context.getString(R.string.vm2_import_none)
                 plan.skipped > 0 -> context.getString(R.string.vm2_import_partial, plan.accepted.size, plan.skipped)
-                else -> context.getString(R.string.vm2_import_done, plan.accepted.size)
+                else -> context.resources.getQuantityString(
+                    R.plurals.vm2_import_done,
+                    plan.accepted.size,
+                    plan.accepted.size,
+                )
             }
         }
     }
@@ -377,7 +381,7 @@ class StudioViewModel @Inject constructor(
             _message.value = if (restored == 0) {
                 context.getString(R.string.vm2_builtin_all_present)
             } else {
-                context.getString(R.string.vm2_builtin_restored, restored)
+                context.resources.getQuantityString(R.plurals.vm2_builtin_restored, restored, restored)
             }
         }
     }
@@ -550,8 +554,9 @@ class ProjectsViewModel @Inject constructor(
                 planOrphanCleanup(workspace.root.listFiles()?.toList() ?: emptyList(), emptySet())
                     .forEach { IoUtils.deleteRecursively(it) }
             }
-            _message.value = context.getString(
-                R.string.vm2_leftovers_freed,
+            _message.value = context.resources.getQuantityString(
+                R.plurals.vm2_leftovers_freed,
+                report.count,
                 com.haqinpro.core.util.Formatters.bytes(report.bytes),
                 report.count,
             )
@@ -756,7 +761,11 @@ class SettingsViewModel @Inject constructor(
     fun importBackup(raw: String) = viewModelScope.launch {
         when (val result = settings.importBackup(raw)) {
             is SettingsRestore.Applied ->
-                _message.value = context.getString(R.string.vm2_settings_imported, result.fieldCount)
+                _message.value = context.resources.getQuantityString(
+                    R.plurals.vm2_settings_imported,
+                    result.fieldCount,
+                    result.fieldCount,
+                )
             is SettingsRestore.Invalid ->
                 _message.value = context.getString(R.string.vm2_settings_import_none, result.reasonAr)
         }
@@ -814,8 +823,9 @@ class SettingsViewModel @Inject constructor(
             }
             IoUtils.deleteRecursively(temp)
             result.onSuccess {
-                _message.value = context.getString(
-                    R.string.vm2_key_imported,
+                _message.value = context.resources.getQuantityString(
+                    R.plurals.vm2_key_imported,
+                    keyStoreManager.keyFiles().size,
                     it.name,
                     keyStoreManager.keyFiles().size,
                 )

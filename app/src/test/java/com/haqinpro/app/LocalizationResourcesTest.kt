@@ -59,6 +59,42 @@ class LocalizationResourcesTest {
     }
 
     @Test
+    fun every_plural_has_the_forms_its_language_needs() {
+        // Arabic and Russian pick a different form for 1, 2, 3-10 and 11+, so a plural that only
+        // ships one/other silently reads wrong on a real device.
+        val required = mapOf(
+            "ar" to setOf("one", "two", "few", "many", "other"),
+            "en" to setOf("one", "other"),
+            "ru" to setOf("one", "few", "many", "other"),
+            "tr" to setOf("one", "other"),
+        )
+        val ids = R.plurals::class.java.fields.associate { it.name to it.getInt(null) }
+        assertTrue("no plurals found", ids.isNotEmpty())
+        for ((tag, forms) in required) {
+            val resources = contextFor(tag).resources
+            for ((name, id) in ids) {
+                for (form in forms) {
+                    val quantity = quantityFor(form)
+                    // Two placeholders is the widest shape any of these messages uses.
+                    val text = resources.getQuantityString(id, quantity, quantity, quantity)
+                    assertTrue("$tag: $name/$form is blank", text.isNotBlank())
+                    if (tag != "ar") {
+                        assertFalse("$tag: $name/$form still Arabic — “$text”", arabic.containsMatchIn(text))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun quantityFor(form: String): Int = when (form) {
+        "one" -> 1
+        "two" -> 2
+        "few" -> 3
+        "many" -> 11
+        else -> 100
+    }
+
+    @Test
     fun the_language_labels_are_written_in_their_own_language() {
         val arabic = contextFor("ar")
         assertEquals("العربية", arabic.getString(R.string.language_arabic))

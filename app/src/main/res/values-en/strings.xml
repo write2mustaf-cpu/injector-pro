@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Haqin Pro</string>
 
     <string name="language_arabic">Arabic</string>
@@ -14,7 +14,6 @@
     <string name="action_all">All</string>
     <string name="action_hide">Hide</string>
     <string name="action_cancel">Cancel</string>
-    <string name="action_ok">OK</string>
     <string name="action_back">Back</string>
 
     <string name="home_topbar_subtitle">Injection and signing studio</string>
@@ -184,20 +183,16 @@
     <string name="analysis_launcher">Launcher</string>
     <string name="analysis_oncreate_exists">· onCreate present</string>
     <string name="analysis_oncreate_will_create">· onCreate will be created</string>
-    <string name="build_state_verified">Verified</string>
     <string name="build_state_pending">Pending</string>
     <string name="build_state_running">Running</string>
     <string name="build_state_done">Done</string>
     <string name="build_state_failed">Failed</string>
     <string name="build_state_skipped">Not run</string>
-    <string name="build_state_completed">Completed</string>
     <string name="build_title">Build</string>
     <string name="build_stopping">Build stopped</string>
     <string name="build_completed">Build completed</string>
     <string name="build_not_started">The build has not started</string>
     <string name="build_not_started_hint">Press “Try again” or adjust the settings</string>
-    <string name="build_configured">Configured</string>
-    <string name="build_configure">Configure</string>
     <string name="build_error_detail">Code: %1$s · stage: %2$s</string>
     <string name="build_fix_now">Fix now</string>
     <string name="build_copy_log">Copy log</string>
@@ -482,7 +477,6 @@
     <string name="page_tpl_support_title">We need your help</string>
     <string name="page_tpl_support_body">Rate the app or write to us to improve the experience.</string>
     <string name="page_field_text_color">Text colour (#RRGGBB)</string>
-    <string name="page_default_title">Welcome</string>
     <string name="action_continue">Continue</string>
     <string name="button_preset_close">Close button</string>
     <string name="button_preset_link">Link button</string>
@@ -601,7 +595,7 @@
     <string name="button_chain_summary">%1$s tap events · %2$s long-press</string>
     <string name="lock_pbkdf2_note">Only a PBKDF2 hash is stored (%1$s rounds) — never the plain text.</string>
     <string name="lock_ladder_summary">Wait ladder: %1$s</string>
-    <string name="lock_ladder_step">%1$ss</string>
+    <string name="lock_ladder_step">%1$ds</string>
     <string name="event_open_package">Open %1$s</string>
     <string name="event_call_number">Call %1$s</string>
     <string name="event_copy_value">Copy: %1$s</string>
@@ -763,12 +757,9 @@
     <string name="vm_searching_calls">Searching for the calls…</string>
     <string name="vm_disassembling">Disassembling the class…</string>
     <string name="vm_removing_calls">Removing the calls…</string>
-    <string name="vm_removed_calls">Removed %1$s calls.</string>
     <string name="vm_patched_output">Patched copy: %1$s</string>
     <string name="vm_adding_log">Adding the logging…</string>
-    <string name="vm_patched_methods">Patched %1$s methods.</string>
     <string name="vm_removing_log">Removing the logging…</string>
-    <string name="vm_removed_log">Removed the logging from %1$s methods.</string>
     <string name="vm_cloning">Creating the clone…</string>
     <string name="vm_clone_result">Clone: %1$s (%2$s)</string>
     <string name="vm_reading_manifest">Reading the manifest…</string>
@@ -802,37 +793,31 @@
     <string name="vm2_no_original">No saved original for this project</string>
     <string name="vm2_restored">Original restored: %1$s</string>
     <string name="vm2_restore_failed">Could not restore the original: %1$s — %2$s</string>
-    <string name="vm2_freed_mb">Freed %1$s MB of temporary files</string>
+    <string name="vm2_freed_mb">Freed %1$d MB of temporary files</string>
     <string name="vm2_template_deleted">Template deleted</string>
     <string name="vm2_templates_invalid">The templates file is not valid: %1$s</string>
     <string name="vm2_json_unexpected">unexpected JSON</string>
     <string name="vm2_templates_empty_file">The templates file holds no template</string>
     <string name="vm2_import_none">Nothing imported: every template already exists or is empty</string>
-    <string name="vm2_import_partial">Imported %1$s, skipped %2$s (already there or empty)</string>
-    <string name="vm2_import_done">Imported %1$s templates</string>
+    <string name="vm2_import_partial">Imported %1$d, skipped %2$d (already there or empty)</string>
     <string name="vm2_builtin_all_present">Every built-in template is already there</string>
-    <string name="vm2_builtin_restored">Restored %1$s built-in templates</string>
     <string name="vm2_installed">Installed</string>
     <string name="vm2_project_deleted">The project and its files were deleted</string>
     <string name="vm2_no_leftovers">No leftovers to clean</string>
-    <string name="vm2_leftovers_freed">Freed %1$s from %2$s leftover folders</string>
     <string name="vm2_projects_not_found">The chosen projects were not found</string>
     <string name="vm2_settings_export_failed">Could not export the settings: %1$s</string>
-    <string name="vm2_settings_imported">Imported %1$s settings</string>
     <string name="vm2_settings_import_none">Nothing imported — %1$s</string>
     <string name="vm2_default_key_ready">The default key is ready: %1$s</string>
     <string name="vm2_key_create_failed">Could not create the key</string>
     <string name="vm2_key_fields_required">A name is required and the password needs at least 6 characters</string>
     <string name="vm2_key_created">Key %1$s created and saved in %2$s</string>
     <string name="vm2_no_read_path">The system returned no read path for the chosen file</string>
-    <string name="vm2_key_imported">Key %1$s imported (%2$s keys stored)</string>
     <string name="vm2_import_failed">The import failed</string>
     <string name="svc_preparing">Preparing…</string>
     <string name="svc_build_failed">The build failed</string>
     <string name="svc_build_ok">Build finished</string>
     <string name="svc_channel_name">Package builds</string>
     <string name="svc_channel_desc">Injection and signing progress</string>
-    <string name="issue_empty_value">(empty)</string>
     <string name="issue_empty_spec">Nothing to inject</string>
     <string name="issue_empty_spec_hint">Enable the dialog, the floating button, the lock or the page — without one of them nothing changes in the app.</string>
     <string name="issue_no_target_activities">No screen chosen</string>
@@ -956,7 +941,7 @@
     <string name="err_protected_app_solution">The modified build cannot be guaranteed to work. Try another app or an unprotected copy.</string>
     <string name="err_split_apk_title">Split package</string>
     <string name="err_split_apk_message">The file is split into parts (base + config); editing only the base part produces a package that cannot install over the original.</string>
-    <string name="err_split_apk_solution">Merge the parts first: bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks, then choose app.apks.</string>
+    <string name="err_split_apk_solution" tools:ignore="TypographyDashes">Merge the parts first: bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks, then choose app.apks.</string>
     <string name="err_analysis_failed_title">Could not analyse the app</string>
     <string name="err_analysis_failed_message">Reading the package structure or its dex files failed.</string>
     <string name="err_analysis_failed_solution">Make sure the package is complete and unprotected, then retry.</string>
@@ -1060,4 +1045,39 @@
     <string name="install_location_auto">Automatic (system decides)</string>
     <string name="install_location_internal">Internal storage only</string>
     <string name="install_location_prefer_external">Prefer external</string>
+
+
+    <!-- Counted messages: ar/ru need their own quantity forms -->
+    <plurals name="vm_removed_calls">
+        <item quantity="one">Removed %1$d call.</item>
+        <item quantity="other">Removed %1$d calls.</item>
+    </plurals>
+    <plurals name="vm_patched_methods">
+        <item quantity="one">Patched %1$d method.</item>
+        <item quantity="other">Patched %1$d methods.</item>
+    </plurals>
+    <plurals name="vm_removed_log">
+        <item quantity="one">Removed the logging from %1$d method.</item>
+        <item quantity="other">Removed the logging from %1$d methods.</item>
+    </plurals>
+    <plurals name="vm2_import_done">
+        <item quantity="one">Imported %1$d template.</item>
+        <item quantity="other">Imported %1$d templates.</item>
+    </plurals>
+    <plurals name="vm2_builtin_restored">
+        <item quantity="one">Restored %1$d built-in template.</item>
+        <item quantity="other">Restored %1$d built-in templates.</item>
+    </plurals>
+    <plurals name="vm2_leftovers_freed">
+        <item quantity="one">Freed %1$s from %2$d leftover folder.</item>
+        <item quantity="other">Freed %1$s from %2$d leftover folders.</item>
+    </plurals>
+    <plurals name="vm2_settings_imported">
+        <item quantity="one">Imported %1$d setting.</item>
+        <item quantity="other">Imported %1$d settings.</item>
+    </plurals>
+    <plurals name="vm2_key_imported">
+        <item quantity="one">Key %1$s imported (%2$d key stored).</item>
+        <item quantity="other">Key %1$s imported (%2$d keys stored).</item>
+    </plurals>
 </resources>

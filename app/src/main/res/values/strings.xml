@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">حاقن برو</string>
 
     <!-- Languages -->
@@ -17,7 +17,6 @@
     <string name="action_all">الكل</string>
     <string name="action_hide">إخفاء</string>
     <string name="action_cancel">إلغاء</string>
-    <string name="action_ok">موافق</string>
     <string name="action_back">رجوع</string>
 
     <!-- Home -->
@@ -190,20 +189,16 @@
     <string name="analysis_launcher">رئيسية</string>
     <string name="analysis_oncreate_exists">· onCreate موجودة</string>
     <string name="analysis_oncreate_will_create">· ستُنشأ onCreate</string>
-    <string name="build_state_verified">تم التحقق</string>
     <string name="build_state_pending">بانتظار</string>
     <string name="build_state_running">جارٍ</string>
     <string name="build_state_done">تم</string>
     <string name="build_state_failed">فشل</string>
     <string name="build_state_skipped">لم يُنفَّذ</string>
-    <string name="build_state_completed">تمت</string>
     <string name="build_title">البناء</string>
     <string name="build_stopping">توقف البناء</string>
     <string name="build_completed">اكتمل البناء</string>
     <string name="build_not_started">لم يبدأ البناء</string>
     <string name="build_not_started_hint">اضغط «إعادة المحاولة» أو عدّل الإعدادات</string>
-    <string name="build_configured">تم الضبط</string>
-    <string name="build_configure">الضبط</string>
     <string name="build_error_detail">الكود: %1$s · المرحلة: %2$s</string>
     <string name="build_fix_now">إصلاح الآن</string>
     <string name="build_copy_log">نسخ السجل</string>
@@ -488,7 +483,6 @@
     <string name="page_tpl_support_title">نحتاج مساعدتك</string>
     <string name="page_tpl_support_body">قيّم التطبيق أو راسلنا لتحسين التجربة.</string>
     <string name="page_field_text_color">لون النص (#RRGGBB)</string>
-    <string name="page_default_title">مرحباً بك</string>
     <string name="action_continue">متابعة</string>
     <string name="button_preset_close">زر إغلاق</string>
     <string name="button_preset_link">زر رابط</string>
@@ -610,7 +604,7 @@
     <string name="button_chain_summary">%1$s حدث للنقرة · %2$s للنقرة المطوّلة</string>
     <string name="lock_pbkdf2_note">تُخزَّن بصمة PBKDF2 فقط (%1$s دورة) — لا نص صريح.</string>
     <string name="lock_ladder_summary">المهلة: %1$s</string>
-    <string name="lock_ladder_step">%1$sث</string>
+    <string name="lock_ladder_step">%1$dث</string>
     <string name="event_open_package">فتح %1$s</string>
     <string name="event_call_number">اتصال بـ %1$s</string>
     <string name="event_copy_value">نسخ: %1$s</string>
@@ -772,12 +766,9 @@
     <string name="vm_searching_calls">جارٍ البحث عن الاستدعاءات…</string>
     <string name="vm_disassembling">جارٍ تفكيك الصنف…</string>
     <string name="vm_removing_calls">جارٍ إزالة الاستدعاءات…</string>
-    <string name="vm_removed_calls">أُزيل %1$s استدعاء.</string>
     <string name="vm_patched_output">النسخة المعدّلة: %1$s</string>
     <string name="vm_adding_log">جارٍ إضافة التسجيل…</string>
-    <string name="vm_patched_methods">عُدّل %1$s أسلوباً.</string>
     <string name="vm_removing_log">جارٍ إزالة التسجيل…</string>
-    <string name="vm_removed_log">أُزيل التسجيل من %1$s أسلوباً.</string>
     <string name="vm_cloning">جارٍ إنشاء النسخة…</string>
     <string name="vm_clone_result">النسخة: %1$s (%2$s)</string>
     <string name="vm_reading_manifest">جارٍ قراءة الـ manifest…</string>
@@ -811,37 +802,31 @@
     <string name="vm2_no_original">لا توجد نسخة أصلية محفوظة لهذا المشروع</string>
     <string name="vm2_restored">استُعيدت النسخة الأصلية: %1$s</string>
     <string name="vm2_restore_failed">تعذر استعادة النسخة الأصلية: %1$s — %2$s</string>
-    <string name="vm2_freed_mb">حُرِّر %1$s م.ب من الملفات المؤقتة</string>
+    <string name="vm2_freed_mb">حُرِّر %1$d م.ب من الملفات المؤقتة</string>
     <string name="vm2_template_deleted">حُذف القالب</string>
     <string name="vm2_templates_invalid">ملف القوالب غير صالح: %1$s</string>
     <string name="vm2_json_unexpected">JSON غير متوقّع</string>
     <string name="vm2_templates_empty_file">ملف القوالب لا يحوي أي قالب</string>
     <string name="vm2_import_none">لم يُستورد شيء: كل القوالب موجودة أو فارغة</string>
-    <string name="vm2_import_partial">استُوردت %1$s وتُخطّي %2$s (موجودة أو فارغة)</string>
-    <string name="vm2_import_done">استُوردت %1$s قوالب</string>
+    <string name="vm2_import_partial">استُوردت %1$d وتُخطّي %2$d (موجودة أو فارغة)</string>
     <string name="vm2_builtin_all_present">كل القوالب المدمجة موجودة بالفعل</string>
-    <string name="vm2_builtin_restored">أُعيد %1$s من القوالب المدمجة</string>
     <string name="vm2_installed">تم التثبيت</string>
     <string name="vm2_project_deleted">حُذف المشروع وملفاته</string>
     <string name="vm2_no_leftovers">لا بقايا لتنظيفها</string>
-    <string name="vm2_leftovers_freed">حُرِّر %1$s من %2$s مجلد بقايا</string>
     <string name="vm2_projects_not_found">لم يُعثر على المشاريع المحددة</string>
     <string name="vm2_settings_export_failed">تعذّر تصدير الإعدادات: %1$s</string>
-    <string name="vm2_settings_imported">تم استيراد %1$s إعداداً بنجاح</string>
     <string name="vm2_settings_import_none">لم يُستورد شيء — %1$s</string>
     <string name="vm2_default_key_ready">المفتاح الافتراضي جاهز: %1$s</string>
     <string name="vm2_key_create_failed">تعذر إنشاء المفتاح</string>
     <string name="vm2_key_fields_required">الاسم مطلوب وكلمة المرور 6 أحرف على الأقل</string>
     <string name="vm2_key_created">أُنشئ المفتاح %1$s وحُفظ في %2$s</string>
     <string name="vm2_no_read_path">لم يُعد النظام مسار قراءة للملف المختار</string>
-    <string name="vm2_key_imported">تم استيراد المفتاح %1$s (%2$s مفتاح محفوظ)</string>
     <string name="vm2_import_failed">فشل الاستيراد</string>
     <string name="svc_preparing">جارٍ التحضير…</string>
     <string name="svc_build_failed">فشل البناء</string>
     <string name="svc_build_ok">تم البناء بنجاح</string>
     <string name="svc_channel_name">بناء الحزم</string>
     <string name="svc_channel_desc">تقدم الحقن والتوقيع</string>
-    <string name="issue_empty_value">(فارغ)</string>
     <string name="issue_empty_spec">لا يوجد شيء للحقن</string>
     <string name="issue_empty_spec_hint">فعّل الدايلوك أو الزر العائم أو القفل أو الصفحة — بدونها لن يتغيّر التطبيق.</string>
     <string name="issue_no_target_activities">لم تختر أي شاشة</string>
@@ -965,7 +950,7 @@
     <string name="err_protected_app_solution">لا يمكن ضمان عمل النسخة المعدلة. جرّب على تطبيق آخر أو نسخة غير محمية.</string>
     <string name="err_split_apk_title">حزمة مقسّمة</string>
     <string name="err_split_apk_message">الملف حزمة مقسّمة إلى أجزاء (base + config)، وتعديل الجزء الأساسي وحده ينتج حزمة لا تُثبَّت فوق الأصل.</string>
-    <string name="err_split_apk_solution">وحّد الأجزاء أولاً: bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks ثم اختر ملف app.apks.</string>
+    <string name="err_split_apk_solution" tools:ignore="TypographyDashes">وحّد الأجزاء أولاً: bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks ثم اختر ملف app.apks.</string>
     <string name="err_analysis_failed_title">تعذر تحليل التطبيق</string>
     <string name="err_analysis_failed_message">فشل قراءة بنية الحزمة أو ملفات dex.</string>
     <string name="err_analysis_failed_solution">تأكد أن الحزمة كاملة وغير محمية، ثم أعد المحاولة.</string>
@@ -1069,4 +1054,63 @@
     <string name="install_location_auto">تلقائي (النظام يقرر)</string>
     <string name="install_location_internal">الذاكرة الداخلية فقط</string>
     <string name="install_location_prefer_external">تفضيل الخارجية</string>
+
+
+    <!-- Counted messages: ar/ru need their own quantity forms -->
+    <plurals name="vm_removed_calls">
+        <item quantity="one">أُزيل استدعاء واحد.</item>
+        <item quantity="two">أُزيل استدعاءان.</item>
+        <item quantity="few">أُزيلت %1$d استدعاءات.</item>
+        <item quantity="many">أُزيل %1$d استدعاءً.</item>
+        <item quantity="other">أُزيل %1$d استدعاء.</item>
+    </plurals>
+    <plurals name="vm_patched_methods">
+        <item quantity="one">عُدّل أسلوب واحد.</item>
+        <item quantity="two">عُدّل أسلوبان.</item>
+        <item quantity="few">عُدّلت %1$d أساليب.</item>
+        <item quantity="many">عُدّل %1$d أسلوباً.</item>
+        <item quantity="other">عُدّل %1$d أسلوب.</item>
+    </plurals>
+    <plurals name="vm_removed_log">
+        <item quantity="one">أُزيل التسجيل من أسلوب واحد.</item>
+        <item quantity="two">أُزيل التسجيل من أسلوبين.</item>
+        <item quantity="few">أُزيل التسجيل من %1$d أساليب.</item>
+        <item quantity="many">أُزيل التسجيل من %1$d أسلوباً.</item>
+        <item quantity="other">أُزيل التسجيل من %1$d أسلوب.</item>
+    </plurals>
+    <plurals name="vm2_import_done">
+        <item quantity="one">استُورد قالب واحد.</item>
+        <item quantity="two">استُورد قالبان.</item>
+        <item quantity="few">استُوردت %1$d قوالب.</item>
+        <item quantity="many">استُورد %1$d قالباً.</item>
+        <item quantity="other">استُورد %1$d قالب.</item>
+    </plurals>
+    <plurals name="vm2_builtin_restored">
+        <item quantity="one">أُعيد قالب مدمج واحد.</item>
+        <item quantity="two">أُعيد قالبان مدمجان.</item>
+        <item quantity="few">أُعيدت %1$d قوالب مدمجة.</item>
+        <item quantity="many">أُعيد %1$d قالباً مدمجاً.</item>
+        <item quantity="other">أُعيد %1$d قالب مدمج.</item>
+    </plurals>
+    <plurals name="vm2_leftovers_freed">
+        <item quantity="one">حُرِّر %1$s من مجلد بقايا واحد.</item>
+        <item quantity="two">حُرِّر %1$s من مجلدَي بقايا.</item>
+        <item quantity="few">حُرِّر %1$s من %2$d مجلدات بقايا.</item>
+        <item quantity="many">حُرِّر %1$s من %2$d مجلد بقايا.</item>
+        <item quantity="other">حُرِّر %1$s من %2$d مجلد بقايا.</item>
+    </plurals>
+    <plurals name="vm2_settings_imported">
+        <item quantity="one">تم استيراد إعداد واحد بنجاح.</item>
+        <item quantity="two">تم استيراد إعدادين بنجاح.</item>
+        <item quantity="few">تم استيراد %1$d إعدادات بنجاح.</item>
+        <item quantity="many">تم استيراد %1$d إعداداً بنجاح.</item>
+        <item quantity="other">تم استيراد %1$d إعداد بنجاح.</item>
+    </plurals>
+    <plurals name="vm2_key_imported">
+        <item quantity="one">تم استيراد المفتاح %1$s (مفتاح محفوظ واحد).</item>
+        <item quantity="two">تم استيراد المفتاح %1$s (مفتاحان محفوظان).</item>
+        <item quantity="few">تم استيراد المفتاح %1$s (%2$d مفاتيح محفوظة).</item>
+        <item quantity="many">تم استيراد المفتاح %1$s (%2$d مفتاحاً محفوظاً).</item>
+        <item quantity="other">تم استيراد المفتاح %1$s (%2$d مفتاح محفوظ).</item>
+    </plurals>
 </resources>

@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.haqinpro.app.R
 import java.util.Locale
+import androidx.core.content.edit
 
 /** The languages the studio ships. `tag` is a BCP-47 language tag used for the resources. */
 enum class AppLanguage(val tag: String, val isRtl: Boolean, val labelRes: Int) {
@@ -50,7 +51,7 @@ object AppLocales {
             ?: AppLanguage.DEFAULT.tag
 
     fun persist(context: Context, tag: String) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, tag).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY, tag) }
     }
 
     fun configuration(base: Configuration, tag: String): Configuration {

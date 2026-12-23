@@ -5,7 +5,7 @@ import com.haqinpro.core.error.ErrorCode
 import com.haqinpro.core.model.ultimate.ProtectionLevel
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.util.Base64
+import com.haqinpro.core.security.Base64Codec
 
 /**
  * Turns a protection level into concrete artifacts, and audits them afterwards.
@@ -25,7 +25,7 @@ class ProtectionCore {
         plain.copyInto(body, nonce.size)
         stream(body, payloadPackage, nonce)
         // `~2` marks the nonce + counter stream format; a bare `~` is the legacy XOR format.
-        return STREAM_PREFIX + Base64.getEncoder().encodeToString(body)
+        return STREAM_PREFIX + Base64Codec.encode(body)
     }
 
     /** Inverse of [encodeConfig], used by tests and by the audit. */
@@ -33,7 +33,7 @@ class ProtectionCore {
         if (raw.isEmpty() || raw[0] != '~') return raw
         return try {
             if (raw.startsWith(STREAM_PREFIX)) {
-                val body = Base64.getDecoder().decode(raw.substring(STREAM_PREFIX.length))
+                val body = Base64Codec.decode(raw.substring(STREAM_PREFIX.length))
                 if (body.size <= NONCE_SIZE) {
                     throw EngineException(ErrorCode.PAYLOAD_MISSING, "إعدادات الحمولة المشفّرة تالفة")
                 }
@@ -41,7 +41,7 @@ class ProtectionCore {
                 stream(body, payloadPackage, nonce)
                 String(body, NONCE_SIZE, body.size - NONCE_SIZE, Charsets.UTF_8)
             } else {
-                String(xor(Base64.getDecoder().decode(raw.substring(1)), key(payloadPackage)), Charsets.UTF_8)
+                String(xor(Base64Codec.decode(raw.substring(1)), key(payloadPackage)), Charsets.UTF_8)
             }
         } catch (error: EngineException) {
             throw error
