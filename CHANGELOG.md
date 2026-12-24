@@ -25,6 +25,11 @@
 Google، ويتحقق من الحزمة و`requestHash` و`PLAY_RECOGNIZED` و`MEETS_DEVICE_INTEGRITY`، ويعيد
 `PASS`/`FAIL` فقط. `--self-test` يشغّل ستة سيناريوهات بلا شبكة.
 
+### إصلاح بوابة Lint
+`./gradlew lintDebug` كان يفشل على `:security` و`:app` (ثلاث مخالفات: مدير ثقة مخصص بلا تفسير،
+فحص `SDK_INT < 24` ميت بعد رفع minSdk إلى 24، `SharedPreferences.edit()` بدل صيغة KTX، ودالة
+Composable باسم كبير في اختبار). أُصلحت كلها، والبوابة تمر الآن على الوحدات الخمس.
+
 ### الإصدار
 `versionCode 28`، `versionName 3.1.1`، والنسخة صارت محسوبة في جذر المشروع مرة واحدة.
 

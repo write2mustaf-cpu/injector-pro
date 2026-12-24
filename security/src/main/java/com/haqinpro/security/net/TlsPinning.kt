@@ -1,5 +1,6 @@
 package com.haqinpro.security.net
 
+import android.annotation.SuppressLint
 import java.net.URL
 import java.security.MessageDigest
 import java.security.cert.CertificateException
@@ -79,6 +80,9 @@ object TlsPinning {
         return context.socketFactory
     }
 
+    // The lint warning is about trust managers that replace validation. This one runs the system
+    // delegate first and only narrows the result, so a pin can never make an untrusted chain pass.
+    @SuppressLint("CustomX509TrustManager")
     class PinningTrustManager(
         private val delegate: X509TrustManager,
         private val pins: Set<String>,

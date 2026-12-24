@@ -126,7 +126,7 @@ class LanguageTest {
     )
 
     @Composable
-    private fun Home(language: String) = HomeScreen(
+    private fun home(language: String) = HomeScreen(
         projects = projects(),
         onStart = {},
         onProjects = {},
@@ -138,7 +138,7 @@ class LanguageTest {
     fun every_language_renders_its_own_home_without_leaking_arabic() {
         var language by mutableStateOf("ar")
         compose.setContent {
-            HaqinTheme { ProvideAppLanguage(language) { Home(language) } }
+            HaqinTheme { ProvideAppLanguage(language) { home(language) } }
         }
         for (target in AppLanguage.entries) {
             language = target.tag
@@ -234,7 +234,7 @@ class LanguageTest {
     fun switching_language_relabels_the_screen_in_place() {
         var language by mutableStateOf("ar")
         compose.setContent {
-            HaqinTheme { ProvideAppLanguage(language) { Home(language) } }
+            HaqinTheme { ProvideAppLanguage(language) { home(language) } }
         }
         compose.waitForIdle()
         compose.onNodeWithText("ابدأ التعديل").assertIsDisplayed()
