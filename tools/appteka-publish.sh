@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Appteka store publisher for Haqin Pro.
+#
+#   tools/appteka-publish.sh login  <email>
+#   tools/appteka-publish.sh upload <apk> <icon.png>
+#   tools/appteka-publish.sh meta   <app_id>
+#   tools/appteka-publish.sh status <app_id>
+#   tools/appteka-publish.sh wait   <app_id> [minutes]
+#
+# The session cookie lives in $APPTEKA_JAR (default: $XDG_CACHE_HOME/appteka/cookies).
+# Listing copy is read from docs/appteka-listing.md, so the repo stays the single source of truth.
+set -u
+
+BASE=https://appteka.store
+JAR=${APPTEKA_JAR:-${XDG_CACHE_HOME:-$HOME/.cache}/appteka/cookies}
+DEVICE_ID=${APPTEKA_DEVICE_ID:-haqin-pro-publisher}
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+
+die() { echo "appteka: $*" >&2; exit 1; }
+
+post() { # post <path> [curl -F/--form-string args...]
+  local path=$1; shift
+  curl -sS -m 300 -b "$JAR" -c "$JAR" -H "X-Device-ID: $DEVICE_ID" \
+       -X POST "$BASE$path" "$@"
+}
+
+require_session() {
+  [ -f "$JAR" ] || die "no session in $JAR — run: $0 login <email>"
+  local code
+  code=$(curl -sS -m 30 -b "$JAR" -o /dev/null -w '%{http_code}' \
+         "$BASE/api/1/app/meta?app_id=$1")
+  [ "$code" = "200" ] || die "session expired (HTTP $code) — run: $0 login <email>"
+}
+
+json_field() { # json_field <key> ; reads stdin
+  python3 -c 'import json,sys;d=json.load(sys.stdin);d=d.get("result",d);print(eval("d"+sys.argv[1]))' "$1"
+}
+
+cmd_login() {
+  local email=${1:?usage: login <email>} request_id code
+  mkdir -p "$(dirname "$JAR")"
+  request_id=$(post /api/auth/request --form-string "email=$email" \
+               | json_field '["request_id"]') || die "auth request failed"
+  [ -n "$request_id" ] || die "auth request returned no request_id"
+  echo "Verification code sent to $email (valid 5 minutes)."
+  read -r -p "Code: " code
+  post /api/auth/verify --form-string "request_id=$request_id" \
+       --form-string "code=$code" | grep -q '"status":200' || die "code rejected"
+  echo "Session stored in $JAR"
+}
+
+cmd_upload() {
+  local apk=${1:?usage: upload <apk> <icon.png>} icon=${2:?usage: upload <apk> <icon.png>}
+  [ -f "$apk" ] || die "missing APK: $apk"
+  [ -f "$icon" ] || die "missing icon: $icon"
+  post /api/1/app/upload -F "apk_file=@$apk" -F "icon_file=@$icon;type=image/png" \
+    | tee /dev/stderr | json_field '["app_id"]'
+}
+
+cmd_meta() {
+  local app_id=${1:?usage: meta <app_id>}
+  require_session "$app_id"
+  # /api/1/app/meta replaces every field, so all of them are always sent.
+  python3 - "$ROOT" <<'PY' > /tmp/appteka-meta-$$.json
+import re, sys
+root = sys.argv[1]
+doc = open(f"{root}/docs/appteka-listing.md", encoding="utf-8").read()
+def section(title):
+    body = re.search(r"## " + re.escape(title) + r"\n(.*?)(?=\n## |\Z)", doc, re.S).group(1)
+    return " ".join(body.split())
+whats = re.search(r"## ما الجديد في 3\.0\.1 \(whats_new كما نُشر\)\n+```\n(.*?)```", doc, re.S).group(1)
+desc = section("الوصف الكامل — English")
+whats = " ".join(whats.split())
+print(" ".join(desc.split()))
+print(whats)
+PY
+  local desc whats
+  desc=$(sed -n 1p /tmp/appteka-meta-$$.json)
+  whats=$(sed -n 2p /tmp/appteka-meta-$$.json)
+  rm -f /tmp/appteka-meta-$$.json
+  post /api/1/app/meta --form-string "app_id=$app_id" \
+       --form-string "description=$desc" --form-string "whats_new=$whats" \
+       --form-string "category=10" --form-string "origin=own" \
+       --form-string "source_url=" | grep -q '"status":200' || die "meta rejected"
+  echo "Listing text updated: description $(printf %s "$desc" | wc -m) chars, whats-new $(printf %s "$whats" | wc -m) chars."
+}
+
+cmd_status() {
+  local app_id=${1:?usage: status <app_id>}
+  require_session "$app_id"
+  curl -sS -m 60 -b "$JAR" "$BASE/api/1/app/info?app_id=$app_id" | python3 -c '
+import json, sys
+r = json.load(sys.stdin)["result"]
+info, meta = r["info"], r["meta"]
+state = {0: "live", -2: "in moderation", -3: "re-review after edit"}.get(
+    info["file_status"], info["file_status"])
+print(" ".join([info["label"], info["ver_name"], "(" + str(info["ver_code"]) + ")", "—", state]))
+print("  page    " + str(r.get("url")))
+print("  size    " + str(info["size"]))
+category = (meta.get("category") or {}).get("id")
+print("  listing description {} chars, whats-new {} chars, category {}, screenshots {}".format(
+    len(meta.get("description") or ""), len(meta.get("whats_new") or ""),
+    category, len(meta.get("screenshots") or [])))
+' || die "could not read $app_id"
+}
+
+cmd_wait() {
+  local app_id=${1:?usage: wait <app_id> [minutes]} minutes=${2:-20} i=0
+  while [ "$i" -lt "$minutes" ]; do
+    if curl -sS -m 60 -b "$JAR" "$BASE/api/1/app/info?app_id=$app_id" \
+         | grep -q '"file_status":0'; then
+      echo "$app_id is live"; return 0
+    fi
+    sleep 60; i=$((i + 1))
+  done
+  echo "$app_id still not live after $minutes minutes" >&2; return 1
+}
+
+case "${1:-}" in
+  login)  shift; cmd_login  "$@" ;;
+  upload) shift; cmd_upload "$@" ;;
+  meta)   shift; cmd_meta   "$@" ;;
+  status) shift; cmd_status "$@" ;;
+  wait)   shift; cmd_wait   "$@" ;;
+  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac
