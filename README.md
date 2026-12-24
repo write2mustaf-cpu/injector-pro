@@ -225,6 +225,48 @@ DataStore ويُقرأ عند كل بناء (`EngineFacade`)، والتدقيق 
 - سطور السجل (`logger.info`) وتقرير التشخيص المُصدَّر (`ReportFactory`) فقط. كل ما يراه المستخدم في
   شاشة مترجمة: الأخطاء والتسميات ورسائل التقدّم صارت موارد.
 
+## 3.8 منظومة الحماية (3.1.0)
+
+وحدة `:security` مستقلة تفحص عشر طبقات وتصدر حكماً واحداً (`SECURE` / `GUARDED` / `TAMPERED` /
+`BLOCKED`) مع تفسير عربي لكل إشارة:
+
+| الطبقة | ما تكشفه | القرار |
+|---|---|---|
+| `SIGNATURE` | شهادة التوقيع مقابل بصمة تُحسب من مفتاح التوقيع وقت البناء | عدم تطابق ← شاشة إيقاف، لا «متابعة» |
+| `APK_INTEGRITY` | بصمة ملف APK المثبّت + مصدر تحميل الكود | تغيير الملف ← إيقاف |
+| `BUILD` | `debuggable`، مفاتيح اختبار النظام | تحذير مرتفع |
+| `INSTALLER` | مصدر التثبيت (Play / Appteka / جلسة داخلية / adb) | تحذير عند ادّعاء كاذب |
+| `DEBUGGER` | JDWP و`TracerPid` | متوسط/مرتفع |
+| `HOOK` | Xposed، LSPosed، Frida، Substrate، patchers | مرتفع |
+| `ROOT` | `su`، Magisk، KernelSU، APatch | متوسط |
+| `EMULATOR` | بصمات بناء وملفات المحاكي | معلومة |
+| `PLAY_INTEGRITY` | رمز Google Play Integrity + حكم الخادم | حسب الخادم |
+| `STORAGE` | صلاحية Keystore لتخزين الأسرار | متوسط |
+
+- المصحّح يفحص قبل كل بناء (`BuildService`) أيضاً، فلا يبدأ عمل حساس على عملية مُخترقة.
+- الأسرار (مفتاح التثبيت/بصمة APK) تُخزَّن مشفّرة AES-GCM بمفتاح من Android Keystore.
+- R8 في نسخة الإصدار: حذف، إخفاء أسماء، `-repackageclasses 'h'`، حذف سجلات `Log`، بلا `keep` شامل.
+- واجهة «مركز الأمان» في الإعدادات: الحكم، درجة، كل الطبقات، سجل الأحداث، وتقرير نصي للمشاركة
+  لا يحوي أي بيانات شخصية.
+- التفاصيل والحدود بصراحة في [`docs/security/threat-model.md`](docs/security/threat-model.md)،
+  وعقد خادم التحقق في [`docs/security/integrity-verification.md`](docs/security/integrity-verification.md).
+
+```bash
+./gradlew :security:testDebugUnitTest    # 45 اختباراً للطبقات والتشفير والمحرك
+./gradlew :app:assembleRelease           # بناء مقوّى
+./tools/verify_hardening.sh              # يتحقق من التوقيع، عدم قابلية التنقيح، غياب أسماء المصدر والأسرار
+./tools/security_smoke_test.sh           # على جهاز: تثبيت، تشغيل، ثم حزمة معاد توقيعها يجب أن تُوقف
+```
+
+لتشغيل Play Integrity وخادم تحقق حقيقيين:
+
+```bash
+./gradlew :app:assembleRelease \
+  -Phaqin.playIntegrityProject=123456789012 \
+  -Phaqin.attestationUrl=https://attest.example.com/api/v1/attest \
+  -Phaqin.strictSecurity=true
+```
+
 ## 4. لقطات الشاشة
 
 <div align="center">
@@ -290,6 +332,7 @@ export ANDROID_SDK_ROOT=/path/to/android-sdk   # platform 35 + build-tools 35.0.
 | `:core` | النماذج، الأخطاء المصنّفة، أدوات الإدخال/الإخراج، تعمية كلمات السر |
 | `:payload` | حمولة Java مستقلة (بلا Kotlin/AndroidX) تُترجم إلى dex وتُحقن في الهدف |
 | `:engine` | Unpack / Analyze / Inject / Build / Align / Sign / Verify / Install |
+| `:security` | طبقات الحماية، الحكم، التخزين المشفّر، تثبيت TLS، Play Integrity |
 | `:app` | واجهة Compose، التنقل، ViewModels، Room، DataStore، WorkManager |
 
 مبدأ الحقن: dex مستقل جديد يحمل الحمولة، ولا يُلمس dex الأصلي إلا بسطر واحد بعد `super.onCreate(...)`:
@@ -308,6 +351,9 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 | [`tests.yml`](.github/workflows/tests.yml) | يشغّل اختبارات `:core` و`:engine` و`:app` (JVM + Robolectric) |
 | [`lint.yml`](.github/workflows/lint.yml) | Android Lint لكل الوحدات مع `warningsAsErrors` |
 | [`quality.yml`](.github/workflows/quality.yml) | بوابة نظافة الكود: لا TODO/FIXME، لا WebView، لا استثناءات مكتومة |
+
+تُشغَّل طبقات الحماية باختبارات JVM صرفة (`:security`، 45 اختباراً) بلا محاكي ولا جهاز،
+وتحقق البناء الثقيل (`tools/verify_hardening.sh`) يعمل على ملف APK الناتج في أي CI.
 | [`release.yml`](.github/workflows/release.yml) | عند وسم `v*`: يبني، يوقّع، يتحقق، ويصدر Release مع البصمة |
 
 ```bash

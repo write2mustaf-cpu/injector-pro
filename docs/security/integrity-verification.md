@@ -1,0 +1,69 @@
+# عقد خادم التحقق (Play Integrity) وحماية واجهة التحقق
+
+التطبيق يطلب رمز Play Integrity من Google عندما يُبنى بمشروع سحابي:
+
+```bash
+./gradlew :app:assembleRelease \
+  -Phaqin.playIntegrityProject=123456789012 \
+  -Phaqin.attestationUrl=https://attest.example.com/api/v1/attest
+```
+
+بلا هذين الخيارين تُبلّغ الطبقة `PLAY_INTEGRITY_UNAVAILABLE` — ولا تُبلّغ نجاحاً أبداً.
+الرمز لا يُحكم عليه داخل التطبيق: لا يمكن التحقق منه إلا بمفاتيح Google Cloud على الخادم.
+
+## 1. مسار الطلب
+
+```http
+POST /api/v1/attest HTTP/1.1
+Content-Type: application/json
+
+{
+  "token": "<integrity token>",
+  "nonce": "6f1c…",            // أنشأه التطبيق: 24 بايت hex
+  "package": "com.haqinpro.app",
+  "version_code": 27,
+  "requested_at": 1770000000000
+}
+```
+
+الرد المتوقع (يقرأه `HttpsAttestationGateway`):
+
+```json
+{ "verdict": "PASS", "reason": "PLAY_RECOGNIZED+MEETS_DEVICE_INTEGRITY" }
+```
+
+أي قيمة غير `PASS` تُعامَل `FAIL`، وأي خطأ شبكة أو كود ≠ 200 يُعامَل `UNKNOWN` (لا يُسجَّل نجاح).
+
+## 2. ما يجب أن يفعله الخادم قبل إرجاع PASS
+
+1. `POST https://playintegrity.googleapis.com/v1/com.haqinpro.app:decodeIntegrityToken`
+   بحساب خدمة يملك صلاحية، مع `{"integrity_token": "<token>"}`.
+2. `requestDetails.packageName == "com.haqinpro.app"`.
+3. `requestDetails.certificateSha256Digest[0]` يساوي بصمة الشهادة الرسمية
+   (`f11bb290…` لبناء المفكرة المفتوحة؛ تُستبدل بشهادة المتجر عند النشر).
+4. `requestDetails.nonce` يساوي nonce الذي وزّعه الخادم ولم يُستخدم سابقاً (TTL ≤ 5 دقائق،
+   تخزين once-only — انظر §3).
+5. `requestDetails.timestampMillis` داخل نافذة دقيقتين.
+6. `appIntegrity.appRecognitionVerdict == "PLAY_RECOGNIZED"`.
+7. `deviceIntegrity.deviceRecognitionVerdict` يحتوي `"MEETS_DEVICE_INTEGRITY"`.
+8. اختياري للتوزيع خارج Play: تفعيل `PLAY_RECOGNIZED` لشهادة التوزيع الخاصة بك من Play Console،
+   وإلا فسيعود `UNRECOGNIZED_VERSION` للنسخ المثبّتة يدوياً — تعامل معه كـ `UNKNOWN` لا `FAIL`.
+
+## 3. حماية الواجهة نفسها (المطلب 11)
+
+الخادم هو حدّ الثقة، لذا يجب ألا يثق بأي شيء يصل من التطبيق:
+
+| الخطر | الإجراء |
+|---|---|
+| إعادة إرسال رمز مسروق | nonce يُصدره الخادم من `POST /api/v1/challenge` ويُستهلك مرة واحدة؛ رمز Play Integrity نفسه صالح ~دقائق فقط |
+| طلبات آلية كثيفة | حد معدل: 5 طلبات/دقيقة لكل IP و30/ساعة لكل تثبيت، مع `429` و`Retry-After` |
+| حكم مُلفَّق من عميل معدّل | الحكم يُحسب على الخادم فقط؛ التطبيق يعرض ما يعيده الخادم |
+| انتحال التطبيق | اربط الطلب بمعرّف تثبيت عشوائي أنشأه التطبيق في Keystore، ووقّع جسم الطلب HMAC-SHA256 بمفتاح يُصدره الخادم عند أول تسجيل (TOFU) عبر HTTPS مثبّت |
+| تسريب الأسرار في APK | لا يوجد أي مفتاح API داخل التطبيق: `tools/verify_hardening.sh` يرفض أي نص يشبه المفتاح |
+| MITM | TLS فقط (`network_security_config` يمنع النص الصريح ويستثني شهادات المستخدم)، وتثبيت SPKI عبر `TlsPinning` |
+
+## 4. عند غياب الخادم
+
+هذا هو الوضع الافتراضي للمشروع، وهو مقصود: لا شيء يُرسَل، ولا حكم كاذب. الطبقة تعرض
+«تم الحصول على الرمز؛ الحكم يحتاج خادماً»، ويبقى الحكم النهائي لطبقات التشغيل المحلية
+(الشهادة، سلامة الملف، المصحّح، الحقن).

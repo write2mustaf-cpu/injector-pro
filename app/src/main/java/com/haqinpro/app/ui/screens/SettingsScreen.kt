@@ -95,6 +95,10 @@ private val SETTINGS_CATALOGUE = listOf(
         "النسخ", "الاحتياطي", "تصدير", "استيراد", "backup", "export", "import",
         "резервная", "экспорт", "импорт", "yedek", "dışa", "içe",
     ),
+    "security" to listOf(
+        "الأمان", "الحماية", "سلامة", "security", "integrity", "tamper",
+        "безопасность", "защита", "güvenlik", "koruma",
+    ),
     "privacy" to listOf(
         "الخصوصية", "بيانات", "إنترنت", "privacy", "data",
         "приватность", "данные", "gizlilik", "veri",
@@ -105,6 +109,7 @@ private val SETTINGS_CATALOGUE = listOf(
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
+    onOpenSecurity: () -> Unit = {},
 ) {
     val settings by viewModel.state.collectAsStateSafe()
     val message by viewModel.message.collectAsStateSafe()
@@ -175,6 +180,23 @@ fun SettingsScreen(
             if (visible.isEmpty()) {
                 Spacer(Modifier.height(Space.md))
                 DisabledNote(stringResource(R.string.settings_no_match, query))
+            }
+
+            if (shown("security")) {
+                Spacer(Modifier.height(Space.lg))
+                SectionTitle(stringResource(R.string.security_title))
+                Spacer(Modifier.height(Space.xs))
+                HaqinCard {
+                    Text(
+                        stringResource(R.string.security_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(Space.xs))
+                    HaqinTextButton(onClick = onOpenSecurity) {
+                        Text(stringResource(R.string.security_open), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
             }
 
             if (shown("theme")) {

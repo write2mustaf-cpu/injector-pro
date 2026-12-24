@@ -1,4 +1,6 @@
 import java.io.File
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -24,6 +26,34 @@ val releaseStoreFile: File? = releaseProps.getProperty("storeFile")?.let { rootP
 val buildKeyStore = rootProject.file("keystore/haqin-build.p12")
 val buildKeyAlias = "haqin"
 val buildKeyPassword = "haqinbuild"
+
+// The signature check compares the running certificate with a fingerprint compiled into the APK.
+// Deriving it from the keystore that signs the variant keeps the check honest for debug builds,
+// whose certificate differs from the release one.
+fun certificateSha256(storeFile: File?, storePassword: String?, alias: String?): String {
+    if (storeFile == null || !storeFile.isFile || storePassword == null || alias == null) return ""
+    return runCatching {
+        val keyStore = KeyStore.getInstance("PKCS12")
+        storeFile.inputStream().use { keyStore.load(it, storePassword.toCharArray()) }
+        val certificate = keyStore.getCertificate(alias) ?: return ""
+        MessageDigest.getInstance("SHA-256")
+            .digest(certificate.encoded)
+            .joinToString("") { "%02x".format(it) }
+    }.getOrDefault("")
+}
+
+// Play Integrity needs a Google Cloud project number and an endpoint that decrypts the token.
+// Both are optional: without them the layer reports "unavailable", never a pass.
+val playIntegrityProject = (project.findProperty("haqin.playIntegrityProject") as String?)?.toLongOrNull() ?: 0L
+val attestationUrl = (project.findProperty("haqin.attestationUrl") as String?) ?: ""
+val strictSecurity = (project.findProperty("haqin.strictSecurity") as String?)?.toBoolean() ?: false
+
+fun com.android.build.api.dsl.ApplicationBuildType.securityFields(certSha256: String) {
+    buildConfigField("String", "SECURITY_CERT_SHA256", "\"$certSha256\"")
+    buildConfigField("long", "SECURITY_PLAY_INTEGRITY_PROJECT", "${playIntegrityProject}L")
+    buildConfigField("String", "SECURITY_ATTESTATION_URL", "\"$attestationUrl\"")
+    buildConfigField("boolean", "SECURITY_STRICT", "$strictSecurity")
+}
 
 android {
     namespace = "com.haqinpro.app"
@@ -69,13 +99,21 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             isMinifyEnabled = false
+            val debugSigning = signingConfigs.getByName("debug")
+            securityFields(
+                certificateSha256(debugSigning.storeFile, debugSigning.storePassword, debugSigning.keyAlias),
+            )
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             val rel = signingConfigs.getByName("release")
-            signingConfig = if (rel.storeFile != null) rel else signingConfigs.getByName("debug")
+            val effective = if (rel.storeFile != null) rel else signingConfigs.getByName("debug")
+            signingConfig = effective
+            securityFields(
+                certificateSha256(effective.storeFile, effective.storePassword, effective.keyAlias),
+            )
         }
     }
 
@@ -129,6 +167,7 @@ androidComponents {
 dependencies {
     implementation(project(":core"))
     implementation(project(":engine"))
+    implementation(project(":security"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

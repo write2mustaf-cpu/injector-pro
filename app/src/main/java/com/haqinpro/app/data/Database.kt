@@ -7,6 +7,8 @@ import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "projects")
@@ -93,6 +95,36 @@ interface ProjectDao {
     suspend fun clearEvents(projectId: String)
 }
 
+/**
+ * Security decisions live next to the projects. Only the signal, its severity and a short
+ * evidence token are stored — never a device identifier, account or file content.
+ */
+@Entity(tableName = "security_events")
+data class SecurityEventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val at: Long,
+    val threatId: String,
+    val severity: String,
+    val layer: String,
+    val evidence: String?,
+    val source: String,
+)
+
+@Dao
+interface SecurityDao {
+    @Insert
+    suspend fun insert(event: SecurityEventEntity)
+
+    @Query("SELECT * FROM security_events ORDER BY at DESC, id DESC LIMIT :limit")
+    fun observe(limit: Int): Flow<List<SecurityEventEntity>>
+
+    @Query("DELETE FROM security_events")
+    suspend fun clear()
+
+    @Query("SELECT COUNT(*) FROM security_events")
+    suspend fun count(): Int
+}
+
 @Dao
 interface TemplateDao {
     @Query("SELECT * FROM templates ORDER BY builtIn DESC, createdAt ASC")
@@ -109,11 +141,35 @@ interface TemplateDao {
 }
 
 @Database(
-    entities = [ProjectEntity::class, StageEventEntity::class, TemplateEntity::class],
-    version = 1,
+    entities = [
+        ProjectEntity::class,
+        StageEventEntity::class,
+        TemplateEntity::class,
+        SecurityEventEntity::class,
+    ],
+    version = 2,
     exportSchema = false,
 )
 abstract class HaqinDatabase : RoomDatabase() {
     abstract fun projectDao(): ProjectDao
     abstract fun templateDao(): TemplateDao
+    abstract fun securityDao(): SecurityDao
+
+    companion object {
+        /** Adds the security table without touching a single project row. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `security_events` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`at` INTEGER NOT NULL, " +
+                        "`threatId` TEXT NOT NULL, " +
+                        "`severity` TEXT NOT NULL, " +
+                        "`layer` TEXT NOT NULL, " +
+                        "`evidence` TEXT, " +
+                        "`source` TEXT NOT NULL)",
+                )
+            }
+        }
+    }
 }

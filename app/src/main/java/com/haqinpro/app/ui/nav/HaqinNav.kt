@@ -50,6 +50,10 @@ import com.haqinpro.app.ui.screens.PickerScreen
 import com.haqinpro.app.ui.screens.ProjectsScreen
 import com.haqinpro.app.ui.screens.ResultScreen
 import com.haqinpro.app.ui.screens.SettingsScreen
+import com.haqinpro.app.ui.security.SecurityBlockScreen
+import com.haqinpro.app.ui.security.SecurityCenterScreen
+import com.haqinpro.app.ui.security.SecurityCenterViewModel
+import com.haqinpro.security.model.Verdict
 import com.haqinpro.app.ui.screens.StudioScreen
 import com.haqinpro.app.ui.ultimate.CloneScreen
 import com.haqinpro.app.ui.ultimate.DexScreen
@@ -69,6 +73,7 @@ object Routes {
     const val PROJECTS = "projects"
     const val SETTINGS = "settings"
     const val HELP = "help"
+    const val SECURITY = "security"
     const val ANALYSIS = "analysis/{projectId}"
     const val STUDIO = "studio/{projectId}"
     const val BUILD = "build/{projectId}"
@@ -107,11 +112,20 @@ fun HaqinRoot() {
         // The language wraps the whole tree, so every stringResource below reacts to a change
         // immediately and the layout direction flips with it.
         ProvideAppLanguage(tag = current?.language ?: "ar") {
+            val securityViewModel: SecurityCenterViewModel = hiltViewModel()
+            val securityReport by securityViewModel.report.collectAsStateSafe()
+            val blocked = securityReport?.verdict == Verdict.BLOCKED
             when {
                 current == null -> Box(
                     Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium) }
+                // A repackaged build never reaches the project list: every feature behind it
+                // writes files and installs packages on the user's behalf.
+                blocked -> SecurityBlockScreen(
+                    report = securityReport!!,
+                    onRescan = securityViewModel::rescan,
+                )
                 !current.consentAccepted -> ConsentScreen(
                     onAccept = { settingsViewModel.acceptConsent() },
                 )
@@ -299,7 +313,14 @@ private fun MainScaffold() {
                 }
                 composable(Routes.SETTINGS) {
                     val viewModel: SettingsViewModel = hiltViewModel()
-                    SettingsScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
+                    SettingsScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() },
+                        onOpenSecurity = { navController.navigate(Routes.SECURITY) },
+                    )
+                }
+                composable(Routes.SECURITY) {
+                    SecurityCenterScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Routes.ULTIMATE) {
                     UltimateHubScreen(

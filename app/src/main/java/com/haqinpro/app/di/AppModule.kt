@@ -10,6 +10,8 @@ import com.haqinpro.app.data.AppCatalog
 import com.haqinpro.app.data.HaqinDatabase
 import com.haqinpro.app.data.ProjectDao
 import com.haqinpro.app.data.ProjectRepository
+import com.haqinpro.app.data.SecurityDao
+import com.haqinpro.app.security.RoomSecurityLog
 import com.haqinpro.app.data.SettingsRepository
 import com.haqinpro.app.data.TemplateDao
 import com.haqinpro.app.data.TemplateRepository
@@ -31,6 +33,10 @@ import dagger.hilt.components.SingletonComponent
 import java.io.File
 import javax.inject.Singleton
 import com.haqinpro.engine.verify.ApkVerifierWrapper
+import com.haqinpro.app.BuildConfig
+import com.haqinpro.security.SecurityConfig
+import com.haqinpro.security.SecuritySuite
+import com.haqinpro.security.log.SecurityLog
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -40,6 +46,7 @@ object AppModule {
     @Singleton
     fun database(@ApplicationContext context: Context): HaqinDatabase =
         Room.databaseBuilder(context, HaqinDatabase::class.java, "haqin.db")
+            .addMigrations(HaqinDatabase.MIGRATION_1_2)
             .fallbackToDestructiveMigration()
             .build()
 
@@ -48,6 +55,34 @@ object AppModule {
 
     @Provides
     fun templateDao(database: HaqinDatabase): TemplateDao = database.templateDao()
+
+    @Provides
+    fun securityDao(database: HaqinDatabase): SecurityDao = database.securityDao()
+
+    @Provides
+    @Singleton
+    fun securityLog(dao: SecurityDao): SecurityLog = RoomSecurityLog(dao)
+
+    /**
+     * The certificate fingerprints come from the keystore that signed this variant, computed by
+     * Gradle, so a debug build also pins the debug certificate instead of failing its own check.
+     */
+    @Provides
+    @Singleton
+    fun securityConfig(): SecurityConfig = SecurityConfig(
+        expectedSigningSha256 = listOf(BuildConfig.SECURITY_CERT_SHA256).filter { it.isNotBlank() },
+        playIntegrityCloudProject = BuildConfig.SECURITY_PLAY_INTEGRITY_PROJECT,
+        attestationEndpoint = BuildConfig.SECURITY_ATTESTATION_URL,
+        strict = BuildConfig.SECURITY_STRICT,
+    )
+
+    @Provides
+    @Singleton
+    fun securitySuite(
+        @ApplicationContext context: Context,
+        log: SecurityLog,
+        config: SecurityConfig,
+    ): SecuritySuite = SecuritySuite.create(context, config, log)
 
     @Provides
     @Singleton

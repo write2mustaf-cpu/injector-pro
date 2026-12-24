@@ -23,6 +23,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.haqinpro.app.ui.errors.ErrorText
+import com.haqinpro.security.ScanReason
+import com.haqinpro.security.SecuritySuite
 import com.haqinpro.app.ui.locale.stageLabel
 
 /**
@@ -35,6 +37,9 @@ class BuildService : Service() {
 
     @Inject
     lateinit var facade: EngineFacade
+
+    @Inject
+    lateinit var security: SecuritySuite
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val manager by lazy { getSystemService(NotificationManager::class.java) }
@@ -49,7 +54,17 @@ class BuildService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val title = intent?.getStringExtra(EXTRA_TITLE) ?: getString(R.string.app_name)
         startForegroundCompat(notification(title, getString(R.string.svc_preparing), 0f, indeterminate = true))
-        scope.launch(Dispatchers.IO) { facade.executePending() }
+        scope.launch(Dispatchers.IO) {
+            // Last line of defence before anything is written: a build must not start on a
+            // process the policy has just declared compromised.
+            val allowed = runCatching { security.engine.scan(ScanReason.BEFORE_SENSITIVE) }
+                .getOrNull()?.sensitiveWorkAllowed ?: true
+            if (allowed) {
+                facade.executePending()
+            } else {
+                facade.cancel()
+            }
+        }
         scope.launch {
             facade.state.collect { state ->
                 val progress = state.progress
