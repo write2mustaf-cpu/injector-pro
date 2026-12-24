@@ -72,7 +72,7 @@
     <string name="sign_v2_forced">أوقفت v2 ثم أُعيد تشغيله تلقائياً: الحزمة بلا v2 لا تُثبَّت على أندرويد 7+.</string>
     <string name="settings_engine">المحرك المتقدم</string>
     <string name="settings_quick_test">اختبار سريع</string>
-    <string name="settings_quick_test_note">يتخطى فحص CRC الكامل لتسريع التحقق.</string>
+    <string name="settings_quick_test_note">يسلّم نسخة تجريبية موقّعة، ويتحقق من الحقن فيها من القرص، ثم ينتج النهائية.</string>
     <string name="settings_keep_workspace">الاحتفاظ بمجلد العمل</string>
     <string name="settings_keep_workspace_note">يبقي الملفات الوسيطة لتشخيص المشاكل.</string>
     <string name="settings_align16">محاذاة 16KB للمكتبات</string>

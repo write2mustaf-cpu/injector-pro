@@ -66,7 +66,7 @@
     <string name="sign_v2_forced">v2 снова включена автоматически: пакет без v2 не устанавливается на Android 7+.</string>
     <string name="settings_engine">Продвинутый движок</string>
     <string name="settings_quick_test">Быстрая проверка</string>
-    <string name="settings_quick_test_note">Пропускает полную проверку CRC, ускоряя верификацию.</string>
+    <string name="settings_quick_test_note">Собирает подписанную пробную копию, проверяет в ней внедрение с диска, затем выдаёт финальный пакет.</string>
     <string name="settings_keep_workspace">Сохранять рабочую папку</string>
     <string name="settings_keep_workspace_note">Оставляет промежуточные файлы для диагностики.</string>
     <string name="settings_align16">Выравнивание библиотек 16KB</string>

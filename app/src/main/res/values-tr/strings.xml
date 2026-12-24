@@ -66,7 +66,7 @@
     <string name="sign_v2_forced">v2 yeniden otomatik açıldı: v2 olmayan paket Android 7+ üzerinde kurulamaz.</string>
     <string name="settings_engine">Gelişmiş motor</string>
     <string name="settings_quick_test">Hızlı test</string>
-    <string name="settings_quick_test_note">Doğrulamayı hızlandırmak için tam CRC denetimini atlar.</string>
+    <string name="settings_quick_test_note">İmzalı bir deneme kopyası üretir, enjeksiyonu diskte doğrular, sonra nihai paketi oluşturur.</string>
     <string name="settings_keep_workspace">Çalışma klasörünü sakla</string>
     <string name="settings_keep_workspace_note">Sorunları teşhis için ara dosyaları saklar.</string>
     <string name="settings_align16">16KB kitaplık hizalaması</string>

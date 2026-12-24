@@ -60,6 +60,8 @@ data class PipelineResult(
     val protectionNotes: List<String> = emptyList(),
     /** Stage the work was picked up from, or null when the package was built from scratch. */
     val resumedFrom: Stage? = null,
+    /** The trial copy a quick-test run leaves next to the output, already verified on disk. */
+    val trial: File? = null,
 )
 
 interface StageListener {
@@ -288,11 +290,30 @@ class Pipeline(
             result
         }
 
+        // Quick test delivers a trial copy first: everything from here on reads the file that
+        // will actually be installed, not a private working copy.
+        val trial = if (request.quickTest) {
+            val file = File(
+                request.outputFile.parentFile,
+                request.outputFile.nameWithoutExtension + "-trial.apk",
+            )
+            file.parentFile?.mkdirs()
+            signedApk.copyTo(file, overwrite = true)
+            logger.success(
+                "SIGNED",
+                "نسخة الاختبار: ${file.absolutePath} — ثبّتها وتأكد من ظهور الدايلوك أو الزر قبل التسليم",
+            )
+            file
+        } else {
+            null
+        }
+        val verifiedFile = trial ?: signedApk
+
         val verification = stage(Stage.VERIFIED, listener) {
             val report = verifier.verify(
-                signedApk,
+                verifiedFile,
                 maxOf(analysis.minSdk, 21),
-                checkCrc = !request.quickTest,
+                checkCrc = true,
                 targetSdk = analysis.targetSdk,
             )
             if (!report.valid) {
@@ -302,7 +323,7 @@ class Pipeline(
             logger.success("VERIFIED", report.summaryAr())
 
             val audit = auditor.audit(
-                apk = signedApk,
+                apk = verifiedFile,
                 targets = planned,
                 hookClass = hookClass,
                 expectedPackage = payloadPackage,
@@ -321,7 +342,7 @@ class Pipeline(
         }
 
         request.outputFile.parentFile?.mkdirs()
-        signedApk.copyTo(request.outputFile, overwrite = true)
+        verifiedFile.copyTo(request.outputFile, overwrite = true)
         logger.success("VERIFIED", "الحزمة النهائية: ${request.outputFile.absolutePath}")
 
         if (!request.keepWorkspace) {
@@ -350,6 +371,7 @@ class Pipeline(
             protection = request.protection,
             protectionNotes = protectionNotes,
             resumedFrom = if (resumed != null) Stage.SIGNED else null,
+            trial = trial,
         )
     }
 

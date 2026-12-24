@@ -66,7 +66,7 @@
     <string name="sign_v2_forced">v2 was turned back on automatically: a package without v2 cannot be installed on Android 7+.</string>
     <string name="settings_engine">Advanced engine</string>
     <string name="settings_quick_test">Quick test</string>
-    <string name="settings_quick_test_note">Skips the full CRC check to speed up verification.</string>
+    <string name="settings_quick_test_note">Delivers a signed trial, verifies the injection in it on disk, then produces the final package.</string>
     <string name="settings_keep_workspace">Keep workspace</string>
     <string name="settings_keep_workspace_note">Keeps intermediate files for diagnosing problems.</string>
     <string name="settings_align16">16KB library alignment</string>
