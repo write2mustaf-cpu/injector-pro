@@ -42,7 +42,9 @@ class PlayIntegrityCheck(
                     Finding(ThreatId.PLAY_INTEGRITY_UNAVAILABLE, evidence = "no-project-number"),
                 )
             }
-            val nonce = nonceFactory()
+            // A server-issued nonce makes a token single-use; without a backend that issues one the
+            // local nonce still binds the token to this attempt.
+            val nonce = gateway?.challenge() ?: nonceFactory()
             val request = IntegrityTokenRequest.builder()
                 .setNonce(nonce)
                 .setCloudProjectNumber(cloudProjectNumber)

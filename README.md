@@ -47,7 +47,9 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-3.0.1-release.apk`](dist/HaqinPro-3.0.1-release.apk) | 3.0.1 (27) | 4.0 م.ب | `f9cd971e3c5f540c760b18ac4d68b2cc9bcef0fa63dde473b999625a805b12e8` | **المفضّل** — R8، موقّع v2+v3 |
+| [`HaqinPro-3.2.0-release.apk`](dist/HaqinPro-3.2.0-release.apk) | 3.2.0 (29) | 3.4 م.ب | `cef796f901221c51206b9361e3ff162a73bff9200a94f102263df034b03872cf` | **المفضّل** — R8، نصوص مشفّرة، حكم بـ nonce أحادي الاستخدام |
+| [`HaqinPro-3.1.1-release.apk`](dist/HaqinPro-3.1.1-release.apk) | 3.1.1 (28) | 3.4 م.ب | `d0221ac1a3cf22526bdd10ad7dfea196b7d4393ceb400d384e4f09fb14141f0a` | إصدار سابق |
+| [`HaqinPro-3.0.1-release.apk`](dist/HaqinPro-3.0.1-release.apk) | 3.0.1 (27) | 4.0 م.ب | `f9cd971e3c5f540c760b18ac4d68b2cc9bcef0fa63dde473b999625a805b12e8` | إصدار سابق |
 | [`HaqinPro-3.0.0-release.apk`](dist/HaqinPro-3.0.0-release.apk) | 3.0.0 (26) | 4.0 م.ب | `b9850a0c363021ac00d9e1137694e87b3a1f2aab5f022d98f075e6cfd72686f1` | إصدار سابق |
 | [`HaqinPro-2.9.0-debug.apk`](dist/HaqinPro-2.9.0-debug.apk) | 2.9.0 (25) | 23.9 م.ب | `3c5f19405c183f973df576f85a5c589a0b1bb4816157b860e24b2c4d34943d23` | إصدار سابق، بلا تصغير — للتشخيص |
 
@@ -56,8 +58,8 @@
 - **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest) — الملف المرفق هناك يُبنى في CI من نفس الوسم بنفس المفتاح، وبصمته منشورة مع الإصدار في `SHA256SUMS.txt`.
 
 ```bash
-sha256sum HaqinPro-3.0.1-release.apk
-# f9cd971e3c5f540c760b18ac4d68b2cc9bcef0fa63dde473b999625a805b12e8
+sha256sum HaqinPro-3.2.0-release.apk
+# cef796f901221c51206b9361e3ff162a73bff9200a94f102263df034b03872cf
 ```
 
 > الحزمة موقّعة بـ **v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر. وتحمل أيضاً توقيع JAR (v1)
@@ -240,7 +242,7 @@ DataStore ويُقرأ عند كل بناء (`EngineFacade`)، والتدقيق 
 | `HOOK` | Xposed، LSPosed، Frida، Substrate، patchers | مرتفع |
 | `ROOT` | `su`، Magisk، KernelSU، APatch | متوسط |
 | `EMULATOR` | بصمات بناء وملفات المحاكي | معلومة |
-| `PLAY_INTEGRITY` | رمز Google Play Integrity + حكم الخادم | حسب الخادم |
+| `PLAY_INTEGRITY` | رمز Google Play Integrity + حكم الخادم (nonce أحادي الاستخدام) | حسب الخادم |
 | `STORAGE` | صلاحية Keystore لتخزين الأسرار | متوسط |
 
 - المصحّح يفحص قبل كل بناء (`BuildService`) أيضاً، فلا يبدأ عمل حساس على عملية مُخترقة.
@@ -272,15 +274,20 @@ DataStore ويُقرأ عند كل بناء (`EngineFacade`)، والتدقيق 
 ### خادم التحقق وتثبيت الشهادات
 
 ```bash
-python3 tools/attestation-server/server.py --self-test          # ستة سيناريوهات محلية
+python3 tools/attestation-server/server.py --self-test          # أحد عشر سيناريو محلياً
 python3 tools/attestation-server/server.py --port 8080 --package com.haqinpro.app
 ```
 
 والتطبيق يثبّت شهادة الخادم عبر `-Phaqin.tlsPins=host=sha256[,sha256]`؛ التفاصيل في
 [`tools/attestation-server/README.md`](tools/attestation-server/README.md).
 
+الطلب من خطوتين: التطبيق يطلب nonce من `POST /challenge`، يضعه في رمز Play Integrity، ثم يرسل
+الرمز للحكم. الخادم يستهلك كل nonce مرة واحدة (TTL خمس دقائق)، فإعادة إرسال رمز مسروق ترجع
+`FAIL`. عنوان التحدي يُشتق من عنوان الحكم تلقائياً، و`--challenge-mode optional` يُبقي السلوك
+القديم لمن لا يريد التحدي.
+
 ```bash
-./gradlew :security:testDebugUnitTest    # 49 اختباراً للطبقات والتشفير والمحرك
+./gradlew :security:testDebugUnitTest    # 56 اختباراً للطبقات والتشفير والمحرك والحكم
 ./gradlew :app:assembleRelease           # بناء مقوّى
 ./tools/verify_hardening.sh              # يتحقق من التوقيع، عدم قابلية التنقيح، غياب أسماء المصدر والأسرار
 ./tools/security_smoke_test.sh           # على جهاز: تثبيت، تشغيل، ثم حزمة معاد توقيعها يجب أن تُوقف
@@ -321,7 +328,7 @@ python3 tools/attestation-server/server.py --port 8080 --package com.haqinpro.ap
 
 ## 5. التثبيت والاستخدام
 
-1. نزّل `HaqinPro-2.7.0-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
+1. نزّل `HaqinPro-3.2.0-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
 2. اقبل شاشة الاستخدام العادلة عند أول تشغيل.
 3. اختر التطبيق من «المثبتة» أو من ملف على الجهاز.
 4. راجع التحليل والعوائق، ثم صمّم الدايلوك أو الزر في الاستوديو.
@@ -462,7 +469,7 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 - **Injection:** a dependency-free Java payload is compiled to its own dex, merged as `classesN.dex`, and hooked with a single `invoke-static {p0}, …/Hook;->run(Landroid/app/Activity;)V` after `super.onCreate`. The payload never crashes the host app.
 - **Modules:** `:core` (models/errors/io), `:payload` (injected runtime), `:engine` (pipeline), `:app` (Compose UI).
 - **Build:** `./gradlew assembleDebug`, `./gradlew testDebugUnitTest lintDebug qualityCheck`. JDK 17, Android SDK 35, no aapt2 required.
-- **Download:** [`dist/HaqinPro-2.7.0-release.apk`](dist/HaqinPro-2.7.0-release.apk) — sha256 `7e0b1af33b19e92a813a9c15812ef286377aad4f61a099e51098dbb088217e4e`.
+- **Download:** [`dist/HaqinPro-3.2.0-release.apk`](dist/HaqinPro-3.2.0-release.apk) — sha256 `cef796f901221c51206b9361e3ff162a73bff9200a94f102263df034b03872cf`.
 
 Use it only on apps you own or are explicitly authorised to modify.
 

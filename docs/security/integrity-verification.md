@@ -13,13 +13,28 @@
 
 ## 1. مسار الطلب
 
+الطلب من خطوتين: التطبيق يطلب nonce أولاً، يضعه في رمز Play Integrity، ثم يرسل الرمز للحكم.
+هكذا يصبح الرمز صالحاً لمرة واحدة عند الخادم ولا يُنفع إعادة إرساله.
+
+```http
+POST /challenge HTTP/1.1
+Content-Type: application/json
+
+{}
+→ 200 {"nonce": "6f1c…", "expires_in": 300}
+```
+
+`HttpsAttestationGateway` يشتق عنوان التحدي من عنوان الحكم (`…/verify` ← `…/challenge`)؛ وخادم بلا
+هذا المسار (404) يجعل التطبيق يعود إلى nonce محلي، فيبقى السلوك القديم ممكناً عبر
+`--challenge-mode optional` على الخادم.
+
 ```http
 POST /api/v1/attest HTTP/1.1
 Content-Type: application/json
 
 {
   "token": "<integrity token>",
-  "nonce": "6f1c…",            // أنشأه التطبيق: 24 بايت hex
+  "nonce": "6f1c…",            // من /challenge إن كان الخادم يصدره، وإلا 24 بايت hex محلية
   "package": "com.haqinpro.app",
   "version_code": 27,
   "requested_at": 1770000000000
@@ -55,12 +70,21 @@ Content-Type: application/json
 
 | الخطر | الإجراء |
 |---|---|
-| إعادة إرسال رمز مسروق | nonce يُصدره الخادم من `POST /api/v1/challenge` ويُستهلك مرة واحدة؛ رمز Play Integrity نفسه صالح ~دقائق فقط |
+| إعادة إرسال رمز مسروق | nonce يُصدره الخادم من `POST /challenge` ويُستهلك مرة واحدة (TTL 5 دقائق)؛ رمز Play Integrity نفسه صالح ~دقائق فقط. مُنفَّذ في `tools/attestation-server` ومُختبَر: إعادة الإرسال تُعيد `FAIL` |
 | طلبات آلية كثيفة | حد معدل: 5 طلبات/دقيقة لكل IP و30/ساعة لكل تثبيت، مع `429` و`Retry-After` |
 | حكم مُلفَّق من عميل معدّل | الحكم يُحسب على الخادم فقط؛ التطبيق يعرض ما يعيده الخادم |
 | انتحال التطبيق | اربط الطلب بمعرّف تثبيت عشوائي أنشأه التطبيق في Keystore، ووقّع جسم الطلب HMAC-SHA256 بمفتاح يُصدره الخادم عند أول تسجيل (TOFU) عبر HTTPS مثبّت |
 | تسريب الأسرار في APK | لا يوجد أي مفتاح API داخل التطبيق: `tools/verify_hardening.sh` يرفض أي نص يشبه المفتاح |
 | MITM | TLS فقط (`network_security_config` يمنع النص الصريح ويستثني شهادات المستخدم)، وتثبيت SPKI عبر `TlsPinning` |
+
+## 3.1 المرجع التنفيذي
+
+- الخادم: [`tools/attestation-server/server.py`](../../tools/attestation-server/server.py) — `POST /challenge`،
+  مخزن nonce أحادي الاستخدام، `--challenge-mode required|optional`، و`--self-test` بلا شبكة.
+- العميل: [`Attestation.kt`](../../security/src/main/java/com/haqinpro/security/net/Attestation.kt) —
+  `challenge()` قبل طلب الرمز، وكل فشل شبكة يعيد `UNKNOWN` لا نجاحاً.
+- الاختبارات: `AttestationGatewayTest` يشغّل خادماً محلياً حقيقياً على مقبس، ويتحقق من أن nonce
+  الصادر هو نفسه المُرسل في طلب الحكم، وأن 500/JSON تالف/رد غير hex تعطي `UNKNOWN` أو `null`.
 
 ## 4. عند غياب الخادم
 

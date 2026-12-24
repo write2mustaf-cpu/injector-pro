@@ -1,5 +1,34 @@
 # Changelog
 
+## 3.2.0 — nonce يصدره الخادم، فلا يُعاد إرسال رمز Play Integrity
+
+### تحدي قبل الحكم
+التطبيق يطلب nonce من الخادم قبل أن يطلب رمز Play Integrity، فيربط Google الرمز بذلك الطلب وحده:
+
+```
+POST /challenge → {"nonce": "<32 hex>", "expires_in": 300}
+POST /verify    {"token": …, "nonce": "<نفسه>", …}
+```
+
+- الخادم (`tools/attestation-server`) يحفظ nonces في مخزن محمي بقفل، TTL خمس دقائق، ويستهلك كل
+  nonce **مرة واحدة**؛ إعادة إرسال الرمز نفسه ترجع `{"verdict":"FAIL","reason":"nonce"}`.
+- الخادم يرفض أيضاً أي رمز يعيد Google فيه nonce مختلفاً عن المرسل.
+- `--challenge-mode optional` يُبقي السلوك القديم لمن لا يريد التحدي، و`required` هو الافتراضي.
+- العميل: `HttpsAttestationGateway.challenge()` يشتق العنوان تلقائياً (`…/verify` ← `…/challenge`)،
+  وإن لم يوجد مسار تحدي يعود إلى nonce محلي كما كان — بلا تغيير في أي إعداد قائم.
+- `--self-test` صار أحد عشر سيناريو: تحدي، إعادة إرسال، nonce مجهول، nonce فارغ، حزمة ناقصة،
+  تطبيق آخر، جهاز ضعيف، رمز غير قابل للفك، ووضع optional.
+
+### اختبار عميل حقيقي على مقبس
+`AttestationGatewayTest` يشغّل خادم HTTP مصغّراً على `ServerSocket` محلي (لا mock للشبكة): يثبت أن
+nonce الصادر هو نفسه المرسل في جسم طلب الحكم، وأن `500` وJSON تالف ورداً غير hex تعطي `UNKNOWN`
+أو `null` — لا نجاحاً. `com.sun.net.httpserver` ليس على مسار اختبار أندرويد، فكُتب الخادم المصغّر
+بلا اعتماد. أُضيف `org.json:json` للاختبارات فقط لأن `mockable android.jar` يعيد قيماً افتراضية
+بدل تحليل JSON.
+
+### الإصدار
+`versionCode 29`، `versionName 3.2.0`.
+
 ## 3.1.1 — تشفير النصوص في dex، تثبيت شهادات الخادم، وخادم حكم جاهز
 
 ### كل نص في الكود يُشفَّر وقت البناء
