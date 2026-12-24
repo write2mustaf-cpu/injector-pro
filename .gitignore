@@ -36,3 +36,7 @@ artifacts/
 
 # The demo build key is public and must be versioned so releases share one certificate.
 !keystore/haqin-build.p12
+
+# python bytecode from the tools
+__pycache__/
+*.pyc
