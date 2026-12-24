@@ -2,6 +2,7 @@ package com.haqinpro.security.storage
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * Key/value store whose values are sealed with a Keystore key before they reach disk, so a
@@ -22,11 +23,11 @@ class SealedKeyValue(
     }
 
     override fun put(key: String, value: String) {
-        preferences.edit().putString(key, sealer.seal(value.toByteArray(Charsets.UTF_8))).apply()
+        preferences.edit { putString(key, sealer.seal(value.toByteArray(Charsets.UTF_8))) }
     }
 
     override fun remove(key: String) {
-        preferences.edit().remove(key).apply()
+        preferences.edit { remove(key) }
     }
 
     private companion object {

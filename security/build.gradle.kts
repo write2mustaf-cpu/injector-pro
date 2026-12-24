@@ -1,5 +1,7 @@
+import com.haqinpro.buildtools.encryptStringLiterals
+
 plugins {
-    alias(libs.plugins.android.library)
+    id("com.android.library")
     alias(libs.plugins.kotlin.android)
 }
 
@@ -29,6 +31,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":strings"))
     api(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.core.ktx)
     // Keystore-backed preference storage; the keys never leave the Android Keystore.
@@ -41,3 +44,5 @@ dependencies {
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+encryptStringLiterals(rootProject.extra["haqinStringKeyHex"] as String)

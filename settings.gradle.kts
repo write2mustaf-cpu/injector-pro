@@ -1,6 +1,9 @@
 pluginManagement {
     repositories {
         google()
+        // Same reason as below: the plugin marker for Kotlin itself lives on Maven Central, and the
+        // portal proxies it, so a 429 there breaks configuration before any task runs.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()
     }
@@ -18,4 +21,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "HaqinPro"
-include(":app", ":core", ":engine", ":payload", ":security", ":fixtures-kotlin")
+include(":app", ":core", ":engine", ":payload", ":security", ":strings", ":fixtures-kotlin")

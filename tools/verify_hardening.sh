@@ -78,6 +78,14 @@ print(f"      dex files {flat}, total dex bytes {len(blob)}")
 if flat < 1:
     problems.append("no dex")
 
+# Literals that live in the app's own code must be encrypted by the build-time transform.
+# `security-report-` is deliberately absent from this list: it is a prefix of a concatenation, so it
+# stays in the dex as an `invokedynamic` bootstrap argument, which cannot be rewritten.
+canaries = [b"haqin.db", b"haqin_settings", b"ro.build.tags", b"ro.debuggable"]
+leaked = [c.decode() for c in canaries if c in blob]
+if leaked:
+    problems.append("plaintext literals still in dex: " + ", ".join(leaked))
+
 for line in problems:
     print("FAIL  " + line)
 print("ok    contents scanned" if not problems else "")

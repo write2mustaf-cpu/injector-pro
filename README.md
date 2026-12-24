@@ -251,8 +251,36 @@ DataStore ويُقرأ عند كل بناء (`EngineFacade`)، والتدقيق 
 - التفاصيل والحدود بصراحة في [`docs/security/threat-model.md`](docs/security/threat-model.md)،
   وعقد خادم التحقق في [`docs/security/integrity-verification.md`](docs/security/integrity-verification.md).
 
+### تشفير النصوص داخل dex (3.1.1)
+
+كل نص في كود التطبيق (`com.haqinpro.*`) يُستبدل وقت البناء باستدعاء فكّ تشفير: `buildSrc` يمرّ على
+الـ bytecode بـ ASM ويحوّل `LDC "..."` إلى `StringCipher.d("Base64")`. الفكّ يحدث في الذاكرة فقط،
+والقيمة الأصلية لا تظهر في `classes*.dex` — تحقّق منها:
+
 ```bash
-./gradlew :security:testDebugUnitTest    # 45 اختباراً للطبقات والتشفير والمحرك
+./tools/verify_hardening.sh    # يفشل إن وجد haqin.db أو haqin_settings أو ro.build.tags في dex
+```
+
+- **المفتاح**: مشتق في `build.gradle.kts` الجذر من رقم الإصدار (`haqinStringKeyHex`) ويُحقن في
+  الوحدة `:strings`؛ علني بطبيعته لأنه يجب أن يُشحن مع التطبيق، والحماية موجّهة ضد `strings` والقراءة
+  اليدوية لا ضد محلّل مصمّم.
+- **التغطية**: كل وحدة تُشحن داخل APK تسجّل التحويل بنفسها (`encryptStringLiterals`)، لأن AGP يعزل
+  أدوات كل وحدة؛ التحويل في `:app` وحده كان يترك `:core` و`:engine` و`:security` مكشوفة.
+- **ما لا يُشفَّر بقصد**: وسائط `invokedynamic` (نصوص دمج السلاسل)، وقيم `const val` (ثابت ترجمة)،
+  وأصناف Dagger/Hilt المولّدة لأن R8 يحتاج رؤية أسمائها عبر `-identifiernamestring`.
+
+### خادم التحقق وتثبيت الشهادات
+
+```bash
+python3 tools/attestation-server/server.py --self-test          # ستة سيناريوهات محلية
+python3 tools/attestation-server/server.py --port 8080 --package com.haqinpro.app
+```
+
+والتطبيق يثبّت شهادة الخادم عبر `-Phaqin.tlsPins=host=sha256[,sha256]`؛ التفاصيل في
+[`tools/attestation-server/README.md`](tools/attestation-server/README.md).
+
+```bash
+./gradlew :security:testDebugUnitTest    # 49 اختباراً للطبقات والتشفير والمحرك
 ./gradlew :app:assembleRelease           # بناء مقوّى
 ./tools/verify_hardening.sh              # يتحقق من التوقيع، عدم قابلية التنقيح، غياب أسماء المصدر والأسرار
 ./tools/security_smoke_test.sh           # على جهاز: تثبيت، تشغيل، ثم حزمة معاد توقيعها يجب أن تُوقف
@@ -263,7 +291,8 @@ DataStore ويُقرأ عند كل بناء (`EngineFacade`)، والتدقيق 
 ```bash
 ./gradlew :app:assembleRelease \
   -Phaqin.playIntegrityProject=123456789012 \
-  -Phaqin.attestationUrl=https://attest.example.com/api/v1/attest \
+  -Phaqin.attestationUrl=https://attest.example.com/verify \
+  -Phaqin.tlsPins=attest.example.com=<sha256-spki> \
   -Phaqin.strictSecurity=true
 ```
 
@@ -340,7 +369,12 @@ export ANDROID_SDK_ROOT=/path/to/android-sdk   # platform 35 + build-tools 35.0.
 | `:payload` | حمولة Java مستقلة (بلا Kotlin/AndroidX) تُترجم إلى dex وتُحقن في الهدف |
 | `:engine` | Unpack / Analyze / Inject / Build / Align / Sign / Verify / Install |
 | `:security` | طبقات الحماية، الحكم، التخزين المشفّر، تثبيت TLS، Play Integrity |
+| `:strings` | فكّ تشفير النصوص وقت التشغيل (`StringCipher`) + مفتاح البناء، بلا أي اعتماد |
 | `:app` | واجهة Compose، التنقل، ViewModels، Room، DataStore، WorkManager |
+
+`buildSrc` يحمل أدوات البناء نفسها: `StringEncryptingVisitorFactory` (تحويل ASM لتشفير النصوص) و
+`StringCipherCodec` (نفس الخوارزمية، مشتركة مع `:strings`)، و`encryptStringLiterals` التي تستدعيها
+كل وحدة.
 
 مبدأ الحقن: dex مستقل جديد يحمل الحمولة، ولا يُلمس dex الأصلي إلا بسطر واحد بعد `super.onCreate(...)`:
 
@@ -359,12 +393,12 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 | [`lint.yml`](.github/workflows/lint.yml) | Android Lint لكل الوحدات مع `warningsAsErrors` |
 | [`quality.yml`](.github/workflows/quality.yml) | بوابة نظافة الكود: لا TODO/FIXME، لا WebView، لا استثناءات مكتومة |
 
-تُشغَّل طبقات الحماية باختبارات JVM صرفة (`:security`، 45 اختباراً) بلا محاكي ولا جهاز،
+تُشغَّل طبقات الحماية باختبارات JVM صرفة (`:security`، 49 اختباراً) بلا محاكي ولا جهاز،
 وتحقق البناء الثقيل (`tools/verify_hardening.sh`) يعمل على ملف APK الناتج في أي CI.
 | [`release.yml`](.github/workflows/release.yml) | عند وسم `v*`: يبني، يوقّع، يتحقق، ويصدر Release مع البصمة |
 
 ```bash
-./gradlew testDebugUnitTest lintDebug qualityCheck    # 250+ اختباراً + Lint + بوابة المصادر
+./gradlew testDebugUnitTest lintDebug qualityCheck    # 390 اختباراً + Lint + بوابة المصادر
 ```
 
 ### ما تُختبَر عليه الأصول فعلياً

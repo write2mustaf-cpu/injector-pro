@@ -1,7 +1,6 @@
 package com.haqinpro.security.detect
 
 import android.content.Context
-import android.os.Build
 import com.google.android.gms.tasks.Task
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.IntegrityTokenRequest
@@ -42,9 +41,6 @@ class PlayIntegrityCheck(
                 return@withContext listOf(
                     Finding(ThreatId.PLAY_INTEGRITY_UNAVAILABLE, evidence = "no-project-number"),
                 )
-            }
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
-                return@withContext listOf(Finding(ThreatId.PLAY_INTEGRITY_UNAVAILABLE, evidence = "sdk"))
             }
             val nonce = nonceFactory()
             val request = IntegrityTokenRequest.builder()

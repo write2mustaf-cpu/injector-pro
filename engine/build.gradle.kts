@@ -1,5 +1,7 @@
+import com.haqinpro.buildtools.encryptStringLiterals
+
 plugins {
-    alias(libs.plugins.android.library)
+    id("com.android.library")
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -60,6 +62,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
+    implementation(project(":strings"))
     api(project(":core"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
@@ -89,3 +92,5 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.core)
     androidTestImplementation(libs.androidx.junit)
 }
+
+encryptStringLiterals(rootProject.extra["haqinStringKeyHex"] as String)
