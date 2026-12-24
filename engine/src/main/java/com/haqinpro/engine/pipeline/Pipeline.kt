@@ -42,6 +42,8 @@ data class PipelineRequest(
     val quickTest: Boolean = false,
     val keepWorkspace: Boolean = false,
     val protection: ProtectionLevel = ProtectionLevel.NONE,
+    /** Reuse the aligned package from a previous attempt when nothing that affects it changed. */
+    val allowResume: Boolean = true,
 )
 
 data class PipelineResult(
@@ -56,6 +58,8 @@ data class PipelineResult(
     val durationMs: Long,
     val protection: ProtectionLevel = ProtectionLevel.NONE,
     val protectionNotes: List<String> = emptyList(),
+    /** Stage the work was picked up from, or null when the package was built from scratch. */
+    val resumedFrom: Stage? = null,
 )
 
 interface StageListener {
@@ -106,115 +110,171 @@ class Pipeline(
             throw error
         }
 
-        val input = stage(Stage.SELECTED, listener) {
-            if (request.inputApk.absolutePath != localInput.absolutePath) {
-                request.inputApk.inputStream().use { inputStream ->
-                    localInput.outputStream().use { output ->
-                        IoUtils.copy(inputStream, output)
-                    }
-                }
-            }
-            logger.info("SELECTED", "نسخ المدخل (${localInput.length()} بايت) إلى مساحة العمل")
-            localInput
+        val cache = ResumeCache(workspace)
+        val fingerprint = if (request.allowResume) {
+            runCatching { cache.fingerprint(request) }.getOrNull()
+        } else {
+            null
         }
-
-        val unpacked = stage(Stage.UNPACKED, listener) {
-            IoUtils.deleteRecursively(dexWork)
-            val result = analyzer.unpack(input, workspace) { logger.info("UNPACKED", it) }
-            logger.info(
-                "UNPACKED",
-                "الحزمة: ${result.manifest.packageName} · ${result.dexFiles.size} dex · " +
-                    "${result.abis.size} معمارية · حاوية ${result.container}"
-            )
-            if (result.splitNames.isNotEmpty()) {
-                throw EngineException(
-                    ErrorCode.SPLIT_APK,
-                    "هذه حزمة مقسّمة (${result.splitNames.size} جزء إضافي: " +
-                        "${result.splitNames.take(3).joinToString()}). تعديل الجزء الأساسي وحده ينتج حزمة " +
-                        "لا تُثبَّت فوق التطبيق الأصلي. وحّد الأجزاء أولاً: " +
-                        "bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks ثم اختر app.apks."
-                )
-            }
-            result
-        }
-
-        val analysis = stage(Stage.ANALYZED, listener) {
-            val report = analyzer.analyze(unpacked) { logger.info("ANALYZED", it) }
-            report.blockers.forEach { logger.warn("ANALYZED", "${it.titleAr}: ${it.detailAr}") }
-            report
-        }
-
-        val plan = stage(Stage.CONFIGURED, listener) { buildPlan(request.spec, analysis, request.projectId) }
+        val resumed = fingerprint?.let { cache.load(it) }
 
         val signerDigest = sha256(request.signingKey.certificates.first().encoded)
         val protectionCore = ProtectionCore()
-        val injection = stage(Stage.INJECTED, listener) {
-            inject(unpacked, plan, dexWork, request.protection, signerDigest)
-        }
 
-        val repack = stage(Stage.BUILT, listener) {
-            IoUtils.deleteRecursively(unsignedApk)
-            val pageAlignment = 16 * 1024
-            val request = RepackRequest(
-                input = unpacked.sourceApk,
-                output = unsignedApk,
-                replacements = injection.replacements,
-                additions = mapOf(plan.payloadDexName to injection.payloadDex),
-                removals = injection.removals,
-                stripSignatures = true,
-                pageAlignment = pageAlignment,
+        var analysis: AnalysisReport
+        var repack: RepackStats
+        var planned: List<String>
+        var injectedTargets: List<String>
+        var hookClass: String
+        var payloadPackage: String
+
+        if (resumed != null) {
+            cache.artifactFile.copyTo(unsignedApk, overwrite = true)
+            analysis = resumed.analysis
+            repack = resumed.repack.toStats()
+            planned = resumed.targets
+            injectedTargets = resumed.injectedTargets.ifEmpty { resumed.targets }
+            hookClass = resumed.hookClass
+            payloadPackage = resumed.payloadPackage
+            RESUME_STAGES.forEach { skipped ->
+                logger.info(skipped.name, "استئناف: ${skipped.labelAr} من نتيجة سابقة")
+                listener.onStage(skipped, StageStatus.SKIPPED, skipped.labelAr, "استئناف")
+            }
+            logger.success(
+                "SIGNED",
+                "استُئنف البناء من حزمة محاذاة سابقة (${analysis.packageName}) — البدء من التوقيع",
             )
-            val stats = try {
-                builder.build(request)
-            } catch (error: EngineException) {
-                if (!error.isRepackRecoverable()) throw error
-                logger.warn(
-                    "BUILT",
-                    "فشل التغليف المباشر (${error.code.code})؛ إعادة المحاولة باستراتيجية إعادة الترميز الكامل"
-                )
-                IoUtils.deleteRecursively(unsignedApk)
-                builder.build(request.copy(normalize = true))
+        } else {
+            val input = stage(Stage.SELECTED, listener) {
+                if (request.inputApk.absolutePath != localInput.absolutePath) {
+                    request.inputApk.inputStream().use { inputStream ->
+                        localInput.outputStream().use { output ->
+                            IoUtils.copy(inputStream, output)
+                        }
+                    }
+                }
+                logger.info("SELECTED", "نسخ المدخل (${localInput.length()} بايت) إلى مساحة العمل")
+                localInput
             }
-            logger.info("BUILT", "أُعيد بناء الحزمة: ${stats.entryCount} مدخل، ${stats.bytes} بايت")
-            stats
+
+            val unpacked = stage(Stage.UNPACKED, listener) {
+                IoUtils.deleteRecursively(dexWork)
+                val result = analyzer.unpack(input, workspace) { logger.info("UNPACKED", it) }
+                logger.info(
+                    "UNPACKED",
+                    "الحزمة: ${result.manifest.packageName} · ${result.dexFiles.size} dex · " +
+                        "${result.abis.size} معمارية · حاوية ${result.container}"
+                )
+                if (result.splitNames.isNotEmpty()) {
+                    throw EngineException(
+                        ErrorCode.SPLIT_APK,
+                        "هذه حزمة مقسّمة (${result.splitNames.size} جزء إضافي: " +
+                            "${result.splitNames.take(3).joinToString()}). تعديل الجزء الأساسي وحده ينتج حزمة " +
+                            "لا تُثبَّت فوق التطبيق الأصلي. وحّد الأجزاء أولاً: " +
+                            "bundletool build-apks --mode=universal --bundle=app.aab --output=app.apks ثم اختر app.apks."
+                    )
+                }
+                result
+            }
+
+            val report = stage(Stage.ANALYZED, listener) {
+                val report = analyzer.analyze(unpacked) { logger.info("ANALYZED", it) }
+                report.blockers.forEach { logger.warn("ANALYZED", "${it.titleAr}: ${it.detailAr}") }
+                report
+            }
+
+            val plan = stage(Stage.CONFIGURED, listener) { buildPlan(request.spec, report, request.projectId) }
+
+            val injection = stage(Stage.INJECTED, listener) {
+                inject(unpacked, plan, dexWork, request.protection, signerDigest)
+            }
+
+            val stats = stage(Stage.BUILT, listener) {
+                IoUtils.deleteRecursively(unsignedApk)
+                val pageAlignment = 16 * 1024
+                val request = RepackRequest(
+                    input = unpacked.sourceApk,
+                    output = unsignedApk,
+                    replacements = injection.replacements,
+                    additions = mapOf(plan.payloadDexName to injection.payloadDex),
+                    removals = injection.removals,
+                    stripSignatures = true,
+                    pageAlignment = pageAlignment,
+                )
+                val stats = try {
+                    builder.build(request)
+                } catch (error: EngineException) {
+                    if (!error.isRepackRecoverable()) throw error
+                    logger.warn(
+                        "BUILT",
+                        "فشل التغليف المباشر (${error.code.code})؛ إعادة المحاولة باستراتيجية إعادة الترميز الكامل"
+                    )
+                    IoUtils.deleteRecursively(unsignedApk)
+                    builder.build(request.copy(normalize = true))
+                }
+                logger.info("BUILT", "أُعيد بناء الحزمة: ${stats.entryCount} مدخل، ${stats.bytes} بايت")
+                stats
+            }
+
+            stage(Stage.ALIGNED, listener) {
+                val blocking = verifier.inspectStructure(unsignedApk, report.targetSdk).filter { it.fatal }
+                if (blocking.isNotEmpty() && repair.canRepair(blocking)) {
+                    val repairedFile = File(workspace, "repaired.apk")
+                    val repairReport = repair.repair(unsignedApk, repairedFile, report.targetSdk)
+                    if (repairReport.success) {
+                        repairedFile.copyTo(unsignedApk, overwrite = true)
+                        repairReport.repaired.forEach { logger.warn("ALIGNED", "إصلاح بنيوي: $it") }
+                    } else {
+                        logger.warn(
+                            "ALIGNED",
+                            "تعذّر إصلاح ${repairReport.remaining.size} عائقاً: " +
+                                repairReport.remaining.joinToString("؛ ") { it.message },
+                        )
+                    }
+                }
+                val misaligned = ApkBuilder.misalignedEntries(unsignedApk)
+                if (misaligned.isNotEmpty()) {
+                    logger.warn("ALIGNED", "${misaligned.size} مدخل غير محاذ، إعادة بناء")
+                    builder.build(
+                        RepackRequest(
+                            input = unsignedApk,
+                            output = File(workspace, "aligned.apk"),
+                            stripSignatures = false,
+                            pageAlignment = 16 * 1024,
+                        )
+                    )
+                    File(workspace, "aligned.apk").copyTo(unsignedApk, overwrite = true)
+                    val again = ApkBuilder.misalignedEntries(unsignedApk)
+                    if (again.isNotEmpty()) {
+                        throw EngineException(ErrorCode.ALIGN_FAILED, "${again.size} مدخل")
+                    }
+                }
+                logger.info("ALIGNED", "جميع المدخلات محاذاة على 4KB/16KB")
+                stats
+            }
+            analysis = report
+            repack = stats
+            planned = (plan.targets + listOfNotNull(plan.applicationTarget) +
+                plan.attachTargets + plan.menuTargets).distinct()
+            injectedTargets = plan.targets
+            hookClass = plan.hookClass
+            payloadPackage = plan.payloadPackage
+            if (fingerprint != null) {
+                cache.save(
+                    ResumeRecord(
+                        fingerprint = fingerprint,
+                        analysis = analysis,
+                        repack = RepackSnapshot.of(repack),
+                        payloadPackage = payloadPackage,
+                        hookClass = hookClass,
+                        targets = planned,
+                        injectedTargets = injectedTargets,
+                    ),
+                    unsignedApk,
+                )
+            }
         }
 
-        stage(Stage.ALIGNED, listener) {
-            val blocking = verifier.inspectStructure(unsignedApk, analysis.targetSdk).filter { it.fatal }
-            if (blocking.isNotEmpty() && repair.canRepair(blocking)) {
-                val repairedFile = File(workspace, "repaired.apk")
-                val report = repair.repair(unsignedApk, repairedFile, analysis.targetSdk)
-                if (report.success) {
-                    repairedFile.copyTo(unsignedApk, overwrite = true)
-                    report.repaired.forEach { logger.warn("ALIGNED", "إصلاح بنيوي: $it") }
-                } else {
-                    logger.warn(
-                        "ALIGNED",
-                        "تعذّر إصلاح ${report.remaining.size} عائقاً: " +
-                            report.remaining.joinToString("؛ ") { it.message },
-                    )
-                }
-            }
-            val misaligned = ApkBuilder.misalignedEntries(unsignedApk)
-            if (misaligned.isNotEmpty()) {
-                logger.warn("ALIGNED", "${misaligned.size} مدخل غير محاذ، إعادة بناء")
-                builder.build(
-                    RepackRequest(
-                        input = unsignedApk,
-                        output = File(workspace, "aligned.apk"),
-                        stripSignatures = false,
-                        pageAlignment = 16 * 1024,
-                    )
-                )
-                File(workspace, "aligned.apk").copyTo(unsignedApk, overwrite = true)
-                val again = ApkBuilder.misalignedEntries(unsignedApk)
-                if (again.isNotEmpty()) {
-                    throw EngineException(ErrorCode.ALIGN_FAILED, "${again.size} مدخل")
-                }
-            }
-            logger.info("ALIGNED", "جميع المدخلات محاذاة على 4KB/16KB")
-            repack
-        }
 
         val signResult = stage(Stage.SIGNED, listener) {
             IoUtils.deleteRecursively(signedApk)
@@ -241,13 +301,11 @@ class Pipeline(
             }
             logger.success("VERIFIED", report.summaryAr())
 
-            val planned = (plan.targets + listOfNotNull(plan.applicationTarget) +
-                plan.attachTargets + plan.menuTargets).distinct()
             val audit = auditor.audit(
                 apk = signedApk,
                 targets = planned,
-                hookClass = plan.hookClass,
-                expectedPackage = plan.payloadPackage,
+                hookClass = hookClass,
+                expectedPackage = payloadPackage,
                 // Encrypted settings cannot be decoded here; the protection audit covers them.
                 configRequired = request.protection == ProtectionLevel.NONE,
             )
@@ -269,11 +327,12 @@ class Pipeline(
         if (!request.keepWorkspace) {
             IoUtils.deleteRecursively(dexWork)
             IoUtils.deleteRecursively(unsignedApk)
+            cache.clear()
         }
 
         val protectionNotes = protectionCore.audit(
             level = request.protection,
-            payloadPackage = plan.payloadPackage,
+            payloadPackage = payloadPackage,
             meta = readMetaData(request.outputFile),
             signerSha256 = signerDigest,
         )
@@ -285,11 +344,12 @@ class Pipeline(
             audit = verification.second,
             repack = repack,
             signSchemes = signResult.schemes,
-            payloadPackage = plan.payloadPackage,
-            injectedTargets = plan.targets,
+            payloadPackage = payloadPackage,
+            injectedTargets = injectedTargets,
             durationMs = System.currentTimeMillis() - startedAt,
             protection = request.protection,
             protectionNotes = protectionNotes,
+            resumedFrom = if (resumed != null) Stage.SIGNED else null,
         )
     }
 
@@ -533,6 +593,19 @@ class Pipeline(
         code == ErrorCode.ZIP_CORRUPT ||
         code == ErrorCode.ZIP_DUPLICATE_ENTRY ||
         code == ErrorCode.ZIP_ENCRYPTED
+
+    private companion object {
+        /** Stages a resume can skip: everything up to and including the aligned package. */
+        val RESUME_STAGES = listOf(
+            Stage.SELECTED,
+            Stage.UNPACKED,
+            Stage.ANALYZED,
+            Stage.CONFIGURED,
+            Stage.INJECTED,
+            Stage.BUILT,
+            Stage.ALIGNED,
+        )
+    }
 
     private fun <T> stage(stage: Stage, listener: StageListener, block: () -> T): T {
         listener.onStage(stage, StageStatus.STARTED, stage.labelAr)
