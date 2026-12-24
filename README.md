@@ -267,6 +267,13 @@ DataStore ويُقرأ عند كل بناء (`EngineFacade`)، والتدقيق 
   -Phaqin.strictSecurity=true
 ```
 
+إذا كانت النسخة تُنشر عبر Play App Signing فالشهادة التي يراها التطبيق هي شهادة Google لا شهادة الرفع،
+لذا يجب تثبيت بصمة شهادة التوزيع صراحةً وإلا رفض التطبيق نفسه:
+
+```bash
+./gradlew :app:assembleRelease -Phaqin.certSha256=<بصمة شهادة التوزيع SHA-256 بالست عشري>
+```
+
 ## 4. لقطات الشاشة
 
 <div align="center">

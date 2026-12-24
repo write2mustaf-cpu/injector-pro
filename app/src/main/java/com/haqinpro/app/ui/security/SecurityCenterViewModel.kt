@@ -88,12 +88,8 @@ class SecurityCenterViewModel @Inject constructor(
         return file
     }
 
-    fun noteShared() {
-        _message.value = "shared"
-    }
-
-    fun noteShareFailed() {
-        _message.value = "failed"
+    fun notify(text: String) {
+        _message.value = text
     }
 
     private fun formatTime(millis: Long): String =

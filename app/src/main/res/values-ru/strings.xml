@@ -1166,4 +1166,6 @@
     <string name="security_threat_integrity_failed">Сервер проверки отклонил эту сборку.</string>
     <string name="security_threat_storage">Хранилище секретов на Keystore недоступно на этом устройстве.</string>
     <string name="security_threat_inspection">Один из уровней проверки не запустился, результат неполный.</string>
+    <string name="security_report_shared">Отчёт готов. Выберите приложение, чтобы отправить его.</string>
+    <string name="security_no_share_app">На устройстве нет приложения для отправки.</string>
 </resources>

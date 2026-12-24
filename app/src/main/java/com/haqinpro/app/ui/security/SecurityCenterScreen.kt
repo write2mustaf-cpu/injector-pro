@@ -16,8 +16,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.delay
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.haqinpro.app.R
@@ -55,75 +58,98 @@ fun SecurityCenterScreen(
     val report by viewModel.report.collectAsStateSafe()
     val events by viewModel.events.collectAsStateSafe()
     val scanning by viewModel.scanning.collectAsStateSafe()
+    val message by viewModel.message.collectAsStateSafe()
     val current = report ?: return
     val context = androidx.compose.ui.platform.LocalContext.current
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = Space.xxl),
-        verticalArrangement = Arrangement.spacedBy(Space.sm),
-    ) {
-        item {
-            GlassTopBar(
-                title = stringResource(R.string.security_title),
-                subtitle = stringResource(R.string.security_subtitle),
-                collapsed = true,
-                onBack = onBack,
-            )
-        }
-        item {
-            Box(Modifier.padding(horizontal = Space.screen)) {
-                VerdictCard(report = current, scanning = scanning, onRescan = viewModel::rescan)
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = Space.xxl),
+            verticalArrangement = Arrangement.spacedBy(Space.sm),
+        ) {
+            item {
+                GlassTopBar(
+                    title = stringResource(R.string.security_title),
+                    subtitle = stringResource(R.string.security_subtitle),
+                    collapsed = true,
+                    onBack = onBack,
+                )
             }
-        }
-        item { SectionTitle(stringResource(R.string.security_layers), Modifier.padding(horizontal = Space.screen)) }
-        items(SecurityLayer.entries) { layer ->
-            Box(Modifier.padding(horizontal = Space.screen)) {
-                LayerCard(layer = layer, findings = current.findingsFor(layer))
-            }
-        }
-        item { SectionTitle(stringResource(R.string.security_events), Modifier.padding(horizontal = Space.screen)) }
-        if (events.isEmpty()) {
             item {
                 Box(Modifier.padding(horizontal = Space.screen)) {
-                    HaqinCard {
-                        Text(
-                            stringResource(R.string.security_events_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    VerdictCard(report = current, scanning = scanning, onRescan = viewModel::rescan)
+                }
+            }
+            item { SectionTitle(stringResource(R.string.security_layers), Modifier.padding(horizontal = Space.screen)) }
+            items(SecurityLayer.entries) { layer ->
+                Box(Modifier.padding(horizontal = Space.screen)) {
+                    LayerCard(layer = layer, findings = current.findingsFor(layer))
+                }
+            }
+            item { SectionTitle(stringResource(R.string.security_events), Modifier.padding(horizontal = Space.screen)) }
+            if (events.isEmpty()) {
+                item {
+                    Box(Modifier.padding(horizontal = Space.screen)) {
+                        HaqinCard {
+                            Text(
+                                stringResource(R.string.security_events_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
+            } else {
+                items(events) { event ->
+                    Box(Modifier.padding(horizontal = Space.screen)) { EventRow(event) }
+                }
             }
-        } else {
-            items(events) { event ->
-                Box(Modifier.padding(horizontal = Space.screen)) { EventRow(event) }
+            item {
+                Column(Modifier.padding(horizontal = Space.screen, vertical = Space.sm)) {
+                    HaqinPrimaryButton(
+                        text = stringResource(R.string.security_share_report),
+                        onClick = {
+                            val outcome = Sharing.shareFile(
+                                context = context,
+                                file = viewModel.buildReportFile(),
+                                mime = "text/plain",
+                                title = context.getString(R.string.security_share_report),
+                            )
+                            viewModel.notify(
+                                when (outcome) {
+                                    Sharing.Outcome.Shared -> context.getString(R.string.security_report_shared)
+                                    Sharing.Outcome.NoReceiver -> context.getString(R.string.security_no_share_app)
+                                    is Sharing.Outcome.NotShareable -> outcome.reason
+                                    is Sharing.Outcome.Failed -> outcome.reason
+                                },
+                            )
+                        },
+                    )
+                    HaqinTextButton(onClick = viewModel::clearLog) {
+                        Text(stringResource(R.string.security_clear_log), style = MaterialTheme.typography.labelLarge)
+                    }
+                    Spacer(Modifier.height(Space.xs))
+                    Text(
+                        stringResource(R.string.security_privacy_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
-        item {
-            Column(Modifier.padding(horizontal = Space.screen, vertical = Space.sm)) {
-                HaqinPrimaryButton(
-                    text = stringResource(R.string.security_share_report),
-                    onClick = {
-                        val outcome = Sharing.shareFile(
-                            context = context,
-                            file = viewModel.buildReportFile(),
-                            mime = "text/plain",
-                            title = context.getString(R.string.security_share_report),
-                        )
-                        if (outcome is Sharing.Outcome.Shared) viewModel.noteShared() else viewModel.noteShareFailed()
-                    },
-                )
-                HaqinTextButton(onClick = viewModel::clearLog) {
-                    Text(stringResource(R.string.security_clear_log), style = MaterialTheme.typography.labelLarge)
-                }
-                Spacer(Modifier.height(Space.xs))
-                Text(
-                    stringResource(R.string.security_privacy_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+
+        message?.let { text ->
+            LaunchedEffect(text) {
+                delay(4_000)
+                viewModel.consumeMessage()
             }
+            Snackbar(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(Space.screen),
+                shape = RoundedCornerShape(18.dp),
+            ) { Text(text) }
         }
     }
 }

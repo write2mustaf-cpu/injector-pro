@@ -1148,4 +1148,6 @@
     <string name="security_threat_integrity_failed">Doğrulama sunucusu bu sürümü reddetti.</string>
     <string name="security_threat_storage">Keystore tabanlı gizli depo bu cihazda kullanılamıyor.</string>
     <string name="security_threat_inspection">Bir denetim katmanı çalışmadı, sonuç eksik.</string>
+    <string name="security_report_shared">Rapor hazır. Göndermek için bir uygulama seçin.</string>
+    <string name="security_no_share_app">Bu cihazda paylaşacak uygulama yok.</string>
 </resources>

@@ -1181,4 +1181,6 @@
     <string name="security_threat_integrity_failed">خادم التحقق رفض هذه النسخة.</string>
     <string name="security_threat_storage">تخزين الأسرار عبر Keystore غير متاح على هذا الجهاز.</string>
     <string name="security_threat_inspection">تعذّر تشغيل إحدى طبقات الفحص، فالنتيجة ناقصة.</string>
+    <string name="security_report_shared">تم إنشاء التقرير. اختر تطبيقاً لإرساله.</string>
+    <string name="security_no_share_app">لا يوجد تطبيق مناسب للمشاركة على هذا الجهاز.</string>
 </resources>

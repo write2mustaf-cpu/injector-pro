@@ -1148,4 +1148,6 @@
     <string name="security_threat_integrity_failed">The verification server rejected this build.</string>
     <string name="security_threat_storage">Keystore-backed secret storage is unavailable on this device.</string>
     <string name="security_threat_inspection">One inspection layer could not run, so the result is incomplete.</string>
+    <string name="security_report_shared">The report is ready. Pick an app to send it with.</string>
+    <string name="security_no_share_app">No app on this device can share it.</string>
 </resources>

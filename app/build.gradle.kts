@@ -47,9 +47,12 @@ fun certificateSha256(storeFile: File?, storePassword: String?, alias: String?):
 val playIntegrityProject = (project.findProperty("haqin.playIntegrityProject") as String?)?.toLongOrNull() ?: 0L
 val attestationUrl = (project.findProperty("haqin.attestationUrl") as String?) ?: ""
 val strictSecurity = (project.findProperty("haqin.strictSecurity") as String?)?.toBoolean() ?: false
+// Play App Signing re-signs uploads with Google's key, so a build that ships through Play must pin
+// the distribution certificate, not the upload one. -Phaqin.certSha256 overrides the derived value.
+val certSha256Override = (project.findProperty("haqin.certSha256") as String?)?.trim()?.lowercase()?.takeIf { it.length == 64 }
 
-fun com.android.build.api.dsl.ApplicationBuildType.securityFields(certSha256: String) {
-    buildConfigField("String", "SECURITY_CERT_SHA256", "\"$certSha256\"")
+fun com.android.build.api.dsl.ApplicationBuildType.securityFields(derivedCertSha256: String) {
+    buildConfigField("String", "SECURITY_CERT_SHA256", "\"${certSha256Override ?: derivedCertSha256}\"")
     buildConfigField("long", "SECURITY_PLAY_INTEGRITY_PROJECT", "${playIntegrityProject}L")
     buildConfigField("String", "SECURITY_ATTESTATION_URL", "\"$attestationUrl\"")
     buildConfigField("boolean", "SECURITY_STRICT", "$strictSecurity")
