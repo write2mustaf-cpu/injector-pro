@@ -5,11 +5,20 @@
 لعقد `AttestationRequest` في `:security`:
 
 ```
+POST /challenge
+{}
+→ 200 {"nonce": "<32 hex>", "expires_in": 300}
+
 POST /verify
-{"token": "<integrity token>", "nonce": "...", "package": "com.haqinpro.app",
- "version_code": 27, "requested_at": 1712345678901}
+{"token": "<integrity token>", "nonce": "<من /challenge>", "package": "com.haqinpro.app",
+ "version_code": 29, "requested_at": 1712345678901}
 → 200 {"verdict": "PASS" | "FAIL"}
 ```
+
+كل nonce يُستهلك مرة واحدة (TTL خمس دقائق، مخزن محمي بقفل)، فإعادة إرسال نفس الرمز بنفس nonce
+ترجع `{"verdict": "FAIL", "reason": "nonce"}`. التطبيق يطلب nonce قبل طلب الرمز، فيربط Play
+Integrity الرمز بهذا الطلب تحديداً. خادم لا يصدر nonce (أو وضع قديم) يعمل بـ
+`--challenge-mode optional`، وعندها يقبل الخادم nonce محلياً من التطبيق كما كان سابقاً.
 
 ## التشغيل
 
@@ -17,7 +26,7 @@ POST /verify
 cd tools/attestation-server
 python3 -m pip install -r requirements.txt
 export GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
-python3 server.py --port 8080 --package com.haqinpro.app
+python3 server.py --port 8080 --package com.haqinpro.app   # --challenge-mode optional للوضع القديم
 ```
 
 ثم ابنِ التطبيق ليستخدمه:
@@ -47,7 +56,8 @@ SubjectPublicKeyInfo (تبقى صالحة عند تجديد الشهادة). أ�
 ## الاختبار بلا شبكة
 
 ```bash
-python3 server.py --self-test     # ستة سيناريوهات، كلها محلية عبر HAQIN_INTEGRITY_STUB
+python3 server.py --self-test     # أحد عشر سيناريو محلياً: تحدي، إعادة إرسال، nonce مجهول،
+                                  # حزمة أخرى، جهاز ضعيف، رمز غير قابل للفك، وضع optional
 ```
 
 وضع `HAQIN_INTEGRITY_STUB=1` مخصّص للاختبار فقط ويطبع تحذيراً على stderr؛ لا تستعمله في الإنتاج.

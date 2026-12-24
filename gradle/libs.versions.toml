@@ -21,6 +21,8 @@ androidxJunit = "1.2.1"
 espresso = "3.6.1"
 robolectric = "4.14.1"
 truth = "1.4.4"
+# Real org.json for unit tests: the mockable android.jar returns defaults instead of parsing.
+json = "20240303"
 documentfile = "1.0.1"
 appcompat = "1.7.0"
 splashscreen = "1.0.1"
@@ -77,6 +79,7 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 truth = { module = "com.google.truth:truth", version.ref = "truth" }
+org-json = { module = "org.json:json", version.ref = "json" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
 [plugins]
