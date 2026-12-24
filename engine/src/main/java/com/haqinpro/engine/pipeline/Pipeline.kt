@@ -119,6 +119,9 @@ class Pipeline(
             null
         }
         val resumed = fingerprint?.let { cache.load(it) }
+        if (resumed == null) {
+            cache.discardReason?.let { logger.warn("SIGNED", "$it") }
+        }
 
         val signerDigest = sha256(request.signingKey.certificates.first().encoded)
         val protectionCore = ProtectionCore()

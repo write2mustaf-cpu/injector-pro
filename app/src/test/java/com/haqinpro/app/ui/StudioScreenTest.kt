@@ -68,8 +68,19 @@ class StudioScreenTest {
     }
 
     private fun scrollTo(text: String) {
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
-        compose.waitForIdle()
+        // Expanding a section changes the list height, so the first scroll can land on a layout
+        // that is one frame behind; retry after an idle instead of failing the whole suite.
+        var attempt = 0
+        while (true) {
+            compose.waitForIdle()
+            try {
+                compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+                compose.waitForIdle()
+                return
+            } catch (error: AssertionError) {
+                if (++attempt >= 3) throw error
+            }
+        }
     }
 
     @Before
