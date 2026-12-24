@@ -3,7 +3,8 @@
 #
 #   tools/appteka-publish.sh login  <email>
 #   tools/appteka-publish.sh upload <apk> <icon.png>
-#   tools/appteka-publish.sh meta   <app_id>
+#   tools/appteka-publish.sh shots  <app_id>
+#   tools/appteka-publish.sh meta   <app_id> [scr_id...]
 #   tools/appteka-publish.sh status <app_id>
 #   tools/appteka-publish.sh wait   <app_id> [minutes]
 #
@@ -58,7 +59,8 @@ cmd_upload() {
 }
 
 cmd_meta() {
-  local app_id=${1:?usage: meta <app_id>}
+  local app_id=${1:?usage: meta <app_id> [scr_id...]}
+  shift
   require_session "$app_id"
   # /api/1/app/meta replaces every field, so all of them are always sent.
   python3 - "$ROOT" <<'PY' > /tmp/appteka-meta-$$.json
@@ -78,11 +80,48 @@ PY
   desc=$(sed -n 1p /tmp/appteka-meta-$$.json)
   whats=$(sed -n 2p /tmp/appteka-meta-$$.json)
   rm -f /tmp/appteka-meta-$$.json
+  # scr_ids ride in the same call: the store replaces the whole listing on every save.
+  local ids=() id
+  for id in "$@"; do ids+=(--form-string "scr_ids=$id"); done
   post /api/1/app/meta --form-string "app_id=$app_id" \
        --form-string "description=$desc" --form-string "whats_new=$whats" \
        --form-string "category=10" --form-string "origin=own" \
-       --form-string "source_url=" | grep -q '"status":200' || die "meta rejected"
-  echo "Listing text updated: description $(printf %s "$desc" | wc -m) chars, whats-new $(printf %s "$whats" | wc -m) chars."
+       --form-string "source_url=" "${ids[@]+"${ids[@]}"}" \
+    | grep -q '"status":200' || die "meta rejected"
+  echo "Listing text updated: description $(printf %s "$desc" | wc -m) chars, whats-new $(printf %s "$whats" | wc -m) chars, $# screenshot ids."
+}
+
+cmd_shots() {
+  local app_id=${1:?usage: shots <app_id>}
+  require_session "$app_id"
+  python3 -c 'import PIL' 2>/dev/null || die "Pillow is required to make the JPEGs: pip install pillow"
+  local dir=${TMPDIR:-/tmp}/appteka-shots
+  rm -rf "$dir" && mkdir -p "$dir"
+  local args=() file
+  while read -r file; do
+    args+=(-F "images=@$file;type=image/jpeg;filename=$(basename "$file")")
+  done < <(python3 - "$ROOT" "$dir" <<'PY'
+import re, sys
+root, out = sys.argv[1], sys.argv[2]
+doc = open(f"{root}/docs/appteka-listing.md", encoding="utf-8").read()
+order = re.search(r"## ترتيب الصور[^\n]*\n(.*?)(?=\n## )", doc, re.S).group(1)
+from PIL import Image
+for index, name in enumerate(re.findall(r"`([0-9a-z-]+\.png)`", order), 1):
+    target = f"{out}/src{index}.jpg"
+    Image.open(f"{root}/docs/screenshots/{name}").convert("RGB").save(target, "JPEG", quality=90, optimize=True)
+    print(target)
+PY
+)
+  [ "${#args[@]}" -gt 0 ] || die "no screenshots listed in docs/appteka-listing.md"
+  local response ids
+  response=$(post /api/1/screenshot/upload "${args[@]}")
+  ids=$(printf %s "$response" | python3 -c 'import json, sys
+print(" ".join(json.load(sys.stdin)["result"]["scr_ids"]))' 2>/dev/null) \
+    || die "unexpected answer: $response"
+  [ -n "$ids" ] || die "store accepted the upload but returned no ids: $response"
+  echo "Uploaded $(printf %s "$ids" | wc -w) screenshots."
+  # shellcheck disable=SC2086 # ids is a deliberate space-separated list
+  cmd_meta "$app_id" $ids
 }
 
 cmd_status() {
@@ -119,8 +158,9 @@ cmd_wait() {
 case "${1:-}" in
   login)  shift; cmd_login  "$@" ;;
   upload) shift; cmd_upload "$@" ;;
+  shots)  shift; cmd_shots  "$@" ;;
   meta)   shift; cmd_meta   "$@" ;;
   status) shift; cmd_status "$@" ;;
   wait)   shift; cmd_wait   "$@" ;;
-  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
