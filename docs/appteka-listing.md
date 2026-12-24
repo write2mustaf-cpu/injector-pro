@@ -113,3 +113,31 @@ is written; it never ships a weaker check.
 > ملاحظة عن Appteka: كل بناء يُرفَع يُنشئ صفحة مستقلة بمُعرّف مشتق من بصمة الملف، لكن الموقع
 > يربط بناءات الحزمة نفسها تلقائياً في قائمة «versions» بعد نشر أحدثها، والقائمة العامة تُظهر
 > الأحدث فقط. الصفحة القديمة 8c3r352796 (2.9.0) تعرض «1 version available · v3.0.0».
+
+## واجهة النشر (REST) — كما جُرّبت فعلياً على 3.0.1
+
+المصادقة بالبريد: `POST https://appteka.store/api/auth/request` (multipart `email` + ترويسة `X-Device-ID`)
+يعيد `request_id`، ثم `POST /api/auth/verify` (multipart `request_id`, `code`) يعيد `apt_sessid`
+ككوكي (HttpOnly). كل الطلبات التالية تحتاج هذا الكوكي.
+
+| الخطوة | الطلب | الحقول |
+|---|---|---|
+| رفع الحزمة | `POST /api/1/app/upload` | `apk_file` (إلزامي)، `icon_file` (إلزامي، PNG) |
+| بيانات الصفحة | `POST /api/1/app/meta` | `app_id`, `description`, `whats_new`, `category`, `origin` |
+| قراءة الحالة | `GET /api/1/app/info?app_id=…` | — (`file_status`: 0 = منشور، -2 = في المراجعة) |
+| حالة بلا جلسة | `GET /api/1/app/info?app_id=…` | يعيد 404 مع `moved_to` = الصفحة القانونية |
+
+`POST /api/1/app/info` ليس للتعديل: يعيد بيانات الحزمة ويتجاهل أي حقول إضافية، و`description` لا يُحفظ
+عبره. الاسم الصحيح للحقل هو `description` وليس `desc_both`.
+رفع لقطات الشاشة لم يُحلّ بعد: `POST /api/1/screenshot/upload` موجود لكنه يعيد `scr_ids: []` لكل أسماء
+الحقول المجرّبة، فتُضاف اللقطات من واجهة تطبيق Appteka على الهاتف.
+
+## حالة 3.0.1 على المتجر
+
+| الحقل | القيمة |
+|---|---|
+| `app_id` | `861r352879` |
+| الرابط | https://appteka.store/app/861r352879 |
+| SHA-1 للحزمة المرفوعة | `8617563d3d72d52fd7b719d2ee57e7fdeac72701` |
+| الوصف والجديد والتصنيف | محفوظة عبر `/api/1/app/meta` |
+| الحالة | `file_status = -2` — في انتظار مراجعة المتجر (النشر يدوي بعد المراجعة) |
