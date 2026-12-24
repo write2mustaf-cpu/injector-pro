@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>حاقن برو — 3.0.0</title>
+<title>حاقن برو — 3.0.1</title>
 <style>
   :root{
     --bg:#FBF6EC; --surface:#FFFFFF; --ink:#2B2118; --muted:#7A6A5A;
@@ -65,7 +65,17 @@
   <p class="lede">ملفات APK مبنية من هذه المساحة الآن. التثبيت مباشر من المتصفح على جهاز أندرويد.</p>
 
   <div class="card">
-    <h2>حاقن برو 3.0.0 — Release <span class="pill">الأحدث</span></h2>
+    <h2>حاقن برو 3.0.1 — Release <span class="pill">الأحدث</span></h2>
+    <p class="meta">4.0 ميغابايت · مصغّرة بـ R8 · موقّعة v2+v3 بنفس شهادة 3.0.0، فالتحديث يُثبَّت فوقها دون حذف</p>
+    <div class="row">
+      <a class="btn" href="HaqinPro-3.0.1-release.apk" download>تنزيل 3.0.1</a>
+      <a class="btn ghost" href="https://appteka.store/app/ac8r352814" rel="noopener">الصفحة على Appteka</a>
+    </div>
+    <p class="note" style="margin-top:12px">SHA-256: <code>368abcd2…0503</code></p>
+  </div>
+
+  <div class="card">
+    <h2>حاقن برو 3.0.0 — Release <span class="pill">سابق</span></h2>
     <p class="meta">4.0 ميغابايت · مصغّرة بـ R8 · موقّعة v2+v3 بنفس شهادة 2.9.0، فالتحديث يُثبَّت فوقها دون حذف</p>
     <div class="row">
       <a class="btn" href="HaqinPro-3.0.0-release.apk" download>تنزيل 3.0.0</a>
@@ -109,6 +119,8 @@
   <div class="card">
     <h2>ما الجديد في هذه النسخة</h2>
     <ol>
+      <li>3.0.1 — حزمة الاستئناف تُفحص قبل استخدامها: الحجم وعدد المدخلات وسلامة الأرشيف، وتُكتب ذرّياً، فلا تصل حزمة مبتورة إلى التوقيع.</li>
+      <li>3.0.1 — بصمة الملف صارت تعتمد على المحتوى لا على الطول ووقت التعديل، ولمس الملف لم يعد يُلغي استئنافاً صالحاً.</li>
       <li>3.0.0 — الاستئناف من المرحلة المحفوظة: فشل التوقيع لم يعد يعيد الحقن والتغليف، بل يُكمل من الحزمة المحاذاة في ثوانٍ.</li>
       <li>3.0.0 — «الاختبار السريع» يبني نسخة تجريبية حقيقية، ويقرأها من القرص ويفحصها ويدقّقها قبل كتابة النهائية.</li>
       <li>الفحص الجنائي: dex، مكوّنات، صلاحيات، توقيع، توافق، إشارات حماية، وتصدير تقرير.</li>

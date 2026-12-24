@@ -47,20 +47,23 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-3.0.0-release.apk`](dist/HaqinPro-3.0.0-release.apk) | 3.0.0 (26) | 4.0 م.ب | `b9850a0c363021ac00d9e1137694e87b3a1f2aab5f022d98f075e6cfd72686f1` | **المفضّل** — R8، موقّع v2+v3 |
+| [`HaqinPro-3.0.1-release.apk`](dist/HaqinPro-3.0.1-release.apk) | 3.0.1 (27) | 4.0 م.ب | `368abcd2a4e644d15af617f309c5143e3f4eae47f3e8cd95e6c1ad2cf0240503` | **المفضّل** — R8، موقّع v2+v3 |
+| [`HaqinPro-3.0.0-release.apk`](dist/HaqinPro-3.0.0-release.apk) | 3.0.0 (26) | 4.0 م.ب | `b9850a0c363021ac00d9e1137694e87b3a1f2aab5f022d98f075e6cfd72686f1` | إصدار سابق |
 | [`HaqinPro-2.9.0-debug.apk`](dist/HaqinPro-2.9.0-debug.apk) | 2.9.0 (25) | 23.9 م.ب | `3c5f19405c183f973df576f85a5c589a0b1bb4816157b860e24b2c4d34943d23` | إصدار سابق، بلا تصغير — للتشخيص |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).
-- **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest) — الملف المرفق هناك يُبنى في CI من نفس الوسم بنفس المفتاح، وبصمته منشورة مع الإصدار في `SHA256SUMS.txt` (مُتحقَّق منها بـ `apksigner`: v1 + v2 + v3).
+- **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest) — الملف المرفق هناك يُبنى في CI من نفس الوسم بنفس المفتاح، وبصمته منشورة مع الإصدار في `SHA256SUMS.txt`.
 
 ```bash
-sha256sum HaqinPro-2.7.0-release.apk
-# 7e0b1af33b19e92a813a9c15812ef286377aad4f61a099e51098dbb088217e4e
+sha256sum HaqinPro-3.0.1-release.apk
+# 368abcd2a4e644d15af617f309c5143e3f4eae47f3e8cd95e6c1ad2cf0240503
 ```
 
-> الحزمة موقّعة بمخططات **v1 + v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر:
-> `Verified using v1 scheme: true · v2: true · v3: true`. لا يوجد أي توقيع تجريبي غير موثّق.
+> الحزمة موقّعة بـ **v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر. وتحمل أيضاً توقيع JAR (v1)
+> مُعلَناً تجاوزه عبر `X-Android-APK-Signed: 2, 3`، وهو ما يطلقه Gradle عند minSdk 24 حيث لا يحتاج
+> Android إلى v1 أصلاً — لذلك يطبع `apksigner` السطر `Verified using v1 scheme: false` عن قصد، وليس
+> بسبب توقيع ناقص. لا يوجد أي توقيع تجريبي غير موثّق.
 >
 > **مفتاح البناء ثابت ومُودَع في المستودع** (`keystore/haqin-build.p12`، alias `haqin`) حتى يخرج
 > كل إصدار بنفس الشهادة (`SHA-256: f11bb290…1c5df5`) فيعمل التحديث فوق النسخة المثبتة بلا حذف.

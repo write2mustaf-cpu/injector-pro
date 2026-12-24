@@ -33,8 +33,8 @@ android {
         applicationId = "com.haqinpro.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 26
-        versionName = "3.0.0"
+        versionCode = 27
+        versionName = "3.0.1"
         androidResources.localeFilters += setOf("ar", "en", "ru", "tr")
         vectorDrawables.useSupportLibrary = true
         // The language is switched inside the app, so every locale must ship in the base APK
