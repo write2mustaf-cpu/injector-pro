@@ -45,7 +45,8 @@ jobs:
           bt="$ANDROID_HOME/build-tools/35.0.0"
           apk=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
           "$bt/apksigner" verify --print-certs "$apk"
-          version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts | head -1)
+          # Read the version from the APK itself: the build script no longer carries the string.
+          version=$("$bt/aapt2" dump badging "$apk" | grep -oP "versionName='\K[^']+" | head -1)
           mkdir -p out
           cp "$apk" "out/HaqinPro-${version}-release.apk"
           cd out

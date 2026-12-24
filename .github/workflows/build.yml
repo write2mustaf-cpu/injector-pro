@@ -43,7 +43,9 @@ jobs:
       - name: Read version
         id: version
         run: |
-          version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts | head -1)
+          # The version lives once in the root build script; reading it there keeps the artifact
+          # name right when the app module only forwards it.
+          version=$(grep -oP 'haqinVersionName = "\K[^"]+' build.gradle.kts | head -1)
           echo "name=$version" >> "$GITHUB_OUTPUT"
 
       - name: Rename artifact
