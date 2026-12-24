@@ -1,5 +1,33 @@
 # Changelog
 
+## 3.1.1 — تشفير النصوص في dex، تثبيت شهادات الخادم، وخادم حكم جاهز
+
+### كل نص في الكود يُشفَّر وقت البناء
+وحدة `buildSrc` جديدة تحوّل النصوص الحرفية إلى استدعاء فكّ تشفير عبر ASM:
+`LDC "haqin.db"` صار `StringCipher.d("fy72thkBwx0=")`. الفكّ في الذاكرة فقط، ولا تظهر القيمة في
+`classes*.dex` — `tools/verify_hardening.sh` يفشل الآن إن وجد `haqin.db` أو `haqin_settings` أو
+`ro.build.tags` في الحزمة.
+
+- وحدة `:strings` الجديدة تحمل `StringCipher` ومفتاح البناء، بلا أي اعتماد خارجي، وفكّ Base64 داخلي
+  (`android.util.Base64` يعيد `null` بدل رمي استثناء على بعض الأجهزة، فكان يُسقط الفكّ بصمت).
+- التحويل مسجَّل في **كل** وحدة تُشحن في APK (`:app`, `:core`, `:engine`, `:security`): AGP يعزل
+  أدوات كل وحدة، فتحويل `:app` وحده كان يترك بقية الوحدات مكشوفة.
+- تُستثنى أصناف Dagger/Hilt المولّدة لأن R8 يحتاج رؤية أسمائها عبر `-identifiernamestring`؛
+  وتبقى وسائط `invokedynamic` وقيم `const val` بلا تشفير بقصد (موثّق في README).
+- 7 اختبارات بذور ثابتة (`:strings`) تثبت التوافق بين الطرفين، منها نص عربي كامل.
+
+### تثبيت شهادات الخادم من البناء
+`-Phaqin.tlsPins=host=sha256[,sha256][;host2=...]` يُمرَّر إلى `SecurityConfig.tlsPins`، و
+`TlsPinning.parsePins` يرفض أي بصمة مشوّهة بدل تثبيت تخمين. أربعة اختبارات جديدة في `:security`.
+
+### خادم Play Integrity جاهز للتشغيل
+`tools/attestation-server/server.py`: يستقبل نفس عقد `AttestationRequest`، يفكّ الرمز بحساب خدمة
+Google، ويتحقق من الحزمة و`requestHash` و`PLAY_RECOGNIZED` و`MEETS_DEVICE_INTEGRITY`، ويعيد
+`PASS`/`FAIL` فقط. `--self-test` يشغّل ستة سيناريوهات بلا شبكة.
+
+### الإصدار
+`versionCode 28`، `versionName 3.1.1`، والنسخة صارت محسوبة في جذر المشروع مرة واحدة.
+
 ## 3.1.0 — منظومة الحماية: الشهادة، سلامة الملف، والحكم الواحد
 
 ### وحدة `:security` جديدة بعشر طبقات

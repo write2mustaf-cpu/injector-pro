@@ -55,4 +55,34 @@ class TlsPinningTest {
         val trustManager = TlsPinning.PinningTrustManager(permissive, setOf(TlsPinning.spkiSha256(certificate)))
         trustManager.checkServerTrusted(arrayOf(certificate), "RSA")
     }
+
+    @Test
+    fun `pins are parsed per host and compared lower case`() {
+        val spec = "api.example.test=${"AB".repeat(32)}, ${"cd".repeat(32)}; *.example.test=${"ef".repeat(32)}"
+        val pins = TlsPinning.parsePins(spec)
+        assertThat(pins.keys).containsExactly("api.example.test", "*.example.test")
+        assertThat(pins.getValue("api.example.test"))
+            .containsExactly("ab".repeat(32), "cd".repeat(32))
+    }
+
+    @Test
+    fun `colons from a pasted fingerprint are stripped`() {
+        val digest = "0123456789abcdef".repeat(4)
+        val pasted = digest.chunked(2).joinToString(":")
+        val pins = TlsPinning.parsePins("api.example.test=$pasted")
+        assertThat(pins.getValue("api.example.test")).containsExactly(digest)
+    }
+
+    @Test
+    fun `a malformed digest is dropped instead of pinned`() {
+        assertThat(TlsPinning.parsePins("api.example.test=nothex")).isEmpty()
+        assertThat(TlsPinning.parsePins("api.example.test=abc")).isEmpty()
+    }
+
+    @Test
+    fun `an empty specification yields no pins`() {
+        assertThat(TlsPinning.parsePins("")).isEmpty()
+        assertThat(TlsPinning.parsePins("   ;  ")).isEmpty()
+        assertThat(TlsPinning.parsePins("=abc")).isEmpty()
+    }
 }

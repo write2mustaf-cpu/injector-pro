@@ -17,6 +17,28 @@ import javax.net.ssl.X509TrustManager
  */
 object TlsPinning {
 
+    private val PIN_PATTERN = Regex("[0-9a-f]{64}")
+
+    /**
+     * Parses the `host=pin[,pin][;host=pin]` form used by the build's `haqin.tlsPins` property.
+     * Entries with a malformed digest are dropped rather than pinned with a guess, so a typo
+     * leaves the host unpinned instead of pretending to be protected.
+     */
+    fun parsePins(spec: String): Map<String, Set<String>> = spec
+        .split(';')
+        .mapNotNull { entry ->
+            val separator = entry.indexOf('=')
+            if (separator <= 0) return@mapNotNull null
+            val host = entry.substring(0, separator).trim().lowercase()
+            val pins = entry.substring(separator + 1)
+                .split(',')
+                .map { it.trim().replace(":", "").lowercase() }
+                .filter { PIN_PATTERN.matches(it) }
+                .toSet()
+            if (host.isEmpty() || pins.isEmpty()) null else host to pins
+        }
+        .toMap()
+
     /** SHA-256 over the DER SubjectPublicKeyInfo, which survives certificate renewal. */
     fun spkiSha256(certificate: X509Certificate): String =
         MessageDigest.getInstance("SHA-256").digest(certificate.publicKey.encoded).toHex()

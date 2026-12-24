@@ -1,0 +1,53 @@
+# خادم حكم Play Integrity · Play Integrity verdict server
+
+التطبيق لا يستطيع الحكم على رمز Play Integrity بنفسه: الرمز مُشفَّر بمفتاح Google ولا يُفكّ إلا
+باعتماد حساب خدمة. هذا الخادم هو الطرف الذي يفكّ الرمز ويعيد `PASS` أو `FAIL`، وهو مطابق تماماً
+لعقد `AttestationRequest` في `:security`:
+
+```
+POST /verify
+{"token": "<integrity token>", "nonce": "...", "package": "com.haqinpro.app",
+ "version_code": 27, "requested_at": 1712345678901}
+→ 200 {"verdict": "PASS" | "FAIL"}
+```
+
+## التشغيل
+
+```bash
+cd tools/attestation-server
+python3 -m pip install -r requirements.txt
+export GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
+python3 server.py --port 8080 --package com.haqinpro.app
+```
+
+ثم ابنِ التطبيق ليستخدمه:
+
+```bash
+./gradlew :app:assembleRelease \
+  -Phaqin.playIntegrityProject=123456789012 \
+  -Phaqin.attestationUrl=https://attest.example.com/verify \
+  -Phaqin.tlsPins=attest.example.com=$(openssl s_client -connect attest.example.com:443 </dev/null 2>/dev/null | openssl x509 -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -hex | awk '{print $2}')
+```
+
+`-Phaqin.tlsPins` يستعمل صيغة `host=pin[,pin][;host2=pin]`، والبصمة هي SHA-256 لـ
+SubjectPublicKeyInfo (تبقى صالحة عند تجديد الشهادة). أي بصمة مشوّهة تُسقَط ولا تُثبَّت.
+
+## ما يقرره الخادم
+
+| الحقل | الشرط |
+|---|---|
+| `requestDetails.requestPackageName` | يطابق `package` في الطلب (و`--package` إن حُدِّد) |
+| `requestDetails.requestHash` | إن وُجد، يجب أن يساوي Base64URL(SHA-256(nonce)) |
+| `appIntegrity.appRecognitionVerdict` | `PLAY_RECOGNIZED` |
+| `deviceIntegrity.deviceRecognitionVerdict` | يحوي `MEETS_DEVICE_INTEGRITY` |
+
+أي حقل ناقص أو متناقض يُنتج `FAIL`. فشل الاتصال بـ Google يعيد `502` مع `verdict: FAIL`، وفشل
+الشبكة في التطبيق يعيد `UNKNOWN` ويعرضه التقرير كـ «غير متاح» — لا كنجاح.
+
+## الاختبار بلا شبكة
+
+```bash
+python3 server.py --self-test     # ستة سيناريوهات، كلها محلية عبر HAQIN_INTEGRITY_STUB
+```
+
+وضع `HAQIN_INTEGRITY_STUB=1` مخصّص للاختبار فقط ويطبع تحذيراً على stderr؛ لا تستعمله في الإنتاج.

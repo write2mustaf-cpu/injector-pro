@@ -1,10 +1,11 @@
+import com.haqinpro.buildtools.encryptStringLiterals
 import java.io.File
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
-    alias(libs.plugins.android.application)
+    id("com.android.application")
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
@@ -13,6 +14,9 @@ plugins {
 }
 
 val payloadAssetsDir = layout.buildDirectory.dir("generated/payloadAssets")
+
+val appVersionCode = rootProject.extra["haqinVersionCode"] as Int
+val appVersionName = rootProject.extra["haqinVersionName"] as String
 
 val releaseProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
@@ -47,15 +51,22 @@ fun certificateSha256(storeFile: File?, storePassword: String?, alias: String?):
 val playIntegrityProject = (project.findProperty("haqin.playIntegrityProject") as String?)?.toLongOrNull() ?: 0L
 val attestationUrl = (project.findProperty("haqin.attestationUrl") as String?) ?: ""
 val strictSecurity = (project.findProperty("haqin.strictSecurity") as String?)?.toBoolean() ?: false
+// Certificate pins for the attestation endpoint: "host=spkiSha256[,spkiSha256];host2=...".
+// Empty means "no pinning", which the security report shows as a warning, never as a pass.
+val tlsPins = (project.findProperty("haqin.tlsPins") as String?)?.trim().orEmpty()
 // Play App Signing re-signs uploads with Google's key, so a build that ships through Play must pin
 // the distribution certificate, not the upload one. -Phaqin.certSha256 overrides the derived value.
 val certSha256Override = (project.findProperty("haqin.certSha256") as String?)?.trim()?.lowercase()?.takeIf { it.length == 64 }
+
+val stringKeyHex = rootProject.extra["haqinStringKeyHex"] as String
 
 fun com.android.build.api.dsl.ApplicationBuildType.securityFields(derivedCertSha256: String) {
     buildConfigField("String", "SECURITY_CERT_SHA256", "\"${certSha256Override ?: derivedCertSha256}\"")
     buildConfigField("long", "SECURITY_PLAY_INTEGRITY_PROJECT", "${playIntegrityProject}L")
     buildConfigField("String", "SECURITY_ATTESTATION_URL", "\"$attestationUrl\"")
     buildConfigField("boolean", "SECURITY_STRICT", "$strictSecurity")
+    buildConfigField("String", "SECURITY_STRING_KEY", "\"$stringKeyHex\"")
+    buildConfigField("String", "SECURITY_TLS_PINS", "\"$tlsPins\"")
 }
 
 android {
@@ -66,8 +77,8 @@ android {
         applicationId = "com.haqinpro.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 27
-        versionName = "3.0.1"
+        versionCode = appVersionCode
+        versionName = appVersionName
         androidResources.localeFilters += setOf("ar", "en", "ru", "tr")
         vectorDrawables.useSupportLibrary = true
         // The language is switched inside the app, so every locale must ship in the base APK
@@ -167,10 +178,14 @@ androidComponents {
     }
 }
 
+encryptStringLiterals(rootProject.extra["haqinStringKeyHex"] as String)
+
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":engine"))
     implementation(project(":security"))
+    implementation(project(":strings"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

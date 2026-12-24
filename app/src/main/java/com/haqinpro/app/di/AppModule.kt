@@ -35,6 +35,7 @@ import javax.inject.Singleton
 import com.haqinpro.engine.verify.ApkVerifierWrapper
 import com.haqinpro.app.BuildConfig
 import com.haqinpro.security.SecurityConfig
+import com.haqinpro.security.net.TlsPinning
 import com.haqinpro.security.SecuritySuite
 import com.haqinpro.security.log.SecurityLog
 
@@ -73,6 +74,7 @@ object AppModule {
         expectedSigningSha256 = listOf(BuildConfig.SECURITY_CERT_SHA256).filter { it.isNotBlank() },
         playIntegrityCloudProject = BuildConfig.SECURITY_PLAY_INTEGRITY_PROJECT,
         attestationEndpoint = BuildConfig.SECURITY_ATTESTATION_URL,
+        tlsPins = TlsPinning.parsePins(BuildConfig.SECURITY_TLS_PINS),
         strict = BuildConfig.SECURITY_STRICT,
     )
 
