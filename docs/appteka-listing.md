@@ -1,0 +1,106 @@
+# صفحة النشر على Appteka — حاقن برو 3.0.0
+
+## حقائق التطبيق (لا تُغيَّر)
+| الحقل | القيمة |
+|---|---|
+| الحزمة | `com.haqinpro.app` |
+| الإصدار | 3.0.0 (versionCode 26) |
+| الحجم | 4.0 MB (4,200,862 بايت) |
+| minSdk / targetSdk | 24 / 35 |
+| التوقيع | APK Signature Scheme v2+v3 (v1 غير مطلوب عند minSdk 24) |
+| SHA-256 | `b9850a0c363021ac00d9e1137694e87b3a1f2aab5f022d98f075e6cfd72686f1` |
+| الملف | `dist/HaqinPro-3.0.0-release.apk` |
+| شهادة التوقيع (SHA-256) | `f11bb290efba0c580ae1322399f95cb25f6318290e8d6c65a45e9cec061c5df5` — نفس شهادة 2.9.0، فالتحديث يُثبَّت فوقه |
+| صفحة النشر | https://appteka.store/app/ac8r352814 |
+
+## العنوان
+- **عربي:** حاقن برو — استوديو الحقن والتوقيع
+- **English:** Haqin Pro — APK Injection Studio
+
+## وصف قصير (سطر واحد)
+- **عربي:** أضف دايلوك أو زراً عائماً إلى تطبيق تملكه، ثم أعد بناءه وتوقيعه وتثبيته — كل ذلك على جهازك دون إنترنت.
+- **English:** Add a dialog or floating button to an APK you own, then rebuild, sign and install it — entirely offline on your device.
+
+## التصنيف
+Tools (id 10) — «أدوات» / «Инструменты».
+
+## الوصف الكامل — عربي
+حاقن برو استوديو محلي لتعديل تطبيقات تملكها أو لديك إذن بتعديلها. تختار ملف APK، يفحصه التطبيق
+ويخبرك بما فيه، ثم تضيف دايلوك ترحيب أو زراً عائماً، ويعيد بناء الحزمة وتوقيعها وتثبيتها.
+
+ماذا يفعل فعلاً:
+• تحليل قبل أي تعديل: الحزمة، الإصدار، min/target SDK، ملفات dex وعدد الدوال، المعماريات، الصلاحيات،
+  وكل Activities مع تمييز الـ Launcher.
+• كاشف عوائق: حمايات معروفة، حزمة مقسّمة، مساحة غير كافية — تحذير واضح قبل البدء لا فشل صامت.
+• حقن دايلوك: عند فتح شاشة محددة أو عند فتح التطبيق أو عند الخروج، وبشروط (كل مرة، أول مرة، كل N مرات،
+  مرة لكل إصدار، بعد تأخير). عنوان ونص وألوان وحتى ثلاثة أزرار بإجراءات: رابط، تيليجرام، واتساب، مشاركة،
+  تقييم، شاشة محددة، إغلاق.
+• حقن زر عائم قابل للسحب يتذكر موضعه، أو عنصر قائمة.
+• معاينة حية مطابقة للنتيجة قبل البناء.
+• بناء وتوقيع محليان: إعادة تغليف، محاذاة، توقيع v1+v2+v3، ثم فحص الحزمة الناتجة وإثبات وجود الحقن فيها.
+• تثبيت مع رسالة مفهومة وحل لكل رمز فشل (تعارض توقيع، مساحة، ABI، SDK…).
+• استئناف: إذا فشل التوقيع لا يُعاد البناء من الصفر.
+• اختبار سريع: نسخة تجريبية موقّعة تُفحص قبل التسليم النهائي.
+• سجل كامل لكل مرحلة قابل للنسخ، وتقرير مشكلة يُصدَّر ملفاً دون أي بيانات شخصية.
+
+الخصوصية: لا إنترنت مطلوب، لا تحليلات، لا تتبع، لا جمع بيانات. كل المعالجة على جهازك، وملفات المشاريع
+تُحذف عند انتهاء المهمة أو بطلب منك.
+
+الحدود التي يجب معرفتها: يعمل على تطبيقات تملكها أو لديك إذن بتعديلها. التطبيقات المشفّرة أو التي تتحقق
+من توقيعها قد ترفض التعديل، والتطبيق يشرح ذلك مسبقاً بدل أن يفشل بصمت. لا يوفّر أي وسيلة لتجاوز تراخيص
+أو حماية.
+
+اللغات: العربية والإنجليزية والروسية والتركية، مع دعم كامل للاتجاه من اليمين إلى اليسار والوضع الداكن.
+
+## الوصف الكامل — English
+Haqin Pro is a local studio for modifying APKs you own or are permitted to modify. Pick an APK, let the
+app analyse it, add a welcome dialog or a floating button, then rebuild, sign and install the result.
+
+What it actually does:
+• Analysis before any change: package, version, min/target SDK, dex files and method counts, ABIs,
+  permissions, and every activity with the launcher marked.
+• Obstacle detector: known protections, split packages, insufficient space — a clear warning up front
+  instead of a silent failure.
+• Dialog injection: on a chosen screen, on app start, or on exit; with conditions (every time, first
+  time only, every N launches, once per version, after a delay). Title, message, colours, up to three
+  buttons with actions: open link, Telegram, WhatsApp, share, rate, specific screen, close.
+• Floating button injection: draggable and position-aware, or a menu entry.
+• Live preview that matches the real result before you build.
+• Local build and signing: repack, align, sign (v1+v2+v3), then verify the produced package and prove
+  the injection is inside it.
+• Installation with a human explanation and a fix for every failure code.
+• Resume: a signing failure does not rebuild everything from scratch.
+• Quick test: a signed trial copy, verified before the final package.
+• Full per-stage log, and a problem report exported as a file with no personal data.
+
+Privacy: no internet needed, no analytics, no tracking, no data collection. Everything runs on your
+device, and project files are removed when the job ends or on request.
+
+Known limits: it works on apps you own or may modify. Encrypted or signature-checking apps may refuse
+the change, and the app says so in advance rather than failing silently. It offers no way to bypass
+licences or protections.
+
+Languages: Arabic, English, Russian and Turkish, with full RTL and dark mode.
+
+## ترتيب الصور (من ملفات `docs/screenshots/`)
+1. `02-home.png` — الواجهة الرئيسية
+2. `08-picker.png` — اختيار التطبيق
+3. `04-studio.png` — استوديو الحقن
+4. `03-dialog-preview.png` — المعاينة الحية
+5. `06-projects.png` — المشاريع
+6. `05-settings.png` — الإعدادات
+7. `07-help.png` — المساعدة
+8. `01-consent.png` — شاشة الموافقة الأولى
+
+## ما الجديد في 3.0.0 (whats_new كما نُشر)
+
+```
+3.0.0 — A failed signing step no longer redoes the whole job: the aligned package is
+reused, so retrying with another key or password resumes in seconds instead of minutes.
+«Quick test» now builds a real trial APK and verifies it from disk before the final build
+is written; it never ships a weaker check.
+```
+
+> ملاحظة عن Appteka: كل بناء يُرفَع يُنشئ صفحة مستقلة بمُعرّف مشتق من بصمة الملف، لكن الموقع
+> يربط بناءات الحزمة نفسها تلقائياً في قائمة «versions» بعد نشر أحدثها، والقائمة العامة تُظهر
+> الأحدث فقط. الصفحة القديمة 8c3r352796 (2.9.0) تعرض «1 version available · v3.0.0».
