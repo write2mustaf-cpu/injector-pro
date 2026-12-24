@@ -243,7 +243,14 @@ class Pipeline(
 
             val planned = (plan.targets + listOfNotNull(plan.applicationTarget) +
                 plan.attachTargets + plan.menuTargets).distinct()
-            val audit = auditor.audit(signedApk, planned, plan.hookClass)
+            val audit = auditor.audit(
+                apk = signedApk,
+                targets = planned,
+                hookClass = plan.hookClass,
+                expectedPackage = plan.payloadPackage,
+                // Encrypted settings cannot be decoded here; the protection audit covers them.
+                configRequired = request.protection == ProtectionLevel.NONE,
+            )
             if (!audit.ok) {
                 logger.error("VERIFIED", audit.summaryAr())
                 throw EngineException(

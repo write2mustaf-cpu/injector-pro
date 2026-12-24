@@ -238,8 +238,54 @@ class EngineFacade(
      * Runs the same job over several projects, one after another. Each item is prepared and
      * executed through the normal pipeline, so its stages land in the project record as usual.
      */
+    /** Everything that can be judged before the queue starts, so nothing fails halfway. */
+    fun preflightBatch(requests: List<PipelineRequest>): List<PreflightIssue> {
+        val items = requests.map { request ->
+            PreflightItem(
+                projectId = request.projectId,
+                label = request.spec.name.ifBlank { request.projectId },
+                input = request.inputApk,
+                output = request.outputFile,
+                hasInjection = !request.spec.isEmpty(),
+            )
+        }
+        return BatchPreflight.check(items, usableBytes())
+    }
+
+    /**
+     * Allocatable space includes cache the system can reclaim, which `usableSpace` ignores — the
+     * difference is exactly what decides whether a large batch fits.
+     */
+    private fun usableBytes(): Long = runCatching {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val storage = context.getSystemService(android.os.storage.StorageManager::class.java)
+            storage.getAllocatableBytes(storage.getUuidForPath(workspace.root))
+        } else {
+            workspace.root.usableSpace
+        }
+    }.getOrDefault(Long.MAX_VALUE)
+
     suspend fun executeBatch(requests: List<PipelineRequest>): BatchState {
         if (requests.isEmpty()) return batch.value
+        val blocking = preflightBatch(requests).filter { it.blocking }
+        if (blocking.isNotEmpty()) {
+            blocking.forEach { logger.error("BATCH", "${it.projectId}: ${it.message}") }
+            return BatchState(
+                running = false,
+                finished = true,
+                items = requests.map { request ->
+                    val problem = blocking.firstOrNull { it.projectId == request.projectId }
+                    BatchItem(
+                        projectId = request.projectId,
+                        name = request.spec.name.ifBlank { request.projectId },
+                        status = if (problem != null) BatchStatus.FAILED else BatchStatus.QUEUED,
+                        error = problem?.let {
+                            com.haqinpro.core.error.ErrorCatalog.of(ErrorCode.INPUT_UNREADABLE, it.message)
+                        },
+                    )
+                },
+            )
+        }
         cancelFlag.set(false)
         logger.info("BATCH", "بدء دفعة من ${requests.size} مشروعاً")
         val state = batchRunner.run(requests.map { it.projectId to it.spec.name.ifBlank { it.projectId } }) { index ->

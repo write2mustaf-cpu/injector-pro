@@ -238,6 +238,7 @@
     <string name="batch_finished">Завершено: %1$s/%2$s успешно</string>
     <string name="batch_progress">Выполняется %1$s из %2$s</string>
     <string name="batch_shared_settings">Общие настройки</string>
+    <string name="batch_preflight_title">Проверка пакета перед запуском</string>
     <string name="batch_note">Настройки «%1$s» копируются во все выбранные проекты, затем они собираются по очереди.</string>
     <string name="batch_no_selection">Проекты не выбраны.</string>
     <string name="batch_view_projects">Показать проекты</string>

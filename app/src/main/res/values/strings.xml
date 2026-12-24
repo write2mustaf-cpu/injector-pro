@@ -244,6 +244,7 @@
     <string name="batch_finished">انتهت: %1$s/%2$s ناجح</string>
     <string name="batch_progress">جارٍ %1$s من %2$s</string>
     <string name="batch_shared_settings">إعدادات مشتركة</string>
+    <string name="batch_preflight_title">فحص الدفعة قبل البدء</string>
     <string name="batch_note">تُنسخ إعدادات «%1$s» على كل المشاريع المحددة ثم تُبنى بالتتابع.</string>
     <string name="batch_no_selection">لم تُحدد مشاريع.</string>
     <string name="batch_view_projects">عرض المشاريع</string>

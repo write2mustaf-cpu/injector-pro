@@ -238,6 +238,7 @@
     <string name="batch_finished">Finished: %1$s/%2$s succeeded</string>
     <string name="batch_progress">Running %1$s of %2$s</string>
     <string name="batch_shared_settings">Shared settings</string>
+    <string name="batch_preflight_title">Batch check before starting</string>
     <string name="batch_note">The settings of “%1$s” are copied to every selected project, then they are built one after another.</string>
     <string name="batch_no_selection">No projects selected.</string>
     <string name="batch_view_projects">View projects</string>

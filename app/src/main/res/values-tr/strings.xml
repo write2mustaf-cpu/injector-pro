@@ -238,6 +238,7 @@
     <string name="batch_finished">Bitti: %1$s/%2$s başarılı</string>
     <string name="batch_progress">%1$s / %2$s çalışıyor</string>
     <string name="batch_shared_settings">Ortak ayarlar</string>
+    <string name="batch_preflight_title">Başlamadan önce toplu denetim</string>
     <string name="batch_note">«%1$s» ayarları seçilen tüm projelere kopyalanır, sonra sırayla derlenir.</string>
     <string name="batch_no_selection">Proje seçilmedi.</string>
     <string name="batch_view_projects">Projeleri gör</string>

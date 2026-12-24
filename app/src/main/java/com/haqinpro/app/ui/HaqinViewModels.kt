@@ -611,6 +611,7 @@ class BatchViewModel @Inject constructor(
         val template: ProjectEntity? = null,
         val projects: List<ProjectEntity> = emptyList(),
         val error: ErrorInfo? = null,
+        val preflight: List<com.haqinpro.app.engine.PreflightIssue> = emptyList(),
     )
 
     val batch: StateFlow<BatchState> = facade.batch
@@ -660,6 +661,15 @@ class BatchViewModel @Inject constructor(
                         quickTest = settingsValue.quickTest,
                         keepWorkspace = settingsValue.keepWorkspace,
                     )
+                }
+                val issues = facade.preflightBatch(requests)
+                _state.value = _state.value.copy(preflight = issues)
+                val blocking = issues.firstOrNull { it.blocking }
+                if (blocking != null) {
+                    _state.value = _state.value.copy(
+                        error = ErrorCatalog.of(ErrorCode.INPUT_UNREADABLE, blocking.message),
+                    )
+                    return@launch
                 }
                 facade.executeBatch(requests)
             } catch (error: Throwable) {

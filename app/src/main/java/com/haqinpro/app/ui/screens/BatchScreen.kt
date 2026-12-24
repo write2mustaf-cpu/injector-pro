@@ -103,6 +103,28 @@ fun BatchScreen(
                 }
             }
 
+            if (state.preflight.isNotEmpty()) {
+                Spacer(Modifier.height(Space.md))
+                HaqinCard {
+                    Text(
+                        stringResource(R.string.batch_preflight_title),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    state.preflight.forEach { issue ->
+                        Spacer(Modifier.height(Space.xxs))
+                        Text(
+                            issue.message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (issue.blocking) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                }
+            }
+
             if (state.error != null) {
                 Spacer(Modifier.height(Space.md))
                 ErrorPanel(
