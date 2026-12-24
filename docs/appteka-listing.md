@@ -116,28 +116,35 @@ is written; it never ships a weaker check.
 
 ## واجهة النشر (REST) — كما جُرّبت فعلياً على 3.0.1
 
-المصادقة بالبريد: `POST https://appteka.store/api/auth/request` (multipart `email` + ترويسة `X-Device-ID`)
-يعيد `request_id`، ثم `POST /api/auth/verify` (multipart `request_id`, `code`) يعيد `apt_sessid`
-ككوكي (HttpOnly). كل الطلبات التالية تحتاج هذا الكوكي.
+المصادقة: `POST https://appteka.store/api/auth/request` (multipart `email` + ترويسة `X-Device-ID`) يعيد
+`request_id`، ثم `POST /api/auth/verify` (multipart `request_id`, `code`) يضبط كوكي `apt_sessid` (HttpOnly).
+الرمز 6 أرقام، صالح 5 دقائق، ويمكن استعماله أكثر من مرة خلال صلاحيته.
 
 | الخطوة | الطلب | الحقول |
 |---|---|---|
-| رفع الحزمة | `POST /api/1/app/upload` | `apk_file` (إلزامي)، `icon_file` (إلزامي، PNG) |
-| بيانات الصفحة | `POST /api/1/app/meta` | `app_id`, `description`, `whats_new`, `category`, `origin` |
-| قراءة الحالة | `GET /api/1/app/info?app_id=…` | — (`file_status`: 0 = منشور، -2 = في المراجعة) |
-| حالة بلا جلسة | `GET /api/1/app/info?app_id=…` | يعيد 404 مع `moved_to` = الصفحة القانونية |
+| رفع الحزمة | `POST /api/1/app/upload` | `apk_file` (إلزامي) و`icon_file` (إلزامي، PNG) |
+| كتابة بيانات الصفحة | `POST /api/1/app/meta` | `app_id`, `description`, `whats_new`, `category`, `origin`, `source_url` |
+| قراءة الحالة | `GET /api/1/app/info?app_id=…` | يعيد `info` + `meta` + `versions` + `capabilities` |
 
-`POST /api/1/app/info` ليس للتعديل: يعيد بيانات الحزمة ويتجاهل أي حقول إضافية، و`description` لا يُحفظ
-عبره. الاسم الصحيح للحقل هو `description` وليس `desc_both`.
-رفع لقطات الشاشة لم يُحلّ بعد: `POST /api/1/screenshot/upload` موجود لكنه يعيد `scr_ids: []` لكل أسماء
-الحقول المجرّبة، فتُضاف اللقطات من واجهة تطبيق Appteka على الهاتف.
+تفاصيل مهمة:
+- أسماء الحقول ليست تخمينية: أي اسم آخر يعيد `Error receiving file`، وبلا كوكي يعيد 404/403.
+- `POST /api/1/app/meta` **يستبدل** البيانات كلها: أي حقل لا ترسله يُمسح. أرسل الحقول كاملة في كل مرة.
+- استعمل `curl --form-string` لا `-F`: علامة `;` داخل النص تجعل `-F` يقطع القيمة عندها.
+- `POST /api/1/app/info` للقراءة فقط ويتجاهل الحقول الإضافية؛ `desc_both` غير معروف لدى الخادم.
+- `file_status`: `0` منشور، `-2` في المراجعة، `-3` مراجعة بعد تعديل. المراجعة آلية/سريعة، وأي تعديل على
+  `meta` يعيد الإدخال إلى المراجعة ثم يعود `0` خلال ثوان.
+- رفع لقطات الشاشة لم يُحلّ: `POST /api/1/screenshot/upload` موجود لكنه يعيد `scr_ids: []` مع كل أسماء
+  الحقول المجرّبة، فتُضاف اللقطات من تطبيق Appteka على الهاتف.
+- صفحة الحزمة الجديدة تصبح عامة فور `file_status = 0` حتى قبل أن تصبح هي «الأحدث» في الصفحة القانونية.
 
 ## حالة 3.0.1 على المتجر
 
 | الحقل | القيمة |
 |---|---|
 | `app_id` | `861r352879` |
-| الرابط | https://appteka.store/app/861r352879 |
-| SHA-1 للحزمة المرفوعة | `8617563d3d72d52fd7b719d2ee57e7fdeac72701` |
-| الوصف والجديد والتصنيف | محفوظة عبر `/api/1/app/meta` |
-| الحالة | `file_status = -2` — في انتظار مراجعة المتجر (النشر يدوي بعد المراجعة) |
+| الرابط العام | https://appteka.store/app/861r352879 — «Download حاقن برو APK v3.0.1» |
+| حجم الملف المخزَّن | 4,218,566 بايت (مطابق للملف المحلي) |
+| SHA-1 للحزمة | `8617563d3d72d52fd7b719d2ee57e7fdeac72701` |
+| الوصف / الجديد / التصنيف | محفوظة (الوصف 1850 حرفاً، التصنيف 10 Tools، origin own) |
+| الحالة | `file_status = 0` — منشور، و3.0.1 مذكور في قائمة `versions` للصفحة القانونية |
+| ملاحظة | الصفحة القانونية `ac8r352814` ما زالت تعرض 3.0.0 كأحدث حتى يرقّيها المتجر |
