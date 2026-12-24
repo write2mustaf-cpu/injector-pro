@@ -5,10 +5,10 @@
 |---|---|
 | الحزمة | `com.haqinpro.app` |
 | الإصدار | 3.0.1 (versionCode 27) |
-| الحجم | 4.0 MB (4,218,564 بايت) |
+| الحجم | 4.0 MB (4,218,566 بايت) |
 | minSdk / targetSdk | 24 / 35 |
 | التوقيع | APK Signature Scheme v2+v3 (v1 غير مطلوب عند minSdk 24) |
-| SHA-256 | `368abcd2a4e644d15af617f309c5143e3f4eae47f3e8cd95e6c1ad2cf0240503` |
+| SHA-256 | `f9cd971e3c5f540c760b18ac4d68b2cc9bcef0fa63dde473b999625a805b12e8` |
 | الملف | `dist/HaqinPro-3.0.1-release.apk` |
 | شهادة التوقيع (SHA-256) | `f11bb290efba0c580ae1322399f95cb25f6318290e8d6c65a45e9cec061c5df5` — نفس شهادة 3.0.0 و2.9.0، فالتحديث يُثبَّت فوقه |
 | صفحة النشر | https://appteka.store/app/ac8r352814 |

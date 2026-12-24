@@ -47,7 +47,7 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-3.0.1-release.apk`](dist/HaqinPro-3.0.1-release.apk) | 3.0.1 (27) | 4.0 م.ب | `368abcd2a4e644d15af617f309c5143e3f4eae47f3e8cd95e6c1ad2cf0240503` | **المفضّل** — R8، موقّع v2+v3 |
+| [`HaqinPro-3.0.1-release.apk`](dist/HaqinPro-3.0.1-release.apk) | 3.0.1 (27) | 4.0 م.ب | `f9cd971e3c5f540c760b18ac4d68b2cc9bcef0fa63dde473b999625a805b12e8` | **المفضّل** — R8، موقّع v2+v3 |
 | [`HaqinPro-3.0.0-release.apk`](dist/HaqinPro-3.0.0-release.apk) | 3.0.0 (26) | 4.0 م.ب | `b9850a0c363021ac00d9e1137694e87b3a1f2aab5f022d98f075e6cfd72686f1` | إصدار سابق |
 | [`HaqinPro-2.9.0-debug.apk`](dist/HaqinPro-2.9.0-debug.apk) | 2.9.0 (25) | 23.9 م.ب | `3c5f19405c183f973df576f85a5c589a0b1bb4816157b860e24b2c4d34943d23` | إصدار سابق، بلا تصغير — للتشخيص |
 
@@ -57,7 +57,7 @@
 
 ```bash
 sha256sum HaqinPro-3.0.1-release.apk
-# 368abcd2a4e644d15af617f309c5143e3f4eae47f3e8cd95e6c1ad2cf0240503
+# f9cd971e3c5f540c760b18ac4d68b2cc9bcef0fa63dde473b999625a805b12e8
 ```
 
 > الحزمة موقّعة بـ **v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر. وتحمل أيضاً توقيع JAR (v1)
