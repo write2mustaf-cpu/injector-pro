@@ -1,146 +1,140 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>حاقن برو — التحميل</title>
+<title>حاقن برو — 3.2.1</title>
 <style>
   :root{
-    --cream:#FBF6EC; --surface:#FFFFFF; --ink:#2B2118; --muted:#7A6A5B;
-    --primary:#D9733B; --primary2:#E9955C; --olive:#6E8B4A; --line:#EDE3D2;
+    --bg:#FBF6EC; --surface:#FFFFFF; --ink:#2B2118; --muted:#7A6A5A;
+    --primary:#D9733B; --radius:24px;
   }
   *{box-sizing:border-box}
   body{
-    margin:0; background:
-      radial-gradient(900px 420px at 85% -10%, #F6E7D2 0%, transparent 60%),
-      radial-gradient(700px 380px at 0% 0%, #F3EADB 0%, transparent 55%),
-      var(--cream);
-    color:var(--ink); font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,system-ui,sans-serif;
-    line-height:1.7; -webkit-font-smoothing:antialiased;
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"IBM Plex Sans Arabic","Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.7;
   }
-  .wrap{max-width:860px; margin:0 auto; padding:40px 20px 72px}
-  header{display:flex; align-items:center; gap:14px; margin-bottom:34px}
+  .wrap{max-width:880px;margin:0 auto;padding:48px 20px 80px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:8px}
   .logo{
-    width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;
-    background:linear-gradient(135deg,var(--primary),var(--primary2)); color:#fff;
-    box-shadow:0 10px 24px rgba(217,115,59,.28);
+    width:52px;height:52px;border-radius:18px;
+    background:linear-gradient(135deg,#E88A52,#D9733B);
+    display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px;
   }
-  h1{font-size:30px;margin:0;font-weight:800;letter-spacing:-.3px}
-  .sub{color:var(--muted);font-size:14px;margin-top:2px}
-  .hero{
-    background:var(--surface); border:1px solid var(--line); border-radius:24px;
-    padding:26px 24px; box-shadow:0 18px 40px rgba(43,33,24,.06); margin-bottom:26px;
-  }
-  .hero p{margin:0 0 18px; color:#4A3D31}
-  .btn{
-    display:inline-flex; align-items:center; justify-content:center; gap:10px;
-    height:52px; padding:0 26px; border-radius:999px; text-decoration:none; font-weight:700;
-    color:#fff; background:linear-gradient(135deg,var(--primary),var(--primary2));
-    box-shadow:0 12px 26px rgba(217,115,59,.30); transition:transform .15s ease, box-shadow .15s ease;
-  }
-  .btn:hover{transform:translateY(-2px); box-shadow:0 16px 30px rgba(217,115,59,.36)}
-  .btn.ghost{
-    background:#fff; color:var(--ink); border:1px solid var(--line); box-shadow:none;
-  }
+  h1{font-size:clamp(28px,5vw,40px);margin:18px 0 6px;letter-spacing:-.5px}
+  .lede{color:var(--muted);margin:0 0 28px;font-size:18px}
   .card{
-    background:var(--surface); border:1px solid var(--line); border-radius:24px;
-    padding:22px 22px 20px; box-shadow:0 12px 30px rgba(43,33,24,.05); margin-bottom:18px;
+    background:var(--surface);border-radius:var(--radius);padding:22px;
+    box-shadow:0 2px 18px rgba(43,33,24,.06);margin-bottom:16px;
   }
-  .card h2{font-size:19px;margin:0 0 4px; font-weight:800}
-  .meta{color:var(--muted); font-size:13px; margin-bottom:16px}
-  .row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
-  .badge{
-    font-size:12px; padding:5px 12px; border-radius:999px; background:#F3EDE2; color:#6B5A49;
-    border:1px solid var(--line);
+  .card h2{font-size:20px;margin:0 0 4px}
+  .meta{color:var(--muted);font-size:14px;margin:0 0 16px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    height:52px;padding:0 26px;border-radius:999px;text-decoration:none;
+    background:linear-gradient(135deg,#E88A52,#D9733B);color:#fff;font-weight:600;
+    transition:transform .15s ease,box-shadow .15s ease;
+    box-shadow:0 6px 18px rgba(217,115,59,.28);
   }
-  .badge.ok{background:#EEF4E6; color:#4F6B2F; border-color:#DCE8CC}
-  code{
-    display:block; font-size:12px; word-break:break-all; color:#6B5A49; background:#FAF5EC;
-    border:1px dashed var(--line); border-radius:12px; padding:10px 12px; margin-top:12px;
-    font-family:ui-monospace,Menlo,Consolas,monospace; direction:ltr; text-align:left;
-  }
-  ol{padding-inline-start:20px; margin:8px 0 0}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(217,115,59,.34)}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid rgba(43,33,24,.18);box-shadow:none}
+  .row{display:flex;flex-wrap:wrap;gap:10px}
+  ol{padding-inline-start:22px;margin:12px 0 0}
   li{margin-bottom:6px}
-  footer{color:var(--muted); font-size:12.5px; text-align:center; margin-top:34px}
+  .pill{
+    display:inline-block;font-size:13px;padding:2px 12px;border-radius:999px;
+    background:#EEF0DF;color:#4A5A22;margin-inline-start:8px;
+  }
+  .note{font-size:14px;color:var(--muted)}
+  footer{margin-top:36px;color:var(--muted);font-size:14px;text-align:center}
+  code{background:#F3EADB;padding:2px 6px;border-radius:8px;font-size:13px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="logo">◆</div>
+    <div class="logo">ح</div>
     <div>
-      <h1>حاقن برو</h1>
-      <div class="sub">Haqin Pro · 2.7.0 · استوديو حقن متقدّم (تعديل دفعة + تثبيت صامت + ثلاثة مواضع للزر)</div>
+      <strong style="font-size:18px">حاقن برو</strong><br>
+      <span class="note">استوديو حقن وتعديل تطبيقات أندرويد — يعمل دون إنترنت</span>
     </div>
   </header>
 
-  <section class="hero">
-    <div style="background:#EEF4E6;border:1px solid #DCE8CC;color:#4F6B2F;border-radius:16px;padding:12px 16px;margin-bottom:16px;font-size:14px">
-      <strong>تحديث 2.7.0:</strong> لا زر يفشل بصمت — مشاركة الحزمة كانت قد تُسقط التطبيق (استدعاء المزوّد خارج الحماية) وتفشل بلا رسالة، والآن لكل نتيجة جملة عربية مع حل؛ ومشاركة السجل تُبلّغ عن فشلها؛ و«مسح السجل» صار يطلب تأكيداً قبل محو أهم أثر للتشخيص. <strong>سابقاً 2.6.0:</strong> الاستوديو لمنطقته فقط — حُذف منه قسم الإعدادات، ومخططات التوقيع لم تبقَ مفاتيح تبديل فيه بل سطر للقراءة فقط ينقلك إلى الإعدادات، مع اختبار يمنع عودة أي إعداد عام إلى شاشة الحقن، وإصلاح استعادة النسخة الأصلية التي كانت تنسخ مئات الميغابايت على الخيط الرئيسي. <strong>سابقاً 2.5.0:</strong> مفاتيح التوقيع لم تعد تُستبدل صامتة: كل مفتاح في ملفه الخاص (كان المفتاح الثاني يمحو الأول ويُعطّل تحديث كل حزمة وُقّعت به)، ولا تبقى نسخة المفتاح المستورد في الكاش، والعملية على خيط خلفي، وكلمة مرور خاطئة تُشخَّص صحيحاً، وحقول كلمة المرور صارت مقنَّعة. <strong>سابقاً 2.4.0:</strong> التشخيص صار بلا أثر: كل فحص ينظّف مجلده المؤقت ونسخته، وفشل الفحص يظهر بعنوان عربي وحل، مع زر <strong>حفظ التقرير</strong> ليصدر تقريراً نصياً كاملاً يضم كل ملاحظة وحلّها. <strong>سابقاً 2.3.0:</strong> محاولة استيراد فاشلة لم تعد تُبقي نسخة APK يتيمة في مساحة التطبيق، وشاشة المشاريع تكشف «بقايا المحاولات الفاشلة» بعددها وحجمها مع زر تنظيف، مع رسائل Snackbar تؤكد كل حذف أو تنظيف. <strong>سابقاً 2.2.0:</strong> حذف المشاريع وتنظيف الملفات المؤقتة انتقل إلى IO (لا تجميد للواجهة)، وحساب المساحة صار يجمع الملفات فقط بعد أن كان يضخّمها بمجلدات inode، وبطاقة «المساحة المستخدمة» في شاشة المشاريع، واستيراد القوالب لم يعد يضاعف المكرّر ولا يبتلع سبب الفشل، وزر «استعادة القوالب المدمجة». <strong>سابقاً 2.1.0:</strong> بحث داخل الإعدادات بكلمات عربية وإنجليزية، ونسخة احتياطية JSON قابلة للتصدير والاستيراد (استيراد جزئي يرفض الملفات التالفة برسالة عربية)، ومخططات التوقيع v1/v2/v3 صارت مرئية، وإصلاح خطأ استيراد المفاتيح الذي كان يستخدم كلمة مرور ثابتة، و«فتح التطبيق» لم يعد يدّعي النجاح حين لا يكون التطبيق مثبتاً، وبطاقة خطأ التثبيت تعرض الكود والحل مع زر إعادة المحاولة. <strong>سابقاً 2.0.0:</strong> شاشة البناء لم تعد تكذب: لكل خطوة خمس حالات صريحة (بانتظار/جارٍ/تم/فشل/لم يُنفَّذ) ولا خطوة تُنفَّذ أو تُعلَّم بعد فشل سابقة، والتحقق لا يُستنتج إلا من نجاح كامل. الاستوديو صار أقساماً قابلة للطيّ بملخصات حيّة، وزر «ابنِ الآن» يرفض البناء بوجود مشكلة مانعة ويقودك إليها. <strong>سابقاً 1.7.0:</strong> أصل Kotlin مصغّر بـ R8 يثبت أن الحقن يُدخل تعليمة واحدة ويُبقي جسم <code>onCreate</code> كما هو، مع أصل R8 مموّه سابق. <strong>سابقاً 1.6.0:</strong> أصل R8 مموّه حقيقي يثبت أن الحقن يتبع سلسلة الوراثة الفعلية (`invoke-super La;->onCreate`) لا الأسماء، مع مكتبات ELF وأجزاء aapt2 حقيقية. <strong>سابقاً 1.5.0:</strong> زر «تقرير مشكلة» يصدّر ملفاً منقّحاً من المسارات وعناوين البريد والشبكة بلا أي إرسال، وسلسلة بدائل تلقائية في التغليف (إعادة ترميز كامل) عند فشل النسخ المباشر. <strong>سابقاً 1.4.0:</strong> الحزم المقسّمة تُرفض برسالة واضحة وأمر bundletool جاهز بدل إنتاج حزمة لا تُثبَّت، والمكتبات الأصلية تُحفظ STORED ومحاذاة 4KB/16KB ومُختبَرة على مكتبات ELF حقيقية. <strong>سابقاً 1.3.0:</strong> موضع ثالث للزر — عنصر في قائمة النقاط الثلاث يُحقن في <code>onCreateOptionsMenu</code> (يُنشئها إن غابت أو يحقن داخلها إن وُجدت)، إلى جانب الزر العائم وزر الواجهة، مع تعديل دفعة وتثبيت صامت.
-    </div>
-    <p><strong>حاقن برو</strong> — أداة أندرويد محلية لحقن دايلوك أو زر عائم في تطبيق تملكه، مع إعادة البناء والتوقيع والتحقق والتثبيت. كل المعالجة على الجهاز، بلا إنترنت.</p>
-    <div class="row">
-      <a class="btn" href="dist/HaqinPro-2.7.0-release.apk" download>⬇ تحميل التطبيق (3.6MB)</a>
-      <a class="btn ghost" href="dist/HaqinPro-2.7.0-debug.apk" download>نسخة debug (23.0MB)</a>
-      <a class="btn ghost" href="https://github.com/write2mustaf-cpu/injector-pro">المستودع على GitHub</a>
-      <a class="btn ghost" href="https://github.com/write2mustaf-cpu/injector-pro/releases/latest">أحدث إصدار</a>
-    </div>
-  </section>
+  <h1>نسخة تجريبية جاهزة للتثبيت</h1>
+  <p class="lede">ملفات APK مبنية من هذه المساحة الآن. التثبيت مباشر من المتصفح على جهاز أندرويد.</p>
 
   <div class="card">
-    <h2>حاقن برو 2.7.0 — نسخة الإصدار</h2>
-    <div class="meta">الحزمة: com.haqinpro.app · minSdk 24 · targetSdk 35 · R8 · موقّع v1+v2+v3</div>
+    <h2>حاقن برو 3.2.1 — Release <span class="pill">الأحدث</span></h2>
+    <p class="meta">3.4 ميغابايت · مصغّرة بـ R8 · سبب فشل التحقق ظاهر بالعربية · حكم بـ nonce أحادي الاستخدام</p>
     <div class="row">
-      <span class="badge ok">✔ اجتاز التحقق</span>
-      <span class="badge">3,561,945 بايت</span>
-      <span class="badge">48 اختباراً ناجحاً</span>
+      <a class="btn" href="dist/HaqinPro-3.2.1-release.apk" download>تنزيل 3.2.1</a>
+      <a class="btn ghost" href="https://appteka.store/app/861r352879" rel="noopener">الصفحة على Appteka</a>
     </div>
-    <code>sha256: 7e0b1af33b19e92a813a9c15812ef286377aad4f61a099e51098dbb088217e4e</code>
+    <p class="note" style="margin-top:12px">SHA-256: <code>850ab31a…c7f</code></p>
   </div>
 
   <div class="card">
-    <h2>حاقن برو 2.7.0 — نسخة debug</h2>
-    <div class="meta">الحزمة: com.haqinpro.app.debug · بلا تصغير · موقّع v1+v2+v3</div>
+    <h2>حاقن برو 3.2.0 — Release <span class="pill">سابق</span></h2>
+    <p class="meta">3.4 ميغابايت · مصغّرة بـ R8 · نصوص مشفّرة في dex · حكم التحقق بـ nonce أحادي الاستخدام · موقّعة v2+v3 بنفس الشهادة</p>
     <div class="row">
-      <span class="badge ok">✔ اجتاز التحقق</span>
-      <span class="badge">23,499,026 بايت</span>
-      <span class="badge">نفس الكود بلا R8</span>
+      <a class="btn" href="dist/HaqinPro-3.2.0-release.apk" download>تنزيل 3.2.0</a>
+      <a class="btn ghost" href="https://appteka.store/app/861r352879" rel="noopener">الصفحة على Appteka</a>
     </div>
-    <code>sha256: 2da824d3fb486852522e67cc2ebde46a1247c06314dca4f13ad2ac09273635bc</code>
+    <p class="note" style="margin-top:12px">SHA-256: <code>cef796f9…72cf</code></p>
   </div>
 
   <div class="card">
-    <h2>نموذج ناتج من خط المعالجة</h2>
-    <div class="meta">عيّنة تُنتَج محلياً: أُضيف dex مستقل للحمولة، وحُقن Hook.run بعد super.onCreate في MainActivity</div>
+    <h2>حاقن برو 3.1.1 — Release <span class="pill">سابق</span></h2>
+    <p class="meta">3.4 ميغابايت · مصغّرة بـ R8 · كل نصوص الكود مشفّرة داخل dex · موقّعة v2+v3 بنفس شهادة 3.0.0، فالتحديث يُثبَّت فوقها دون حذف</p>
     <div class="row">
-      <span class="badge ok">✔ apksigner: v1+v2+v3</span>
-      <span class="badge">غير مرفوعة في المستودع</span>
-      <span class="badge">تُنتَج بجهازك</span>
+      <a class="btn" href="dist/HaqinPro-3.1.1-release.apk" download>تنزيل 3.1.1</a>
+      <a class="btn ghost" href="https://appteka.store/app/861r352879" rel="noopener">الصفحة على Appteka</a>
     </div>
-    <p style="font-size:14px;color:var(--muted)">العيّنة تطبيق طرف ثالث معدّل، فلا تُنشر هنا. أنشئ نسختك من داخل التطبيق: اختر الحزمة ← الاستوديو ← «ابنِ الآن».</p>
+    <p class="note" style="margin-top:12px">SHA-256: <code>d0221ac1…4f0a</code></p>
   </div>
 
-  <div class="card">
-    <h2>طريقة التثبيت</h2>
+  <div class="card" id="steps">
+    <h2>خطوات التثبيت</h2>
     <ol>
-      <li>حمّل ملف <strong>HaqinPro</strong> وثبّته (اسمح بـ«تثبيت تطبيقات غير معروفة» لمدير الملفات).</li>
-      <li>اقبل شاشة الموافقة عند أول تشغيل — التعديل مسموح فقط لتطبيق تملكه أو لديك إذن به.</li>
-      <li>اختر التطبيق ← راجع التحليل ← اضغط «متابعة إلى الاستوديو» ← صمّم الدايلوك وأزراره ← «ابنِ الآن» ← ثبّت.</li>
-      <li>داخل الاستوديو: أزرار <strong>+ زر عادي</strong>، <strong>+ زر رابط</strong>، <strong>+ تقييم</strong>، <strong>+ مشاركة</strong>، ولكل زر قائمة إجراءات وحقل رابط.</li>
+      <li>افتح الرابط على جهاز أندرويد ثم اضغط «تنزيل APK».</li>
+      <li>إن ظهر تحذير «المصادر غير المعروفة»، اسمح للمتصفح بالتثبيت.</li>
+      <li>ثبّت التطبيق، ثم افتحه واقبل شاشة الموافقة الأولى.</li>
+      <li>من الرئيسية اختر «الاستوديو المتقدم» للوصول إلى المحرّكات الستة.</li>
+      <li>اللغة تُغيَّر من الإعدادات ← المظهر واللغة، ويُحفظ الاختيار فوراً.</li>
     </ol>
-    <div class="meta" style="margin-top:12px">
-      نسخة Musaidi المعدّلة موقّعة بمفتاح مختلف، لذلك ستحتاج حذف النسخة الأصلية أولاً (ستفقد بياناتها) — أو استخدم زر «حذف الأصلي ثم تثبيت المعدّل» داخل التطبيق.
-    </div>
+    <p class="note" style="margin-top:14px">
+      ملاحظة: نسختا Debug وRelease هنا موقّعتان بنفس مفتاح البناء، فالتحديث بينهما يعمل دون حذف. بصمة الشهادة: f11bb290…
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>ما الجديد في هذه النسخة</h2>
+    <ol>
+      <li>3.2.1 — حين يرفض خادم التحقق جهازاً، يقول التطبيق السبب بالعربية (شهادة، nonce، سلامة جهاز) بدل «FAIL» صامت.</li>
+      <li>3.2.0 — التحقق من الأجهزة صار بخطوتين: nonce يصدره الخادم ويُستهلك مرة واحدة، فرمز مسروق لا يُعاد إرساله.</li>
+      <li>3.2.0 — اختبار عميل الحكم يشغّل خادماً محلياً حقيقياً ويتحقق من التزامن بين nonce والحكم.</li>
+      <li>3.1.1 — كل نص في كود التطبيق يُشفَّر وقت البناء، فلا يظهر اسم قاعدة البيانات ولا مفاتيح الخصائص كنص صريح في dex.</li>
+      <li>3.1.1 — تثبيت شهادة خادم التحقق من البناء (-Phaqin.tlsPins)، وخادم حكم Play Integrity صار جاهزاً للتشغيل في المستودع.</li>
+      <li>3.1.1 — بوابة Lint صارت خضراء على كل الوحدات، وبوابة التحقق ترفض أي نص حساس ظاهر في الحزمة.</li>
+      <li>3.0.1 — حزمة الاستئناف تُفحص قبل استخدامها: الحجم وعدد المدخلات وسلامة الأرشيف، وتُكتب ذرّياً، فلا تصل حزمة مبتورة إلى التوقيع.</li>
+      <li>3.0.1 — بصمة الملف صارت تعتمد على المحتوى لا على الطول ووقت التعديل، ولمس الملف لم يعد يُلغي استئنافاً صالحاً.</li>
+      <li>3.0.0 — الاستئناف من المرحلة المحفوظة: فشل التوقيع لم يعد يعيد الحقن والتغليف، بل يُكمل من الحزمة المحاذاة في ثوانٍ.</li>
+      <li>3.0.0 — «الاختبار السريع» يبني نسخة تجريبية حقيقية، ويقرأها من القرص ويفحصها ويدقّقها قبل كتابة النهائية.</li>
+      <li>الفحص الجنائي: dex، مكوّنات، صلاحيات، توقيع، توافق، إشارات حماية، وتصدير تقرير.</li>
+      <li>مركز الـ manifest: تعديل ثنائي مباشر بلا aapt2، مع معاينة قبل الكتابة.</li>
+      <li>محرر dex: أصناف، smali، إزالة استدعاءات، تسجيل تشخيصي، إعادة توقيع تلقائية.</li>
+      <li>الاستنساخ: اسم حزمة جديد وأيقونة وإصدار، مع تحقق من الصيغة قبل البناء.</li>
+      <li>فحص التوقيع: v1/v2/v3 والشهادات ومقارنة موقّع التحديث.</li>
+      <li>الحماية: أربعة مستويات حقيقية وتدقيق يثبت ما تحمله الحزمة فعلاً.</li>
+      <li>تقوية 2.8.5: تشفير الإعدادات بتيار SHA-256 مع nonce (بدل XOR المتكرر)، فحص رفض أرشيفات ZIP المزيفة، وحماية من نفاد الذاكرة.</li>
+      <li>تعدد اللغات 2.9.0: العربية والإنجليزية والروسية والتركية، مع RTL كامل، واختيار اللغة من الإعدادات يُحفظ ويُطبَّق قبل أول إطار.</li>
+    </ol>
   </div>
 
   <footer>
-    <div class="row" style="justify-content:center;margin-bottom:10px">
-      <a href="https://github.com/write2mustaf-cpu/injector-pro/blob/main/README.md">README</a>
-      <a href="https://github.com/write2mustaf-cpu/injector-pro/blob/main/docs/ARCHITECTURE.md">المعمارية</a>
-      <a href="https://github.com/write2mustaf-cpu/injector-pro/blob/main/docs/BUILDING.md">البناء</a>
-      <a href="https://github.com/write2mustaf-cpu/injector-pro/blob/main/docs/FAQ.md">الأسئلة الشائعة</a>
-      <a href="https://github.com/write2mustaf-cpu/injector-pro/issues/new/choose">الإبلاغ عن مشكلة</a>
-    </div>حاقن برو · لا إنترنت · لا تحليلات · لا جمع بيانات</footer>
+    كل المعالجة محلية على الجهاز · لا تحليلات ولا تتبّع · <code>minSdk 24</code>
+  </footer>
 </div>
 </body>
 </html>
