@@ -64,7 +64,7 @@ class AttestationGatewayTest {
         val nonce = gateway.challenge()
         assertThat(nonce).isEqualTo(issuedNonce)
 
-        assertThat(gateway.verify(request(nonce!!))).isEqualTo(AttestationVerdict.PASS)
+        assertThat(gateway.verify(request(nonce!!)).verdict).isEqualTo(AttestationVerdict.PASS)
         assertThat(verifyBodies).hasSize(1)
         assertThat(verifyBodies.single()).contains("\"nonce\":\"$issuedNonce\"")
         assertThat(verifyBodies.single()).contains("\"package\":\"com.haqinpro.app\"")
@@ -79,13 +79,17 @@ class AttestationGatewayTest {
     @Test
     fun `a failed verdict request is unknown rather than a pass`() = runBlocking {
         verifyStatus = 500
-        assertThat(gateway().verify(request(issuedNonce))).isEqualTo(AttestationVerdict.UNKNOWN)
+        val result = gateway().verify(request(issuedNonce))
+        assertThat(result.verdict).isEqualTo(AttestationVerdict.UNKNOWN)
+        assertThat(result.reason).isEqualTo("http-500")
     }
 
     @Test
     fun `a malformed verdict body is unknown`() = runBlocking {
         verifyBody = "not json"
-        assertThat(gateway().verify(request(issuedNonce))).isEqualTo(AttestationVerdict.UNKNOWN)
+        val result = gateway().verify(request(issuedNonce))
+        assertThat(result.verdict).isEqualTo(AttestationVerdict.UNKNOWN)
+        assertThat(result.reason).isEqualTo("unreachable")
     }
 
     @Test
@@ -95,9 +99,25 @@ class AttestationGatewayTest {
     }
 
     @Test
-    fun `a fail verdict is passed through`() = runBlocking {
-        verifyBody = """{"verdict":"FAIL"}"""
-        assertThat(gateway().verify(request(issuedNonce))).isEqualTo(AttestationVerdict.FAIL)
+    fun `a fail verdict carries the server reason`() = runBlocking {
+        verifyBody = """{"verdict":"FAIL","reason":"certificate"}"""
+        val result = gateway().verify(request(issuedNonce))
+        assertThat(result.verdict).isEqualTo(AttestationVerdict.FAIL)
+        assertThat(result.reason).isEqualTo("certificate")
+        assertThat(AttestationReason.describe(result.reason)).contains("الشهادة")
+    }
+
+    @Test
+    fun `every documented reason has a wording`() {
+        val reasons = listOf(
+            "ok", "nonce", "nonce-echo", "certificate", "certificate-missing", "app-recognition",
+            "device-integrity", "package", "expected-package", "request-hash", "version",
+        )
+        for (reason in reasons) {
+            assertThat(AttestationReason.describe(reason)).doesNotContain("غير معروف")
+        }
+        assertThat(AttestationReason.describe("something-new")).contains("غير معروف")
+        assertThat(AttestationReason.describe(null)).contains("غير معروف")
     }
 
     @Test

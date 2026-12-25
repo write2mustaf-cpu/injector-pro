@@ -20,8 +20,16 @@ echo "sha256   $(sha256sum "$APK" | cut -d' ' -f1)"
 echo
 
 # 1. Signing schemes and certificate.
+# apksigner is a shell wrapper around java: without a JVM it fails, and reporting "unsigned"
+# afterwards would be a false alarm, so the missing toolchain is a separate exit code.
+JAVA_HOME="${JAVA_HOME:-/workspace/tools/jdk17}"
+export PATH="$JAVA_HOME/bin:$PATH"
+if ! command -v java >/dev/null 2>&1; then
+    echo "apksigner needs a JVM: no java on PATH (JAVA_HOME=$JAVA_HOME)" >&2
+    exit 2
+fi
 if [ -x "$BUILD_TOOLS/apksigner" ]; then
-    SIGN="$(JAVA_HOME="${JAVA_HOME:-/workspace/tools/jdk17}" "$BUILD_TOOLS/apksigner" verify --print-certs -v "$APK" 2>&1)"
+    SIGN="$("$BUILD_TOOLS/apksigner" verify --print-certs -v "$APK" 2>&1)"
     for scheme in v2 v3; do
         if echo "$SIGN" | grep -Eq "Verified using ${scheme} scheme.*: true"; then
             pass "signed with $scheme"
@@ -33,6 +41,13 @@ if [ -x "$BUILD_TOOLS/apksigner" ]; then
     echo "$SIGN" | grep -Eq "Verified using v1 scheme.*: true" \
         && pass "signed with v1" \
         || echo "note  v1 not applied (not needed for minSdk 24)"
+    case "$SIGN" in
+        *"Exception"*|*"not found"*)
+            echo "apksigner did not run cleanly:" >&2
+            echo "$SIGN" >&2
+            exit 2
+            ;;
+    esac
     CERT="$(echo "$SIGN" | grep -m1 'SHA-256 digest' | awk '{print $NF}')"
     [ -n "$CERT" ] && pass "certificate present" || fail "certificate missing"
 else

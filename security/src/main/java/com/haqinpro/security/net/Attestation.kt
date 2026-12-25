@@ -17,12 +17,41 @@ data class AttestationRequest(
 enum class AttestationVerdict { PASS, FAIL, UNKNOWN }
 
 /**
+ * The verdict plus the field that produced it. The server always answers with a reason
+ * (`nonce`, `certificate`, `device-integrity`, …); carrying it here is what turns "failed" into
+ * "the signing certificate does not match" on the security screen.
+ */
+data class AttestationResult(val verdict: AttestationVerdict, val reason: String? = null) {
+    companion object {
+        fun unknown(reason: String? = null) = AttestationResult(AttestationVerdict.UNKNOWN, reason)
+    }
+}
+
+/** Arabic wording for the reasons the reference server returns. */
+object AttestationReason {
+    fun describe(reason: String?): String = when (reason) {
+        "ok" -> "اجتاز كل فحوص الخادم (ok)"
+        "nonce" -> "nonce لم يصدره الخادم أو استُخدم سابقاً (nonce)"
+        "nonce-echo" -> "nonce الذي أعاده Google لا يطابق المُرسل (nonce-echo)"
+        "certificate" -> "شهادة توقيع التطبيق لا تطابق الشهادة المعروفة (certificate)"
+        "certificate-missing" -> "الرمز لا يحمل بصمة الشهادة، فلا يمكن التحقق منها (certificate-missing)"
+        "app-recognition" -> "Google لا يعرف التطبيق كنسخة منشورة (app-recognition)"
+        "device-integrity" -> "الجهاز لم يجتز فحص سلامة الأجهزة (device-integrity)"
+        "package" -> "اسم الحزمة لا يطابق الرمز (package)"
+        "expected-package" -> "الحزمة ليست المتوقعة على هذا الخادم (expected-package)"
+        "request-hash" -> "بصمة الطلب لا تطابق الـ nonce (request-hash)"
+        "version" -> "رقم إصدار التطبيق لا يطابق الرمز (version)"
+        else -> "رفض الخادم لسبب غير معروف (${reason ?: "unknown"})"
+    }
+}
+
+/**
  * The verdict comes from a server that decrypts the Play Integrity token with the Google Cloud
  * credentials; the app can never decide it alone. When no backend is configured the engine
  * reports "token obtained, verdict pending" instead of pretending the device is verified.
  */
 interface AttestationGateway {
-    suspend fun verify(request: AttestationRequest): AttestationVerdict
+    suspend fun verify(request: AttestationRequest): AttestationResult
 
     /**
      * Nonce the verdict server issued for this attempt. It has to be set on the integrity token
@@ -57,7 +86,7 @@ class HttpsAttestationGateway(
         }.getOrNull()
     }
 
-    override suspend fun verify(request: AttestationRequest): AttestationVerdict =
+    override suspend fun verify(request: AttestationRequest): AttestationResult =
         withContext(Dispatchers.IO) {
             runCatching {
                 val body = JSONObject()
@@ -74,17 +103,18 @@ class HttpsAttestationGateway(
                     connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     connection.outputStream.use { it.write(body.toByteArray()) }
                     val code = connection.responseCode
-                    if (code != 200) return@runCatching AttestationVerdict.UNKNOWN
-                    val payload = connection.inputStream.bufferedReader().use { it.readText() }
-                    when (JSONObject(payload).optString("verdict").uppercase()) {
-                        "PASS" -> AttestationVerdict.PASS
-                        "FAIL" -> AttestationVerdict.FAIL
-                        else -> AttestationVerdict.UNKNOWN
+                    if (code != 200) return@runCatching AttestationResult.unknown("http-$code")
+                    val payload = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    val reason = payload.optString("reason").takeIf { it.isNotEmpty() }
+                    when (payload.optString("verdict").uppercase()) {
+                        "PASS" -> AttestationResult(AttestationVerdict.PASS, reason)
+                        "FAIL" -> AttestationResult(AttestationVerdict.FAIL, reason)
+                        else -> AttestationResult.unknown(reason ?: "no-verdict")
                     }
                 } finally {
                     connection.disconnect()
                 }
-            }.getOrDefault(AttestationVerdict.UNKNOWN)
+            }.getOrDefault(AttestationResult.unknown("unreachable"))
         }
 
     companion object {

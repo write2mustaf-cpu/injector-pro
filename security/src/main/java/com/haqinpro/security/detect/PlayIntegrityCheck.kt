@@ -9,7 +9,9 @@ import com.haqinpro.security.model.SecurityEnvironment
 import com.haqinpro.security.model.SecurityLayer
 import com.haqinpro.security.model.ThreatId
 import com.haqinpro.security.net.AttestationGateway
+import com.haqinpro.security.net.AttestationReason
 import com.haqinpro.security.net.AttestationRequest
+import com.haqinpro.security.net.AttestationResult
 import com.haqinpro.security.net.AttestationVerdict
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -57,7 +59,7 @@ class PlayIntegrityCheck(
                     Finding(ThreatId.PLAY_INTEGRITY_UNAVAILABLE, evidence = reason),
                 )
             }
-            val verdict = gateway?.verify(
+            val result = gateway?.verify(
                 AttestationRequest(
                     token = token,
                     nonce = nonce,
@@ -65,11 +67,15 @@ class PlayIntegrityCheck(
                     versionCode = environment.versionCode,
                     requestedAt = now(),
                 ),
-            ) ?: AttestationVerdict.UNKNOWN
-            when (verdict) {
+            ) ?: AttestationResult.unknown("no-gateway")
+            when (result.verdict) {
                 AttestationVerdict.PASS -> listOf(Finding(ThreatId.PLAY_INTEGRITY_PASSED, evidence = "server-verdict"))
-                AttestationVerdict.FAIL -> listOf(Finding(ThreatId.PLAY_INTEGRITY_FAILED, evidence = "server-verdict"))
-                AttestationVerdict.UNKNOWN -> listOf(Finding(ThreatId.PLAY_INTEGRITY_TOKEN, evidence = "token-only"))
+                AttestationVerdict.FAIL -> listOf(
+                    Finding(ThreatId.PLAY_INTEGRITY_FAILED, evidence = AttestationReason.describe(result.reason)),
+                )
+                AttestationVerdict.UNKNOWN -> listOf(
+                    Finding(ThreatId.PLAY_INTEGRITY_TOKEN, evidence = result.reason ?: "token-only"),
+                )
             }
         }
 
