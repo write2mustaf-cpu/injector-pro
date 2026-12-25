@@ -1006,6 +1006,15 @@
     <string name="err_install_unknown_title">Kurulum başarısız</string>
     <string name="err_install_unknown_message">Sistem bilinmeyen bir hata kodu döndürdü.</string>
     <string name="err_install_unknown_solution">Günlüğe bakıp tekrar deneyin ya da dosyayı dosya yöneticisinden elle kurun.</string>
+    <string name="err_install_version_downgrade_title">Yüklü uygulama daha yeni</string>
+    <string name="err_install_version_downgrade_message">Paketin sürüm kodu yüklü olandan düşük olduğu için Android kurulumu reddediyor.</string>
+    <string name="err_install_version_downgrade_solution">Yüklü kopyayı kaldırıp değiştirilmiş sürümü kurun — uygulama verileri kaybolur — veya paket adını ve sürüm kodunu değiştirmek için «Klonlama»yı kullanın.</string>
+    <string name="err_install_target_sdk_too_low_title">Hedef SDK çok eski</string>
+    <string name="err_install_target_sdk_too_low_message">Android 14, targetSdk değeri 23\'ün altında olan uygulamaları kurmaz.</string>
+    <string name="err_install_target_sdk_too_low_solution">targetSdk değerini 23 veya üstüne çıkarıp yeniden derleyin ve imzalayın.</string>
+    <string name="err_install_conflict_title">Yüklü uygulamayla çakışma</string>
+    <string name="err_install_conflict_message">Bir izin, içerik sağlayıcı veya paylaşılan kitaplık başka bir uygulama tarafından kullanılıyor.</string>
+    <string name="err_install_conflict_solution">Çakışan veya özgün uygulamayı kaldırıp yeniden kurun.</string>
     <string name="err_payload_missing_title">Yük eksik</string>
     <string name="err_payload_missing_message">Paketlenmiş yük dosyası uygulamanın içinde yok.</string>
     <string name="err_payload_missing_solution">Haqin Pro\'yu sağlam bir kopyadan yeniden kurun.</string>

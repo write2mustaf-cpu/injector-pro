@@ -115,6 +115,13 @@ class ApkInstaller(private val context: Context) {
         val text = message.orEmpty()
         val code = when {
             status == PackageInstaller.STATUS_SUCCESS -> return InstallResult(true)
+            text.contains("VERSION_DOWNGRADE") -> ErrorCode.INSTALL_VERSION_DOWNGRADE
+            // Must precede the SDK_VERSION rule below: DEPRECATED_SDK_VERSION means the app targets
+            // an SDK too old for this Android, the opposite of OLDER_SDK (device too old).
+            text.contains("DEPRECATED_SDK") || text.contains("DEPRECATED_TARGET_SDK") ->
+                ErrorCode.INSTALL_TARGET_SDK_TOO_LOW
+            text.contains("DUPLICATE_PERMISSION") || text.contains("CONFLICTING_PROVIDER") ||
+                text.contains("DUPLICATE_PROVIDER") -> ErrorCode.INSTALL_CONFLICT
             text.contains("UPDATE_INCOMPATIBLE") || text.contains("ALREADY_EXISTS") ||
                 text.contains("signatures do not match") -> ErrorCode.INSTALL_SIGNATURE_MISMATCH
             text.contains("INSUFFICIENT_STORAGE") -> ErrorCode.INSTALL_INSUFFICIENT_STORAGE

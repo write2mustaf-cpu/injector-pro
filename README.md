@@ -401,12 +401,12 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 | [`lint.yml`](.github/workflows/lint.yml) | Android Lint لكل الوحدات مع `warningsAsErrors` |
 | [`quality.yml`](.github/workflows/quality.yml) | بوابة نظافة الكود: لا TODO/FIXME، لا WebView، لا استثناءات مكتومة |
 
-تُشغَّل طبقات الحماية باختبارات JVM صرفة (`:security`، 49 اختباراً) بلا محاكي ولا جهاز،
+تُشغَّل طبقات الحماية باختبارات JVM صرفة (`:security`، 57 اختباراً) بلا محاكي ولا جهاز،
 وتحقق البناء الثقيل (`tools/verify_hardening.sh`) يعمل على ملف APK الناتج في أي CI.
 | [`release.yml`](.github/workflows/release.yml) | عند وسم `v*`: يبني، يوقّع، يتحقق، ويصدر Release مع البصمة |
 
 ```bash
-./gradlew testDebugUnitTest lintDebug qualityCheck    # 390 اختباراً + Lint + بوابة المصادر
+./gradlew testDebugUnitTest lintDebug qualityCheck    # 406 اختباراً + Lint + بوابة المصادر
 ```
 
 ### ما تُختبَر عليه الأصول فعلياً

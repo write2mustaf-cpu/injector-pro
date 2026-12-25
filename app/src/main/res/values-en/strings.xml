@@ -1006,6 +1006,15 @@
     <string name="err_install_unknown_title">Install failed</string>
     <string name="err_install_unknown_message">The system returned an unknown failure code.</string>
     <string name="err_install_unknown_solution">Check the log, then retry or install the file manually from a file manager.</string>
+    <string name="err_install_version_downgrade_title">Installed app is newer</string>
+    <string name="err_install_version_downgrade_message">The bundle\'s version code is lower than the installed one, so Android refuses the install.</string>
+    <string name="err_install_version_downgrade_solution">Uninstall the installed copy and install the modified one — app data will be lost — or use Clone to change the package name and version code.</string>
+    <string name="err_install_target_sdk_too_low_title">Target SDK is too old</string>
+    <string name="err_install_target_sdk_too_low_message">Android 14 blocks apps whose targetSdk is below 23.</string>
+    <string name="err_install_target_sdk_too_low_solution">Raise targetSdk to 23 or newer, then rebuild and sign.</string>
+    <string name="err_install_conflict_title">Conflicts with an installed app</string>
+    <string name="err_install_conflict_message">A permission, content provider or shared library is already registered by another app.</string>
+    <string name="err_install_conflict_solution">Uninstall the conflicting or original app, then install again.</string>
     <string name="err_payload_missing_title">Payload missing</string>
     <string name="err_payload_missing_message">The bundled payload file is not inside the app.</string>
     <string name="err_payload_missing_solution">Reinstall Haqin Pro from an intact copy.</string>
