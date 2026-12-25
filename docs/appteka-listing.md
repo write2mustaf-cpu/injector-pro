@@ -11,7 +11,7 @@
 | SHA-256 | `42aff27e6c7b09d6d6c101793821627a353e337d4280484a313cbc1cef320f50` |
 | الملف | `dist/HaqinPro-3.2.3-release.apk` |
 | شهادة التوقيع (SHA-256) | `f11bb290efba0c580ae1322399f95cb25f6318290e8d6c65a45e9cec061c5df5` — نفس شهادة 3.0.0 و2.9.0، فالتحديث يُثبَّت فوقه |
-| صفحة النشر | https://appteka.store/app/861r352879 |
+| صفحة النشر | https://appteka.store/app/5d5r353392 |
 
 ## العنوان
 - **عربي:** حاقن برو — استوديو الحقن والتوقيع
@@ -23,6 +23,67 @@
 
 ## التصنيف
 Tools (id 10) — «أدوات» / «Инструменты».
+
+## الوصف المنشور (عربي + English) — هذا ما يُرسل إلى المتجر
+
+حاقن برو — استوديو محلي لتعديل تطبيقات تملكها: تختار ملف APK، يفحصه التطبيق ويخبرك بما فيه، ثم تضيف
+دايلوك ترحيب أو زراً عائماً، ويعيد بناء الحزمة وتوقيعها وتثبيتها. كل شيء على جهازك، دون إنترنت ودون حساب.
+
+ما يميّزه:
+• تحليل قبل التعديل: الحزمة، الإصدار، min/target SDK، ملفات dex وعدد الدوال، المعماريات، الصلاحيات،
+  وكل الشاشات مع تمييز شاشة البدء.
+• كاشف عوائق يشرح الحماية والتقسيم ونقص المساحة قبل البدء، لا بعد الفشل.
+• دايلوك قابل للتخصيص: عنوان ونص وألوان وصورة وحتى ثلاثة أزرار بإجراءات (رابط، تيليجرام، واتساب،
+  مشاركة، تقييم، شاشة محددة، إغلاق) وبشروط: كل مرة، أول مرة، كل N مرات، مرة لكل إصدار، بعد تأخير.
+• زر عائم قابل للسحب يتذكر موضعه.
+• معاينة حية مطابقة للنتيجة قبل البناء.
+• بناء وتوقيع محليان (v1+v2+v3) ثم فحص الحزمة والتأكد من وجود الحقن فيها.
+• تثبيت برسالة عربية مفهومة وحل لكل رمز فشل، وتثبيت صامت اختياري عبر Shizuku أو الجذر.
+• استئناف بعد الفشل، ونسخة احتياطية، وتراجع، وتقرير مشكلة يُصدَّر ملفاً دون بيانات شخصية.
+
+كيف تستخدمه:
+1. افتح التطبيق واقبل شاشة الموافقة (تعدّل تطبيقات تملكها أو لديك إذن بتعديلها).
+2. اختر تطبيقاً مثبتاً أو ملف APK.
+3. اقرأ التحليل والعوائق، ثم صمّم الدايلوك أو الزر في الاستوديو مع المعاينة الحية.
+4. اضغط «ابنِ» وانتظر المراحل: فك، تحليل، حقن، بناء، محاذاة، توقيع، تحقق.
+5. ثبّت النسخة الناتجة؛ وإن ظهر تعارض توقيع فالتطبيق يشرح الحل ويقترح البديل.
+
+الخصوصية: لا إنترنت، لا تحليلات، لا تتبع، لا جمع بيانات؛ ملفات المشاريع تُحذف عند انتهاء المهمة أو بطلبك.
+اللغات: العربية والإنجليزية والروسية والتركية، بواجهة RTL كاملة ووضع داكن.
+الحدود: يعمل على تطبيقات تملكها أو لديك إذن بتعديلها. التطبيقات المشفّرة أو التي تتحقق من توقيعها قد ترفض
+التعديل، والتطبيق يقول ذلك مسبقاً بدل أن يفشل بصمت، ولا يوفّر أي وسيلة لتجاوز تراخيص أو حماية.
+
+---
+Haqin Pro is a local studio for modifying APKs you own or are permitted to modify. Pick an APK, let the
+app analyse it, add a welcome dialog or a floating button, then rebuild, sign and install the result.
+
+What it actually does:
+• Analysis before any change: package, version, min/target SDK, dex files and method counts, ABIs,
+  permissions, and every activity with the launcher marked.
+• Obstacle detector: known protections, split packages, insufficient space — a clear warning up front
+  instead of a silent failure.
+• Dialog injection: on a chosen screen, on app start, or on exit; with conditions (every time, first
+  time only, every N launches, once per version, after a delay). Full styling: title, text, colours,
+  image, up to three buttons with actions (link, Telegram, WhatsApp, share, rate, open a screen, close).
+• Draggable floating button that remembers its position, or a menu item.
+• Live preview that matches the real result before you build.
+• Local build and signing (v1+v2+v3), then the package is verified and the injection is proven present.
+• Install with a plain-language reason and a fix for every failure code; optional silent install
+  through Shizuku or root.
+• Resume after a failure, automatic backup, one-tap undo, and a problem report exported as a file with
+  no personal data.
+
+How to use:
+1. Open the app and accept the one-time consent screen (you may modify apps you own or are allowed to).
+2. Pick an installed app or an APK file.
+3. Read the analysis and the warnings, then design the dialog or button in the studio with live preview.
+4. Tap Build and follow the stages: unpack, analyse, inject, build, align, sign, verify.
+5. Install the result; if the signature clashes, the app explains the fix and offers the alternative.
+
+Privacy: no internet, no analytics, no tracking, no data collection; project files are deleted when the
+job ends or on request. Languages: Arabic, English, Russian, Turkish, with full RTL and a dark theme.
+Scope: only apps you own or are permitted to modify; protected or signature-checking apps may refuse
+the change, and the app says so up front instead of failing silently.
 
 ## الوصف الكامل — عربي
 حاقن برو استوديو محلي لتعديل تطبيقات تملكها أو لديك إذن بتعديلها. تختار ملف APK، يفحصه التطبيق
@@ -152,14 +213,21 @@ is written; it never ships a weaker check.
   وتقرأ نص الصفحة من هذا الملف فلا يُعاد كتابته يدوياً.
 - صفحة الحزمة الجديدة تصبح عامة فور `file_status = 0` حتى قبل أن تصبح هي «الأحدث» في الصفحة القانونية.
 
-## حالة 3.0.1 على المتجر
+## حالة 3.2.3 على المتجر
 
 | الحقل | القيمة |
 |---|---|
-| `app_id` | `861r352879` |
-| الرابط العام | https://appteka.store/app/861r352879 — «Download حاقن برو APK v3.0.1» |
-| حجم الملف المخزَّن | 4,218,566 بايت (مطابق للملف المحلي) |
-| SHA-1 للحزمة | `8617563d3d72d52fd7b719d2ee57e7fdeac72701` |
-| الوصف / الجديد / التصنيف | محفوظة (الوصف 1850 حرفاً، التصنيف 10 Tools، origin own) |
-| الحالة | `file_status = 0` — منشور، و3.0.1 مذكور في قائمة `versions` للصفحة القانونية |
-| ملاحظة | الصفحة القانونية `ac8r352814` ما زالت تعرض 3.0.0 كأحدث حتى يرقّيها المتجر |
+| `app_id` | `5d5r353392` |
+| الرابط العام | https://appteka.store/app/5d5r353392 — «Download حاقن برو APK v3.2.3» |
+| حساب النشر | `userbl5hs9@linshi.xyz` (`user_id 605845`) — صندوق قابل للقراءة عبر https://linshi.xyz/userbl5hs9 |
+| حجم الملف المخزَّن | 3,426,779 بايت (مطابق لـ `dist/HaqinPro-3.2.3-release.apk`) |
+| الوصف / الجديد / التصنيف | الوصف 3,834 حرفاً (عربي ثم إنجليزي)، الجديد 481 حرفاً، التصنيف 10 Tools، origin own، 8 لقطات |
+| الحالة | `file_status = 0` منشور؛ أي تعديل على `meta` يعيده إلى `-3` (مراجعة بعد تعديل) ثم يعود `0` خلال ثوان |
+
+### ملاحظات الحساب (مهمة للمستقبل)
+- الحساب الأول أُنشئ على `rareflute29@tempm.email` (صندوق مؤقت ينتهي بعد ساعة، غير قابل للقراءة من خارج
+  متصفح من أنشأه)، و`mwings740@gmail.com` مرفوض لأنه مسجَّل لحساب آخر (`409 Email already taken`).
+- الحساب الحالي `userbl5hs9@linshi.xyz` قابل للقراءة برمجياً: `GET https://linshi.xyz/api/mails/<short-id>`
+  يعيد الرسائل JSON، والدخول إلى Appteka يحتاج رمزاً يُرسل إليه.
+- نقل ملكية إعلان غير ممكن: `POST /api/1/app/upload` يعيد نفس `app_id` ويبقى المالك الأول. لنقل الإعلان إلى
+  حساب آخر: `POST /api/1/app/delete` (بحساب المالك) ثم رفع جديد بالحساب الآخر، وهذا ما فُعل هنا.
