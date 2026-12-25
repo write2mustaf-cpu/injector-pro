@@ -154,7 +154,20 @@ Languages: Arabic, English, Russian and Turkish, with full RTL and dark mode.
 7. `07-help.png` — المساعدة
 8. `01-consent.png` — شاشة الموافقة الأولى
 
-## ما الجديد في 3.3.0 (whats_new كما نُشر)
+## ما الجديد في 3.4.0 (whats_new كما نُشر)
+
+```
+3.4.0 — Back handling is correct now. The first back press used to be swallowed even when no dialog
+could appear (already shown, "never again", or the screen closing), so the app neither exited nor
+showed anything; the interceptor asks first and only then swallows. On Android 13+ apps that deliver
+back through OnBackInvokedDispatcher instead of key events, the exit dialog now appears at all — it
+registers reflectively, then steps aside after the first use. Also fixed: the "when the app opens"
+delay was applied twice (5 seconds became 10), floating buttons and the exit interceptor decorated
+screens that were not targeted, and the signature check cost two binder round-trips on every resume
+(it now runs once per process). 634 tests, same signing certificate.
+```
+
+## ما الجديد في 3.3.0 (الإصدار السابق)
 
 ```
 3.3.0 — Injection now has five triggers instead of three: add "every time the screen returns" (hooked
@@ -234,13 +247,13 @@ is written; it never ships a weaker check.
   وتقرأ نص الصفحة من هذا الملف فلا يُعاد كتابته يدوياً.
 - صفحة الحزمة الجديدة تصبح عامة فور `file_status = 0` حتى قبل أن تصبح هي «الأحدث» في الصفحة القانونية.
 
-## حالة 3.3.0 على المتجر
+## حالة 3.4.0 على المتجر
 
 | الحقل | القيمة |
 |---|---|
-| `app_id` | `2f6r353452` |
-| الرابط العام | https://appteka.store/app/2f6r353452 — «Download حاقن برو APK v3.3.0» |
-| صفحة الإصدار السابق | https://appteka.store/app/5d5r353392 — 3.2.3، تبقى ضمن قائمة `versions` |
+| `app_id` | (يُسجَّل بعد الرفع) |
+| الرابط العام | يُملأ بعد النشر — 3.4.0 |
+| صفحة 3.3.0 | https://appteka.store/app/2f6r353452 — تبقى ضمن قائمة `versions` |
 | حساب النشر | `userbl5hs9@linshi.xyz` (`user_id 605845`) — صندوق قابل للقراءة عبر https://linshi.xyz/userbl5hs9 |
 | حجم الملف المخزَّن | 3,429,483 بايت (مطابق لـ `dist/HaqinPro-3.3.0-release.apk`)، `sha1 2f6d9c06…09be` |
 | الوصف / الجديد / التصنيف | الوصف 3,834 حرفاً (عربي ثم إنجليزي)، الجديد 582 حرفاً، التصنيف 10 Tools، origin own، 8 لقطات |

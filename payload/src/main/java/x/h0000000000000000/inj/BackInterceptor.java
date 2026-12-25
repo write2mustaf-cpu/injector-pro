@@ -1,6 +1,7 @@
 package x.h0000000000000000.inj;
 
 import android.app.Activity;
+import android.os.Build;
 import android.view.ActionMode;
 import android.view.KeyEvent;
 import android.view.Menu;
@@ -11,6 +12,10 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
+
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 
 /**
  * Intercepts the system back gesture so the injected dialog can be shown on exit.
@@ -23,6 +28,10 @@ final class BackInterceptor implements Window.Callback {
     private final Activity activity;
     private final Cfg cfg;
     private boolean handled;
+
+    /** Registered {@code OnBackInvokedCallback} and its dispatcher, on API 33+ only. */
+    private Object predictiveCallback;
+    private Object predictiveDispatcher;
 
     private BackInterceptor(Window.Callback delegate, Activity activity, Cfg cfg) {
         this.delegate = delegate;
@@ -37,17 +46,101 @@ final class BackInterceptor implements Window.Callback {
                 return;
             }
             Window.Callback current = window.getCallback();
+            BackInterceptor interceptor;
             if (current instanceof BackInterceptor) {
-                return;
+                interceptor = (BackInterceptor) current;
+            } else {
+                interceptor = new BackInterceptor(current, activity, cfg);
+                window.setCallback(interceptor);
             }
-            window.setCallback(new BackInterceptor(current, activity, cfg));
+            interceptor.registerPredictiveBack();
         } catch (Throwable ignored) {
             // If the window cannot be wrapped the exit dialog is simply not shown.
         }
     }
 
+    /**
+     * Android 13+ can deliver back through {@code OnBackInvokedDispatcher} without any key event,
+     * so a host targeting a recent SDK would otherwise never show the exit dialog. Registration is
+     * reflective: the payload must still load on Android 7.
+     */
+    private void registerPredictiveBack() {
+        if (Build.VERSION.SDK_INT < 33 || predictiveCallback != null) {
+            return;
+        }
+        try {
+            Object dispatcher = activity.getClass()
+                    .getMethod("getOnBackInvokedDispatcher").invoke(activity);
+            if (dispatcher == null) {
+                return;
+            }
+            final Class<?> callbackType = Class.forName("android.window.OnBackInvokedCallback");
+            Object callback = Proxy.newProxyInstance(
+                    callbackType.getClassLoader(),
+                    new Class<?>[]{callbackType},
+                    new InvocationHandler() {
+                        @Override
+                        public Object invoke(Object instance, Method method, Object[] args) {
+                            if ("onBackInvoked".equals(method.getName())) {
+                                onPredictiveBack();
+                            }
+                            return null;
+                        }
+                    });
+            Class<?> dispatcherType = Class.forName("android.window.OnBackInvokedDispatcher");
+            // PRIORITY_OVERLAY: the exit dialog is the point of the injection, so it must win over
+            // the host's default-priority callback.
+            dispatcherType.getMethod("registerOnBackInvokedCallback", int.class, callbackType)
+                    .invoke(dispatcher, 1000000, callback);
+            predictiveCallback = callback;
+            predictiveDispatcher = dispatcher;
+        } catch (Throwable ignored) {
+            Logs.swallow("BackInterceptor.predictive", ignored);
+        }
+    }
+
+    private void onPredictiveBack() {
+        boolean shown = false;
+        try {
+            shown = interceptBack();
+        } catch (Throwable ignored) {
+            Logs.swallow("BackInterceptor", ignored);
+        }
+        // At overlay priority the host never sees the gesture unless we step aside.
+        unregisterPredictiveBack();
+        if (!shown) {
+            try {
+                activity.onBackPressed();
+            } catch (Throwable ignored) {
+                Logs.swallow("BackInterceptor", ignored);
+            }
+        }
+    }
+
+    private void unregisterPredictiveBack() {
+        Object callback = predictiveCallback;
+        Object dispatcher = predictiveDispatcher;
+        predictiveCallback = null;
+        predictiveDispatcher = null;
+        if (callback == null || dispatcher == null) {
+            return;
+        }
+        try {
+            Class<?> callbackType = Class.forName("android.window.OnBackInvokedCallback");
+            Class.forName("android.window.OnBackInvokedDispatcher")
+                    .getMethod("unregisterOnBackInvokedCallback", callbackType)
+                    .invoke(dispatcher, callback);
+        } catch (Throwable ignored) {
+            Logs.swallow("BackInterceptor.predictive", ignored);
+        }
+    }
+
     private boolean interceptBack() {
         if (handled) {
+            return false;
+        }
+        // Swallowing a press that shows nothing leaves the user pressing back on a dead screen.
+        if (activity.isFinishing() || !DialogController.canShow(activity, cfg, 0)) {
             return false;
         }
         handled = true;

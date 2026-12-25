@@ -63,6 +63,20 @@ final class Store {
         if (Schedule.EVERY_N.equals(dialog.frequency)) {
             p.edit().putInt(KEY_ATTEMPT, attempts).apply();
         }
+        return decide(p, dialog, versionCode, attempts);
+    }
+
+    /**
+     * The same answer as {@link #shouldShow} without touching the counter, for callers that ask
+     * before deciding to act (the exit interceptor). Asking twice must not skip a scheduled show.
+     */
+    static boolean peekShouldShow(Context context, Cfg.Dialog dialog, long versionCode) {
+        SharedPreferences p = prefs(context);
+        return decide(p, dialog, versionCode, p.getInt(KEY_ATTEMPT, 0) + 1);
+    }
+
+    private static boolean decide(SharedPreferences p, Cfg.Dialog dialog, long versionCode,
+                                  int attempts) {
         return Schedule.shouldShow(
                 dialog.frequency,
                 dialog.everyN,

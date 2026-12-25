@@ -5,8 +5,6 @@ import android.app.Application;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 
 import java.util.Collections;
 import java.util.Map;
@@ -88,7 +86,7 @@ public final class Hook {
                 return;
             }
             Cfg cfg = load(activity);
-            if (cfg == null) {
+            if (cfg == null || !Triggers.isTargeted(cfg, activity.getClass().getName())) {
                 return;
             }
             attachOnly(activity, cfg);
@@ -118,7 +116,9 @@ public final class Hook {
                         @Override
                         public void onActivityCreated(Activity activity, Bundle state) {
                             try {
-                                attachOnly(activity, cfg);
+                                if (Triggers.isTargeted(cfg, activity.getClass().getName())) {
+                                    attachOnly(activity, cfg);
+                                }
                             } catch (Throwable ignored) {
                                 Logs.swallow("Hook", ignored);
                             }
@@ -154,6 +154,9 @@ public final class Hook {
                                 if (cfg.dialog == null) {
                                     return;
                                 }
+                                if (!Triggers.isTargeted(cfg, activity.getClass().getName())) {
+                                    return;
+                                }
                                 if (cfg.onBackground && returning) {
                                     DialogController.show(activity, cfg, false);
                                     return;
@@ -164,18 +167,9 @@ public final class Hook {
                                 }
                                 if (!appOpenHandled && cfg.onOpen) {
                                     appOpenHandled = true;
-                                    final Activity target = activity;
-                                    new Handler(Looper.getMainLooper()).postDelayed(
-                                            new Runnable() {
-                                                @Override
-                                                public void run() {
-                                                    try {
-                                                        DialogController.show(target, cfg, false);
-                                                    } catch (Throwable ignored) {
-                                                        Logs.swallow("Hook", ignored);
-                                                    }
-                                                }
-                                            }, Math.max(0, cfg.dialog.delaySeconds) * 1000L);
+                                    // DialogController owns the configured delay; waiting here
+                                    // first made the dialog arrive after delay * delay seconds.
+                                    DialogController.show(activity, cfg, false);
                                     return;
                                 }
                                 // Plain OPEN trigger at app level: one dialog per screen, which
@@ -196,6 +190,7 @@ public final class Hook {
 
                         @Override
                         public void onActivityDestroyed(Activity activity) {
+                            DialogController.cancel(activity);
                         }
                     });
         } catch (Throwable ignored) {
@@ -207,13 +202,12 @@ public final class Hook {
         if (cfg == null) {
             return;
         }
-        boolean targeted = cfg.targets.isEmpty() || cfg.targets.contains(activity.getClass().getName());
         LockController.arm(activity, cfg);
         LockController.show(activity, cfg);
-        attachOnly(activity, cfg);
-        if (!targeted) {
+        if (!Triggers.isTargeted(cfg, activity.getClass().getName())) {
             return;
         }
+        attachOnly(activity, cfg);
         if (cfg.page != null && cfg.page.openOnLaunch) {
             PageController.open(activity, cfg);
         }
@@ -326,8 +320,26 @@ public final class Hook {
         }
     }
 
+    /** 0 = not checked yet, 1 = verified, 2 = mismatch. A signature cannot change in-process. */
+    private static volatile int signatureState;
+
     /** True when the host signature matches the digest recorded at build time. */
     private static boolean signatureMatches(Context context) {
+        int known = signatureState;
+        if (known != 0) {
+            return known == 1;
+        }
+        synchronized (Hook.class) {
+            if (signatureState != 0) {
+                return signatureState == 1;
+            }
+            signatureState = verifySignature(context) ? 1 : 2;
+            return signatureState == 1;
+        }
+    }
+
+    /** Runs at most once per process: two PackageManager round-trips per onResume is waste. */
+    private static boolean verifySignature(Context context) {
         try {
             ApplicationInfo info = context.getPackageManager()
                     .getApplicationInfo(context.getPackageName(), 128);
@@ -359,6 +371,8 @@ public final class Hook {
         }
     }
 
+    private static volatile int loadFailures;
+
     private static Cfg load(Context context) {
         if (configLoaded) {
             return cachedConfig;
@@ -367,25 +381,38 @@ public final class Hook {
             if (configLoaded) {
                 return cachedConfig;
             }
-            configLoaded = true;
-            try {
-                String pkg = packageName();
-                ApplicationInfo info = context.getPackageManager()
-                        .getApplicationInfo(context.getPackageName(), 128);
-                if (info.metaData != null) {
-                    String json = info.metaData.getString(pkg + ".CONFIG");
-                    if (json != null && json.length() > 0) {
-                        String plain = decodeConfig(json);
-                        if (plain != null) {
-                            cachedConfig = Cfg.parse(plain);
-                        }
-                    }
-                }
-            } catch (Throwable ignored) {
-                cachedConfig = null;
+            Cfg parsed = readConfig(context);
+            if (parsed != null) {
+                cachedConfig = parsed;
+                configLoaded = true;
+            } else if (++loadFailures >= 3) {
+                // Three failures in a row: stop asking on every lifecycle event instead of
+                // paying a package-manager lookup forever. One early failure (a context that is
+                // not ready yet) no longer disables the payload for the whole process.
+                configLoaded = true;
             }
             return cachedConfig;
         }
+    }
+
+    private static Cfg readConfig(Context context) {
+        try {
+            String pkg = packageName();
+            ApplicationInfo info = context.getPackageManager()
+                    .getApplicationInfo(context.getPackageName(), 128);
+            if (info.metaData != null) {
+                String json = info.metaData.getString(pkg + ".CONFIG");
+                if (json != null && json.length() > 0) {
+                    String plain = decodeConfig(json);
+                    if (plain != null) {
+                        return Cfg.parse(plain);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            Logs.swallow("Hook.load", ignored);
+        }
+        return null;
     }
 
     private static String packageName() {
