@@ -13,6 +13,9 @@ TARGET="$ROOT/dist/index.html"
 
 [ -f "$SOURCE" ] || { echo "missing $SOURCE" >&2; exit 2; }
 
+version="$(grep -oP 'val haqinVersionName = "\K[^"]+' "$ROOT/build.gradle.kts")"
+[ -n "$version" ] || { echo "cannot read haqinVersionName from build.gradle.kts" >&2; exit 2; }
+
 generated="$(sed 's|href="dist/HaqinPro-|href="HaqinPro-|g' "$SOURCE")"
 
 if [ "${1:-}" = "--check" ]; then
@@ -24,6 +27,11 @@ if [ "${1:-}" = "--check" ]; then
         echo "dist/index.html drifted from index.html; run tools/sync-demo.sh" >&2
         exit 1
     fi
+    # The tab title and the newest card carry the version; a stale one survives every other check.
+    grep -q "<title>[^<]*$version</title>" "$SOURCE" \
+        || { echo "index.html <title> does not mention $version; update it" >&2; exit 1; }
+    grep -q "HaqinPro-$version-release.apk" "$SOURCE" \
+        || { echo "index.html does not offer HaqinPro-$version-release.apk" >&2; exit 1; }
     while read -r apk; do
         [ -f "$ROOT/dist/$apk" ] || { echo "index.html links dist/$apk, which does not exist" >&2; exit 1; }
     done < <(grep -o 'href="dist/HaqinPro[^"]*"' "$SOURCE" | sed 's|href="dist/||; s|"$||')
