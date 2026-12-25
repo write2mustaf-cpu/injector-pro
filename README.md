@@ -274,8 +274,9 @@ DataStore ويُقرأ عند كل بناء (`EngineFacade`)، والتدقيق 
 ### خادم التحقق وتثبيت الشهادات
 
 ```bash
-python3 tools/attestation-server/server.py --self-test          # أحد عشر سيناريو محلياً
-python3 tools/attestation-server/server.py --port 8080 --package com.haqinpro.app
+python3 tools/attestation-server/server.py --self-test          # أربعة عشر سيناريو محلياً
+python3 tools/attestation-server/server.py --port 8080 --package com.haqinpro.app \
+  --cert-sha256 <sha256-لشهادة التوقيع> --rate-limit 30
 ```
 
 والتطبيق يثبّت شهادة الخادم عبر `-Phaqin.tlsPins=host=sha256[,sha256]`؛ التفاصيل في

@@ -26,7 +26,10 @@ Integrity الرمز بهذا الطلب تحديداً. خادم لا يصدر 
 cd tools/attestation-server
 python3 -m pip install -r requirements.txt
 export GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
-python3 server.py --port 8080 --package com.haqinpro.app   # --challenge-mode optional للوضع القديم
+python3 server.py --port 8080 --package com.haqinpro.app \
+  --cert-sha256 f11bb290efba0c580ae1322399f95cb25f6318290e8d6c65a45e9cec061c5df5 \
+  --rate-limit 30
+# --challenge-mode optional للوضع القديم، و--rate-limit 0 يوقف الحد
 ```
 
 ثم ابنِ التطبيق ليستخدمه:
@@ -47,6 +50,8 @@ SubjectPublicKeyInfo (تبقى صالحة عند تجديد الشهادة). أ�
 |---|---|
 | `requestDetails.requestPackageName` | يطابق `package` في الطلب (و`--package` إن حُدِّد) |
 | `requestDetails.requestHash` | إن وُجد، يجب أن يساوي Base64URL(SHA-256(nonce)) |
+| `appIntegrity.certificateSha256Digest` | عند تمرير `--cert-sha256`، يجب أن يحوي بصمة الشهادة الموقِّعة (hex أو base64url) |
+| عدد الطلبات | `--rate-limit` لكل عنوان IP في الدقيقة، وبعده `429` مع `Retry-After` |
 | `appIntegrity.appRecognitionVerdict` | `PLAY_RECOGNIZED` |
 | `deviceIntegrity.deviceRecognitionVerdict` | يحوي `MEETS_DEVICE_INTEGRITY` |
 
@@ -56,8 +61,8 @@ SubjectPublicKeyInfo (تبقى صالحة عند تجديد الشهادة). أ�
 ## الاختبار بلا شبكة
 
 ```bash
-python3 server.py --self-test     # أحد عشر سيناريو محلياً: تحدي، إعادة إرسال، nonce مجهول،
-                                  # حزمة أخرى، جهاز ضعيف، رمز غير قابل للفك، وضع optional
+python3 server.py --self-test     # أربعة عشر سيناريو محلياً: تحدي، إعادة إرسال، nonce مجهول،
+                                  # حزمة أخرى، جهاز ضعيف، شهادة أخرى، حد المعدل، وضع optional
 ```
 
 وضع `HAQIN_INTEGRITY_STUB=1` مخصّص للاختبار فقط ويطبع تحذيراً على stderr؛ لا تستعمله في الإنتاج.

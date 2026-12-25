@@ -23,6 +23,8 @@ import argparse
 import base64
 import hashlib
 import json
+import base64
+import binascii
 import os
 import secrets
 import sys
@@ -42,6 +44,10 @@ SCOPE = "https://www.googleapis.com/auth/playintegrity"
 Decoder = Callable[[dict[str, Any], str], dict[str, Any]]
 
 CHALLENGE_TTL_SECONDS = 300
+
+# Synthetic digests for the offline self-test: one is the "official" signing certificate.
+STUB_CERT = base64.urlsafe_b64encode(bytes(range(32))).decode().rstrip("=")
+STUB_OTHER_CERT = base64.urlsafe_b64encode(bytes(range(32, 64))).decode().rstrip("=")
 
 
 class NonceStore:
@@ -82,19 +88,37 @@ def stub_decoder(request: dict[str, Any], token: str) -> dict[str, Any]:
     if token == "stub-pass":
         payload = {
             "requestDetails": details,
-            "appIntegrity": {"appRecognitionVerdict": "PLAY_RECOGNIZED"},
+            "appIntegrity": {
+                "appRecognitionVerdict": "PLAY_RECOGNIZED",
+                "certificateSha256Digest": [STUB_CERT],
+            },
             "deviceIntegrity": {"deviceRecognitionVerdict": ["MEETS_DEVICE_INTEGRITY"]},
         }
     elif token == "stub-unknown-app":
         payload = {
             "requestDetails": details,
-            "appIntegrity": {"appRecognitionVerdict": "UNRECOGNIZED_VERSION"},
+            "appIntegrity": {
+                "appRecognitionVerdict": "UNRECOGNIZED_VERSION",
+                "certificateSha256Digest": [STUB_CERT],
+            },
+            "deviceIntegrity": {"deviceRecognitionVerdict": ["MEETS_DEVICE_INTEGRITY"]},
+        }
+    elif token == "stub-other-cert":
+        payload = {
+            "requestDetails": details,
+            "appIntegrity": {
+                "appRecognitionVerdict": "PLAY_RECOGNIZED",
+                "certificateSha256Digest": [STUB_OTHER_CERT],
+            },
             "deviceIntegrity": {"deviceRecognitionVerdict": ["MEETS_DEVICE_INTEGRITY"]},
         }
     elif token == "stub-unknown-device":
         payload = {
             "requestDetails": details,
-            "appIntegrity": {"appRecognitionVerdict": "PLAY_RECOGNIZED"},
+            "appIntegrity": {
+                "appRecognitionVerdict": "PLAY_RECOGNIZED",
+                "certificateSha256Digest": [STUB_CERT],
+            },
             "deviceIntegrity": {"deviceRecognitionVerdict": ["MEETS_BASIC_INTEGRITY"]},
         }
     else:
@@ -126,37 +150,86 @@ def judge(
     request: dict[str, Any],
     payload: dict[str, Any],
     expected_package: str | None = None,
-) -> str:
-    """Turns a decoded token payload into a verdict. Any missing or contradictory field fails."""
+    expected_certs: tuple[str, ...] = (),
+) -> tuple[str, str]:
+    """Turns a decoded token payload into a verdict and the field that decided it.
+
+    The reason is returned with the verdict so an operator can see why a device failed instead of
+    reading a bare FAIL.
+    """
     details = payload.get("requestDetails") or {}
     package = request.get("package") or ""
     if details.get("requestPackageName") != package:
-        return FAIL
+        return FAIL, "package"
     if expected_package and package != expected_package:
-        return FAIL
+        return FAIL, "expected-package"
 
     nonce = request.get("nonce") or ""
     echoed = details.get("nonce")
     if nonce and echoed is not None and echoed != nonce:
-        return FAIL
+        return FAIL, "nonce-echo"
     request_hash = details.get("requestHash")
     if request_hash and nonce:
         if request_hash != _b64url(hashlib.sha256(nonce.encode()).digest()):
-            return FAIL
+            return FAIL, "request-hash"
 
     version = request.get("version_code")
     if version is not None and details.get("requestPackageName") == package:
         reported = (payload.get("appIntegrity") or {}).get("versionCode")
         if reported is not None and str(reported) != str(version):
-            return FAIL
+            return FAIL, "version"
 
-    app_integrity = (payload.get("appIntegrity") or {}).get("appRecognitionVerdict")
+    app = payload.get("appIntegrity") or {}
+    if expected_certs:
+        presented = {_digest_hex(value) for value in app.get("certificateSha256Digest") or []}
+        wanted = {_digest_hex(value) for value in expected_certs}
+        if not presented & wanted:
+            return FAIL, "certificate" if presented else "certificate-missing"
+
+    app_integrity = app.get("appRecognitionVerdict")
     device = (payload.get("deviceIntegrity") or {}).get("deviceRecognitionVerdict") or []
     if app_integrity != "PLAY_RECOGNIZED":
-        return FAIL
+        return FAIL, "app-recognition"
     if "MEETS_DEVICE_INTEGRITY" not in device:
-        return FAIL
-    return PASS
+        return FAIL, "device-integrity"
+    return PASS, "ok"
+
+
+class RateLimiter:
+    """Sliding window per client address: the verdict endpoint is cheap to call, expensive to abuse."""
+
+    def __init__(self, limit: int, window: float = 60.0, clock: Callable[[], float] = time.monotonic) -> None:
+        self._limit = limit
+        self._window = window
+        self._clock = clock
+        self._hits: dict[str, list[float]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, key: str) -> tuple[bool, int]:
+        if self._limit <= 0:
+            return True, 0
+        now = self._clock()
+        with self._lock:
+            hits = [stamp for stamp in self._hits.get(key, []) if now - stamp < self._window]
+            if len(hits) >= self._limit:
+                retry = max(1, int(self._window - (now - hits[0])) + 1)
+                self._hits[key] = hits
+                return False, retry
+            hits.append(now)
+            self._hits[key] = hits
+            return True, 0
+
+
+def _digest_hex(value: str) -> str:
+    """Accepts a hex or base64url SHA-256 digest and returns lowercase hex without separators."""
+    cleaned = value.strip().replace(":", "").replace(" ", "")
+    if len(cleaned) == 64 and all(char in "0123456789abcdefABCDEF" for char in cleaned):
+        return cleaned.lower()
+    padded = cleaned + "=" * (-len(cleaned) % 4)
+    try:
+        return base64.urlsafe_b64decode(padded).hex()
+    except (ValueError, binascii.Error):
+        return ""
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -164,6 +237,8 @@ class Handler(BaseHTTPRequestHandler):
     expected_package: str | None = None
     nonces: NonceStore | None = None
     require_challenge = True
+    limiter: RateLimiter | None = None
+    expected_certs: tuple[str, ...] = ()
 
     def do_POST(self) -> None:  # noqa: N802
         if self.path == "/challenge":
@@ -172,6 +247,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/verify":
             self._reply(404, {"error": "not found"})
             return
+        if self.limiter is not None:
+            allowed, retry_after = self.limiter.allow(self.client_address[0])
+            if not allowed:
+                self._reply(429, {"error": "rate limited", "verdict": FAIL}, {"Retry-After": str(retry_after)})
+                return
         length = int(self.headers.get("Content-Length") or 0)
         if length <= 0 or length > 64 * 1024:
             self._reply(400, {"error": "empty or oversized body"})
@@ -196,12 +276,15 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as error:  # noqa: BLE001 - any failure is a verdict, not a crash
             self._reply(502, {"error": str(error), "verdict": FAIL})
             return
-        self._reply(200, {"verdict": judge(request, payload, self.expected_package)})
+        verdict, reason = judge(request, payload, self.expected_package, self.expected_certs)
+        self._reply(200, {"verdict": verdict, "reason": reason})
 
-    def _reply(self, status: int, body: dict[str, Any]) -> None:
+    def _reply(self, status: int, body: dict[str, Any], headers: dict[str, str] | None = None) -> None:
         raw = json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
@@ -216,6 +299,8 @@ def build_server(
     expected_package: str | None = None,
     require_challenge: bool = True,
     nonces: NonceStore | None = None,
+    rate_limit: int = 0,
+    expected_certs: tuple[str, ...] = (),
 ) -> ThreadingHTTPServer:
     handler = type(
         "BoundHandler",
@@ -225,6 +310,8 @@ def build_server(
             "expected_package": expected_package,
             "require_challenge": require_challenge,
             "nonces": nonces or NonceStore(),
+            "limiter": RateLimiter(rate_limit) if rate_limit else None,
+            "expected_certs": expected_certs,
         },
     )
     return ThreadingHTTPServer(("0.0.0.0", port), handler)
@@ -245,6 +332,8 @@ def _post(port: int, path: str, body: dict[str, Any]) -> tuple[int, dict[str, An
 
 def self_test() -> int:
     nonces = NonceStore()
+    cert_nonces = NonceStore()
+    limited_nonces = NonceStore()
     server = build_server(0, stub_decoder, expected_package="com.haqinpro.app", nonces=nonces)
     port = server.server_address[1]
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -254,14 +343,14 @@ def self_test() -> int:
         status, body = _post(port, "/challenge", {})
         issued = body.get("nonce")
         cases = [
-            ("issued nonce, good token", {"token": "stub-pass", "nonce": issued, **base}, 200, PASS),
-            ("replay of the same nonce", {"token": "stub-pass", "nonce": issued, **base}, 200, FAIL),
-            ("nonce the server never issued", {"token": "stub-pass", "nonce": "ab" * 16, **base}, 200, FAIL),
+            ("issued nonce, good token", {"token": "stub-pass", "nonce": issued, **base}, 200, PASS, "ok"),
+            ("replay of the same nonce", {"token": "stub-pass", "nonce": issued, **base}, 200, FAIL, "nonce"),
+            ("nonce the server never issued", {"token": "stub-pass", "nonce": "ab" * 16, **base}, 200, FAIL, "nonce"),
             ("empty nonce", {"token": "stub-pass", "nonce": "", **base}, 200, FAIL),
             ("missing package", {"token": "stub-pass", "nonce": nonces.issue(), "version_code": 27}, 400, None),
-            ("unknown app", {"token": "stub-unknown-app", "nonce": nonces.issue(), **base}, 200, FAIL),
-            ("weak device", {"token": "stub-unknown-device", "nonce": nonces.issue(), **base}, 200, FAIL),
-            ("other package", {"token": "stub-pass", "nonce": nonces.issue(), **{**base, "package": "com.example.other"}}, 200, FAIL),
+            ("unknown app", {"token": "stub-unknown-app", "nonce": nonces.issue(), **base}, 200, FAIL, "app-recognition"),
+            ("weak device", {"token": "stub-unknown-device", "nonce": nonces.issue(), **base}, 200, FAIL, "device-integrity"),
+            ("other package", {"token": "stub-pass", "nonce": nonces.issue(), **{**base, "package": "com.example.other"}}, 200, FAIL, "expected-package"),
             ("undecodable token", {"token": "nope", "nonce": nonces.issue(), **base}, 502, FAIL),
         ]
         failures = 0
@@ -270,15 +359,65 @@ def self_test() -> int:
             failures += 1
         else:
             print(f"ok   /challenge issued a 32-digit nonce ({status})")
-        for label, payload, expected_status, expected_verdict in cases:
+        for case in cases:
+            label, payload, expected_status, expected_verdict = case[:4]
+            expected_reason = case[4] if len(case) > 4 else None
             status, answer = _post(port, "/verify", payload)
             verdict = answer.get("verdict")
-            ok = status == expected_status and (expected_verdict is None or verdict == expected_verdict)
-            print(f"{'ok  ' if ok else 'FAIL'} {label:32} status={status} verdict={verdict}")
+            reason = answer.get("reason")
+            ok = (
+                status == expected_status
+                and (expected_verdict is None or verdict == expected_verdict)
+                and (expected_reason is None or reason == expected_reason)
+            )
+            print(f"{'ok  ' if ok else 'FAIL'} {label:32} status={status} verdict={verdict} reason={reason}")
             failures += 0 if ok else 1
     finally:
         server.shutdown()
         server.server_close()
+
+    certs = build_server(
+        0,
+        stub_decoder,
+        expected_package="com.haqinpro.app",
+        expected_certs=(STUB_CERT,),
+        nonces=cert_nonces,
+    )
+    cert_port = certs.server_address[1]
+    threading.Thread(target=certs.serve_forever, daemon=True).start()
+    try:
+        for token, expected, reason in (("stub-pass", PASS, "ok"), ("stub-other-cert", FAIL, "certificate")):
+            status, answer = _post(cert_port, "/verify", {"token": token, "nonce": cert_nonces.issue(), **base})
+            ok = status == 200 and answer.get("verdict") == expected and answer.get("reason") == reason
+            print(
+                f"{'ok  ' if ok else 'FAIL'} {('certificate digest ' + expected).ljust(32)}"
+                f" status={status} verdict={answer.get('verdict')} reason={answer.get('reason')}"
+            )
+            failures += 0 if ok else 1
+    finally:
+        certs.shutdown()
+        certs.server_close()
+
+    limited = build_server(
+        0,
+        stub_decoder,
+        expected_package="com.haqinpro.app",
+        rate_limit=2,
+        nonces=limited_nonces,
+    )
+    limited_port = limited.server_address[1]
+    threading.Thread(target=limited.serve_forever, daemon=True).start()
+    try:
+        codes = [
+            _post(limited_port, "/verify", {"token": "stub-pass", "nonce": limited_nonces.issue(), **base})[0]
+            for _ in range(3)
+        ]
+        ok = codes[:2] == [200, 200] and codes[2] == 429
+        print(f"{'ok  ' if ok else 'FAIL'} {'rate limit returns 429':32} statuses={codes}")
+        failures += 0 if ok else 1
+    finally:
+        limited.shutdown()
+        limited.server_close()
 
     optional = build_server(0, stub_decoder, expected_package="com.haqinpro.app", require_challenge=False)
     port = optional.server_address[1]
@@ -300,6 +439,18 @@ def main() -> int:
     parser.add_argument("--package", default=os.environ.get("HAQIN_PACKAGE"), help="expected package name")
     parser.add_argument("--self-test", action="store_true", help="run the offline checks and exit")
     parser.add_argument(
+        "--cert-sha256",
+        action="append",
+        default=[],
+        help="expected signing certificate SHA-256 (hex or base64url); repeat for several",
+    )
+    parser.add_argument(
+        "--rate-limit",
+        type=int,
+        default=int(os.environ.get("HAQIN_RATE_LIMIT", "30")),
+        help="verdict requests per minute per client address; 0 disables",
+    )
+    parser.add_argument(
         "--challenge-mode",
         choices=("required", "optional"),
         default=os.environ.get("HAQIN_CHALLENGE_MODE", "required"),
@@ -311,7 +462,14 @@ def main() -> int:
     decoder: Decoder = stub_decoder if os.environ.get("HAQIN_INTEGRITY_STUB") == "1" else google_decoder
     if decoder is stub_decoder:
         print("WARNING: stub mode active, verdicts are not real", file=sys.stderr)
-    server = build_server(args.port, decoder, args.package, require_challenge=args.challenge_mode == "required")
+    server = build_server(
+        args.port,
+        decoder,
+        args.package,
+        require_challenge=args.challenge_mode == "required",
+        rate_limit=args.rate_limit,
+        expected_certs=tuple(args.cert_sha256),
+    )
     print(f"listening on 0.0.0.0:{server.server_address[1]}", file=sys.stderr)
     try:
         server.serve_forever()
