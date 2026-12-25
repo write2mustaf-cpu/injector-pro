@@ -53,6 +53,11 @@ import org.robolectric.annotation.GraphicsMode
  *
  * The test is also a regression guard: a screen that stops composing fails here.
  */
+// Fixed identity and clock: a relative timestamp in the image would change on every run.
+private const val SCREENSHOT_PROJECT_ID = "screenshot-project"
+private const val SCREENSHOT_NOW = 1_700_000_000_000L
+private const val SCREENSHOT_LIST_PROJECT_ID = "screenshot-project-list"
+
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -85,12 +90,14 @@ class ScreenshotTest {
         val deps = entryPoint()
         projectId = runBlocking {
             deps.projects().create(
+                id = SCREENSHOT_PROJECT_ID,
                 name = "مساعدي",
                 packageName = "com.musaidi.app",
                 versionName = "1.3.0",
                 versionCode = 5,
                 inputPath = "/tmp/missing.apk",
                 spec = InjectionSpec(),
+                now = SCREENSHOT_NOW,
             ).id
         }
     }
@@ -173,12 +180,14 @@ class ScreenshotTest {
         val deps = entryPoint()
         runBlocking {
             deps.projects().create(
+                id = SCREENSHOT_LIST_PROJECT_ID,
                 name = "مساعدي 1.3.0",
                 packageName = "com.musaidi.app",
                 versionName = "1.3.0",
                 versionCode = 5,
                 inputPath = "/tmp/a.apk",
                 spec = InjectionSpec(),
+                now = SCREENSHOT_NOW,
             )
         }
         val viewModel = ProjectsViewModel(

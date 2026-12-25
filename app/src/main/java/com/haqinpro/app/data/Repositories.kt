@@ -40,8 +40,8 @@ class ProjectRepository(private val dao: ProjectDao) {
         versionCode: Long,
         inputPath: String,
         spec: InjectionSpec,
+        now: Long = System.currentTimeMillis(),
     ): ProjectEntity {
-        val now = System.currentTimeMillis()
         val entity = ProjectEntity(
             id = id,
             name = name,

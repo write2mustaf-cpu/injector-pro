@@ -1,15 +1,15 @@
-# صفحة النشر على Appteka — حاقن برو 3.2.2
+# صفحة النشر على Appteka — حاقن برو 3.2.3
 
 ## حقائق التطبيق (لا تُغيَّر)
 | الحقل | القيمة |
 |---|---|
 | الحزمة | `com.haqinpro.app` |
-| الإصدار | 3.2.2 (versionCode 31) |
-| الحجم | 3.4 MB (3,426,762 بايت) |
+| الإصدار | 3.2.3 (versionCode 32) |
+| الحجم | 3.4 MB (3,426,779 بايت) |
 | minSdk / targetSdk | 24 / 35 |
 | التوقيع | APK Signature Scheme v2+v3 (v1 غير مطلوب عند minSdk 24) |
-| SHA-256 | `61ad0a1de946b6ff256933b89c821ac48b0006c434e7c95f043b0077c22ea984` |
-| الملف | `dist/HaqinPro-3.2.2-release.apk` |
+| SHA-256 | `42aff27e6c7b09d6d6c101793821627a353e337d4280484a313cbc1cef320f50` |
+| الملف | `dist/HaqinPro-3.2.3-release.apk` |
 | شهادة التوقيع (SHA-256) | `f11bb290efba0c580ae1322399f95cb25f6318290e8d6c65a45e9cec061c5df5` — نفس شهادة 3.0.0 و2.9.0، فالتحديث يُثبَّت فوقه |
 | صفحة النشر | https://appteka.store/app/861r352879 |
 
@@ -92,14 +92,14 @@ Languages: Arabic, English, Russian and Turkish, with full RTL and dark mode.
 7. `07-help.png` — المساعدة
 8. `01-consent.png` — شاشة الموافقة الأولى
 
-## ما الجديد في 3.2.2 (whats_new كما نُشر)
+## ما الجديد في 3.2.3 (whats_new كما نُشر)
 
 ```
-3.2.2 — The three install failures you actually meet now explain themselves: a newer installed copy
-(version downgrade), Android 14 refusing a target SDK below 23, and a permission or provider that
-clashes with another app. Each carries its own code, Arabic wording and a concrete fix. The download
-page is generated from a single source, and the end-to-end pipeline test really runs in CI instead of
-being skipped.
+3.2.3 — Silent install (Shizuku/root) now reads the same failure table as the normal path, so it
+stops answering "unknown failure" to an error the other path explains precisely. A stuck su or pm
+command no longer freezes the install screen: it is killed at a deadline and reported as a timeout,
+and the temporary package in /data/local/tmp is always removed. The GitHub release now publishes the
+exact APK the download page serves, so the sha256 you verify is the one we advertise.
 ```
 
 ## ما الجديد في 3.0.1 (الإصدار السابق)
