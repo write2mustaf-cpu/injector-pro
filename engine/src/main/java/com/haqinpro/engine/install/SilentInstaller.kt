@@ -88,16 +88,7 @@ class SilentInstaller(private val context: Context) {
         -1L
     }
 
-    private fun classify(output: String): ErrorCode = when {
-        output.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE") ||
-            output.contains("signatures do not match") -> ErrorCode.INSTALL_SIGNATURE_MISMATCH
-        output.contains("INSUFFICIENT_STORAGE") -> ErrorCode.INSTALL_INSUFFICIENT_STORAGE
-        output.contains("NO_MATCHING_ABIS") -> ErrorCode.INSTALL_ABI_MISMATCH
-        output.contains("OLDER_SDK") || output.contains("SDK_VERSION") -> ErrorCode.INSTALL_SDK_TOO_LOW
-        output.contains("INVALID_APK") || output.contains("PARSE_FAILED") -> ErrorCode.INSTALL_CORRUPT
-        output.contains("VERIFICATION") || output.contains("BLOCKED") -> ErrorCode.INSTALL_BLOCKED
-        else -> ErrorCode.INSTALL_UNKNOWN
-    }
+    private fun classify(output: String): ErrorCode = InstallFailureClassifier.classify(output)
 
     private class Outcome(val ok: Boolean, val output: String)
 
@@ -109,37 +100,37 @@ class SilentInstaller(private val context: Context) {
 
         fun available(): Boolean = runCatching {
             val process = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()
-            val output = process.inputStream.bufferedReader().use { it.readText() }
-            process.waitFor() == 0 && output.contains("uid=0")
+            val result = ShellProcess.drain(process, timeoutMs = 10_000)
+            result.exitCode == 0 && result.output.contains("uid=0")
         }.getOrDefault(false)
 
         fun runAsRoot(apk: File): Outcome = runCatching {
             val process = ProcessBuilder("su", "-c", "pm install -r -d '${apk.absolutePath}'")
                 .redirectErrorStream(true)
                 .start()
-            val output = process.inputStream.bufferedReader().use { it.readText() }
-            val code = process.waitFor()
-            Outcome(code == 0 && output.contains("Success"), output)
+            val result = ShellProcess.drain(process)
+            Outcome(result.ok && result.output.contains("Success"), result.detail)
         }.getOrElse { Outcome(false, it.message ?: it.javaClass.simpleName) }
 
         fun runAsShizuku(apk: File): Outcome = runCatching {
             val remote = "/data/local/tmp/haqin-${System.currentTimeMillis()}.apk"
             val copy = newProcess(arrayOf("sh", "-c", "cat > $remote"))
                 ?: return Outcome(false, "واجهة Shizuku لا تُنفّذ الأوامر في هذه النسخة")
-            apk.inputStream().use { input ->
-                copy.outputStream.use { output -> input.copyTo(output, 256 * 1024) }
+            try {
+                apk.inputStream().use { input ->
+                    copy.outputStream.use { output -> input.copyTo(output, 256 * 1024) }
+                }
+                val copied = ShellProcess.drain(copy)
+                if (!copied.ok) {
+                    return Outcome(false, "فشل نسخ الحزمة إلى $remote: ${copied.detail}")
+                }
+                val install = newProcess(arrayOf("pm", "install", "-r", "-d", remote))
+                    ?: return Outcome(false, "تعذر تنفيذ pm install عبر Shizuku")
+                val result = ShellProcess.drain(install)
+                Outcome(result.ok && result.output.contains("Success"), result.detail)
+            } finally {
+                newProcess(arrayOf("rm", "-f", remote))?.let { ShellProcess.drain(it, timeoutMs = 10_000) }
             }
-            val copyOutput = copy.errorStream.bufferedReader().use { it.readText() }
-            if (copy.waitFor() != 0) {
-                return Outcome(false, "فشل نسخ الحزمة إلى $remote: $copyOutput")
-            }
-            val install = newProcess(arrayOf("pm", "install", "-r", "-d", remote))
-                ?: return Outcome(false, "تعذر تنفيذ pm install عبر Shizuku")
-            val output = install.inputStream.bufferedReader().use { it.readText() } +
-                install.errorStream.bufferedReader().use { it.readText() }
-            val code = install.waitFor()
-            newProcess(arrayOf("rm", "-f", remote))?.waitFor()
-            Outcome(code == 0 && output.contains("Success"), output)
         }.getOrElse { Outcome(false, it.message ?: it.javaClass.simpleName) }
 
         /**

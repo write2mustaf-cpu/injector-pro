@@ -112,33 +112,9 @@ class ApkInstaller(private val context: Context) {
 
     /** Maps the raw installer status/message to a user facing error code. */
     fun mapFailure(status: Int, message: String?): InstallResult {
+        if (status == PackageInstaller.STATUS_SUCCESS) return InstallResult(true)
         val text = message.orEmpty()
-        val code = when {
-            status == PackageInstaller.STATUS_SUCCESS -> return InstallResult(true)
-            text.contains("VERSION_DOWNGRADE") -> ErrorCode.INSTALL_VERSION_DOWNGRADE
-            // Must precede the SDK_VERSION rule below: DEPRECATED_SDK_VERSION means the app targets
-            // an SDK too old for this Android, the opposite of OLDER_SDK (device too old).
-            text.contains("DEPRECATED_SDK") || text.contains("DEPRECATED_TARGET_SDK") ->
-                ErrorCode.INSTALL_TARGET_SDK_TOO_LOW
-            text.contains("DUPLICATE_PERMISSION") || text.contains("CONFLICTING_PROVIDER") ||
-                text.contains("DUPLICATE_PROVIDER") -> ErrorCode.INSTALL_CONFLICT
-            text.contains("UPDATE_INCOMPATIBLE") || text.contains("ALREADY_EXISTS") ||
-                text.contains("signatures do not match") -> ErrorCode.INSTALL_SIGNATURE_MISMATCH
-            text.contains("INSUFFICIENT_STORAGE") -> ErrorCode.INSTALL_INSUFFICIENT_STORAGE
-            text.contains("NO_MATCHING_ABIS") -> ErrorCode.INSTALL_ABI_MISMATCH
-            text.contains("OLDER_SDK") || text.contains("SDK_VERSION") -> ErrorCode.INSTALL_SDK_TOO_LOW
-            text.contains("PARSE_FAILED") || text.contains("INVALID_APK") -> ErrorCode.INSTALL_CORRUPT
-            text.contains("VERIFICATION") || text.contains("BLOCKED") ||
-                text.contains("USER_RESTRICTED") -> ErrorCode.INSTALL_BLOCKED
-            status == PackageInstaller.STATUS_FAILURE_ABORTED -> ErrorCode.INSTALL_USER_CANCELED
-            status == PackageInstaller.STATUS_FAILURE_BLOCKED -> ErrorCode.INSTALL_BLOCKED
-            status == PackageInstaller.STATUS_FAILURE_CONFLICT -> ErrorCode.INSTALL_SIGNATURE_MISMATCH
-            status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> ErrorCode.INSTALL_ABI_MISMATCH
-            status == PackageInstaller.STATUS_FAILURE_INVALID -> ErrorCode.INSTALL_CORRUPT
-            status == PackageInstaller.STATUS_FAILURE_STORAGE -> ErrorCode.INSTALL_INSUFFICIENT_STORAGE
-            else -> ErrorCode.INSTALL_UNKNOWN
-        }
-        return InstallResult(false, code, text.ifBlank { null })
+        return InstallResult(false, InstallFailureClassifier.classify(text, status), text.ifBlank { null })
     }
 
     companion object {

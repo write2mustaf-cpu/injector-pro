@@ -406,7 +406,7 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 | [`release.yml`](.github/workflows/release.yml) | عند وسم `v*`: يبني، يوقّع، يتحقق، ويصدر Release مع البصمة |
 
 ```bash
-./gradlew testDebugUnitTest lintDebug qualityCheck    # 406 اختباراً + Lint + بوابة المصادر
+./gradlew testDebugUnitTest lintDebug qualityCheck    # 413 اختباراً + Lint + بوابة المصادر
 ```
 
 ### ما تُختبَر عليه الأصول فعلياً
