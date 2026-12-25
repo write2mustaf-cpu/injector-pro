@@ -50,9 +50,6 @@
 | [`HaqinPro-3.2.1-release.apk`](dist/HaqinPro-3.2.1-release.apk) | 3.2.1 (30) | 3.4 م.ب | `850ab31a7306ff1f9ef71dded4728383cba05dc94cb00c9edff3e22c376c6c7f` | **المفضّل** — سبب فشل التحقق بالعربية، حكم بـ nonce أحادي الاستخدام |
 | [`HaqinPro-3.2.0-release.apk`](dist/HaqinPro-3.2.0-release.apk) | 3.2.0 (29) | 3.4 م.ب | `cef796f901221c51206b9361e3ff162a73bff9200a94f102263df034b03872cf` | إصدار سابق |
 | [`HaqinPro-3.1.1-release.apk`](dist/HaqinPro-3.1.1-release.apk) | 3.1.1 (28) | 3.4 م.ب | `d0221ac1a3cf22526bdd10ad7dfea196b7d4393ceb400d384e4f09fb14141f0a` | إصدار سابق |
-| [`HaqinPro-3.0.1-release.apk`](dist/HaqinPro-3.0.1-release.apk) | 3.0.1 (27) | 4.0 م.ب | `f9cd971e3c5f540c760b18ac4d68b2cc9bcef0fa63dde473b999625a805b12e8` | إصدار سابق |
-| [`HaqinPro-3.0.0-release.apk`](dist/HaqinPro-3.0.0-release.apk) | 3.0.0 (26) | 4.0 م.ب | `b9850a0c363021ac00d9e1137694e87b3a1f2aab5f022d98f075e6cfd72686f1` | إصدار سابق |
-| [`HaqinPro-2.9.0-debug.apk`](dist/HaqinPro-2.9.0-debug.apk) | 2.9.0 (25) | 23.9 م.ب | `3c5f19405c183f973df576f85a5c589a0b1bb4816157b860e24b2c4d34943d23` | إصدار سابق، بلا تصغير — للتشخيص |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
 - **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).
