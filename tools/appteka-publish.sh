@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Appteka store publisher for Haqin Pro.
 #
-#   tools/appteka-publish.sh login  <email>
+#   tools/appteka-publish.sh login  <email> [--code <code>]   # first login creates the account
 #   tools/appteka-publish.sh upload <apk> <icon.png>
 #   tools/appteka-publish.sh shots  <app_id>
 #   tools/appteka-publish.sh meta   <app_id> [scr_id...]
 #   tools/appteka-publish.sh status <app_id>
+#   tools/appteka-publish.sh delete <app_id>   # only the owner account can delete
 #   tools/appteka-publish.sh wait   <app_id> [minutes]
 #   tools/appteka-publish.sh publish <apk> <icon.png> [app_id]   # upload + screenshots + listing + wait
 #
@@ -39,15 +40,36 @@ json_field() { # json_field <key> ; reads stdin
 }
 
 cmd_login() {
-  local email=${1:?usage: login <email>} request_id code
+  local email="" code="" request_id pending="$JAR.pending"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --code) code=${2:?--code needs a value}; shift 2 ;;
+      *) email=$1; shift ;;
+    esac
+  done
+  [ -n "$email" ] || die "usage: login <email> [--code <code>]"
   mkdir -p "$(dirname "$JAR")"
-  request_id=$(post /api/auth/request --form-string "email=$email" \
-               | json_field '["request_id"]') || die "auth request failed"
-  [ -n "$request_id" ] || die "auth request returned no request_id"
-  echo "Verification code sent to $email (valid 5 minutes)."
-  read -r -p "Code: " code
-  post /api/auth/verify --form-string "request_id=$request_id" \
-       --form-string "code=$code" | grep -q '"status":200' || die "code rejected"
+  if [ -z "$code" ]; then
+    request_id=$(post /api/auth/request --form-string "email=$email" | json_field '["request_id"]') \
+      || die "auth request failed"
+    [ -n "$request_id" ] || die "auth request returned no request_id"
+    printf '%s\n' "$request_id" > "$pending"
+    echo "Verification code sent to $email (valid 5 minutes)."
+    if [ -t 0 ]; then
+      read -r -p "Code: " code
+    else
+      echo "Next: $0 login $email --code <code>"
+      return 0
+    fi
+  else
+    [ -f "$pending" ] || die "no pending request for a code — run: $0 login $email"
+    request_id=$(cat "$pending")
+  fi
+  post /api/auth/verify --form-string "request_id=$request_id" --form-string "code=$code" \
+    > /tmp/appteka-verify.json
+  grep -q '"status":200' /tmp/appteka-verify.json \
+    || die "code rejected: $(head -c 300 /tmp/appteka-verify.json)"
+  rm -f "$pending"
   echo "Session stored in $JAR"
 }
 
@@ -64,26 +86,28 @@ cmd_meta() {
   shift
   require_session "$app_id"
   # /api/1/app/meta replaces every field, so all of them are always sent.
-  python3 - "$ROOT" <<'PY' > /tmp/appteka-meta-$$.json
+  python3 - "$ROOT" "/tmp/appteka-desc-$$.txt" "/tmp/appteka-whats-$$.txt" <<'PY'
 import re, sys
-root = sys.argv[1]
+root, desc_path, whats_path = sys.argv[1], sys.argv[2], sys.argv[3]
 doc = open(f"{root}/docs/appteka-listing.md", encoding="utf-8").read()
 def section(title):
-    body = re.search(r"## " + re.escape(title) + r"\n(.*?)(?=\n## |\Z)", doc, re.S).group(1)
-    return " ".join(body.split())
-match = re.search(r"## ما الجديد[^\n]*\n+```\n(.*?)```", doc, re.S)
+    return re.search(r"## " + re.escape(title) + r"[^\n]*\n(.*?)(?=\n## |\Z)", doc, re.S).group(1)
+match = re.search(r"## \u0645\u0627 \u0627\u0644\u062c\u062f\u064a\u062f[^\n]*\n+```\n(.*?)```", doc, re.S)
 if not match:
-    sys.exit("docs/appteka-listing.md has no '## ما الجديد' fenced block")
-whats = match.group(1)
-desc = section("الوصف الكامل — English")
-whats = " ".join(whats.split())
-print(" ".join(desc.split()))
-print(whats)
+    sys.exit("docs/appteka-listing.md has no whats-new block")
+try:
+    body = section("\u0627\u0644\u0648\u0635\u0641 \u0627\u0644\u0645\u0646\u0634\u0648\u0631")
+except AttributeError:
+    body = section("\u0627\u0644\u0648\u0635\u0641 \u0627\u0644\u0643\u0627\u0645\u0644 \u2014 English")
+lines = [line.rstrip() for line in body.splitlines()]
+desc = "\n".join(line for line in lines if line.strip() and line.strip() != "---").strip()
+open(desc_path, "w", encoding="utf-8").write(desc)
+open(whats_path, "w", encoding="utf-8").write(" ".join(match.group(1).split()))
 PY
   local desc whats
-  desc=$(sed -n 1p /tmp/appteka-meta-$$.json)
-  whats=$(sed -n 2p /tmp/appteka-meta-$$.json)
-  rm -f /tmp/appteka-meta-$$.json
+  desc=$(cat "/tmp/appteka-desc-$$.txt")
+  whats=$(cat "/tmp/appteka-whats-$$.txt")
+  rm -f "/tmp/appteka-desc-$$.txt" "/tmp/appteka-whats-$$.txt"
   # scr_ids ride in the same call: the store replaces the whole listing on every save.
   local ids=() id
   for id in "$@"; do ids+=(--form-string "scr_ids=$id"); done
@@ -173,7 +197,15 @@ cmd_wait() {
   echo "$app_id still not live after $minutes minutes" >&2; return 1
 }
 
+cmd_delete() {
+  local app_id=${1:?usage: delete <app_id>}
+  require_session "$app_id"
+  post /api/1/app/delete --form-string "app_id=$app_id" | grep -q '"status":200' || die "delete rejected"
+  echo "Deleted $app_id."
+}
+
 case "${1:-}" in
+  delete) shift; cmd_delete "$@" ;;
   login)  shift; cmd_login  "$@" ;;
   upload) shift; cmd_upload "$@" ;;
   shots)  shift; cmd_shots  "$@" ;;
