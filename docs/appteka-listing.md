@@ -1,17 +1,17 @@
-# صفحة النشر على Appteka — حاقن برو 3.0.1
+# صفحة النشر على Appteka — حاقن برو 3.2.2
 
 ## حقائق التطبيق (لا تُغيَّر)
 | الحقل | القيمة |
 |---|---|
 | الحزمة | `com.haqinpro.app` |
-| الإصدار | 3.0.1 (versionCode 27) |
-| الحجم | 4.0 MB (4,218,566 بايت) |
+| الإصدار | 3.2.2 (versionCode 31) |
+| الحجم | 3.4 MB (3,426,762 بايت) |
 | minSdk / targetSdk | 24 / 35 |
 | التوقيع | APK Signature Scheme v2+v3 (v1 غير مطلوب عند minSdk 24) |
-| SHA-256 | `f9cd971e3c5f540c760b18ac4d68b2cc9bcef0fa63dde473b999625a805b12e8` |
-| الملف | `dist/HaqinPro-3.2.1-release.apk` |
+| SHA-256 | `61ad0a1de946b6ff256933b89c821ac48b0006c434e7c95f043b0077c22ea984` |
+| الملف | `dist/HaqinPro-3.2.2-release.apk` |
 | شهادة التوقيع (SHA-256) | `f11bb290efba0c580ae1322399f95cb25f6318290e8d6c65a45e9cec061c5df5` — نفس شهادة 3.0.0 و2.9.0، فالتحديث يُثبَّت فوقه |
-| صفحة النشر | https://appteka.store/app/ac8r352814 |
+| صفحة النشر | https://appteka.store/app/861r352879 |
 
 ## العنوان
 - **عربي:** حاقن برو — استوديو الحقن والتوقيع
@@ -92,7 +92,17 @@ Languages: Arabic, English, Russian and Turkish, with full RTL and dark mode.
 7. `07-help.png` — المساعدة
 8. `01-consent.png` — شاشة الموافقة الأولى
 
-## ما الجديد في 3.0.1 (whats_new كما نُشر)
+## ما الجديد في 3.2.2 (whats_new كما نُشر)
+
+```
+3.2.2 — The three install failures you actually meet now explain themselves: a newer installed copy
+(version downgrade), Android 14 refusing a target SDK below 23, and a permission or provider that
+clashes with another app. Each carries its own code, Arabic wording and a concrete fix. The download
+page is generated from a single source, and the end-to-end pipeline test really runs in CI instead of
+being skipped.
+```
+
+## ما الجديد في 3.0.1 (الإصدار السابق)
 
 ```
 3.0.1 — A resumed package is now checked before it is trusted: its size, its archive and its
