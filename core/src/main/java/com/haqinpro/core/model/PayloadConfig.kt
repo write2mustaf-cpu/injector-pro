@@ -22,6 +22,8 @@ data class PayloadConfig(
     val page: PayloadPage? = null,
     val onOpen: Boolean = false,
     val onExit: Boolean = false,
+    val onResume: Boolean = false,
+    val onBackground: Boolean = false,
     val targets: List<String> = emptyList(),
 ) {
     fun toJson(): String = JsonCodec.json.encodeToString(this)
@@ -30,6 +32,8 @@ data class PayloadConfig(
         const val META_SUFFIX = ".CONFIG"
         const val PLACEHOLDER_PACKAGE = "x.h0000000000000000.inj"
         const val PAGE_ACTIVITY = "PageActivity"
+        /** Application subclass shipped with the payload for hosts that declare none. */
+        const val PAYLOAD_APPLICATION = "App"
 
         fun decode(raw: String): PayloadConfig? =
             runCatching { JsonCodec.json.decodeFromString<PayloadConfig>(raw) }.getOrNull()
@@ -65,6 +69,8 @@ data class PayloadConfig(
                 page = spec.page.takeIf { it.enabled }?.let { encodePage(it) },
                 onOpen = spec.dialog?.whenTrigger == TriggerWhen.APP_OPEN,
                 onExit = spec.dialog?.whenTrigger == TriggerWhen.EXIT,
+                onResume = spec.dialog?.whenTrigger == TriggerWhen.RESUME,
+                onBackground = spec.dialog?.whenTrigger == TriggerWhen.BACKGROUND,
                 targets = targets,
             ).also { require(dialogs.isNotEmpty()) }
         }

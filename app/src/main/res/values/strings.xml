@@ -365,6 +365,8 @@
     <string name="studio_unit_times">مرة</string>
     <string name="studio_freq_first_note">يظهر مرة واحدة فقط ثم يُسجَّل في SharedPreferences.</string>
     <string name="studio_freq_version_note">يعود الظهور عند كل إصدار جديد من التطبيق الهدف.</string>
+    <string name="studio_freq_day_note">يظهر مرة واحدة في اليوم، ثم يعود في اليوم التالي.</string>
+    <string name="studio_freq_session_note">يظهر مرة واحدة في كل تشغيل للتطبيق، ويعود بعد إغلاقه كاملاً.</string>
     <string name="studio_freq_every_note">يظهر في كل مرة يحقّق فيها الشرط.</string>
     <string name="studio_field_delay">تأخير العرض</string>
     <string name="studio_unit_seconds">ثانية</string>
@@ -421,10 +423,14 @@
     <string name="when_open">عند فتح الشاشة</string>
     <string name="when_app_open">عند فتح التطبيق</string>
     <string name="when_exit">عند الخروج</string>
+    <string name="when_resume">عند كل عودة للشاشة</string>
+    <string name="when_background">عند العودة بعد مغادرة التطبيق</string>
     <string name="freq_every">كل مرة</string>
     <string name="freq_first">أول مرة</string>
     <string name="freq_every_n">كل N مرات</string>
     <string name="freq_per_version">مرة لكل إصدار</string>
+    <string name="freq_per_day">مرة كل يوم</string>
+    <string name="freq_per_session">مرة كل تشغيل</string>
     <string name="placement_overlay">عائم قابل للسحب</string>
     <string name="placement_inline">داخل الواجهة</string>
     <string name="placement_menu">عنصر قائمة</string>

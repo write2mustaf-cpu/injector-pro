@@ -359,6 +359,8 @@
     <string name="studio_unit_times">раз</string>
     <string name="studio_freq_first_note">Показывается один раз, затем отмечается в SharedPreferences.</string>
     <string name="studio_freq_version_note">Появляется снова с каждой новой версией целевого приложения.</string>
+    <string name="studio_freq_day_note">Появляется раз в день, затем снова на следующий день.</string>
+    <string name="studio_freq_session_note">Появляется раз за запуск и снова после полного закрытия приложения.</string>
     <string name="studio_freq_every_note">Показывается каждый раз, когда выполнено условие.</string>
     <string name="studio_field_delay">Задержка показа</string>
     <string name="studio_unit_seconds">секунд</string>
@@ -415,10 +417,14 @@
     <string name="when_open">При открытии экрана</string>
     <string name="when_app_open">При открытии приложения</string>
     <string name="when_exit">При выходе</string>
+    <string name="when_resume">При каждом возврате на экран</string>
+    <string name="when_background">При возврате после выхода из приложения</string>
     <string name="freq_every">Каждый раз</string>
     <string name="freq_first">Первый раз</string>
     <string name="freq_every_n">Каждые N раз</string>
     <string name="freq_per_version">Раз на версию</string>
+    <string name="freq_per_day">Раз в день</string>
+    <string name="freq_per_session">Раз за запуск</string>
     <string name="placement_overlay">Перетаскиваемое плавающее</string>
     <string name="placement_inline">В интерфейсе</string>
     <string name="placement_menu">Пункт меню</string>

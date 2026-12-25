@@ -23,6 +23,7 @@ java {
 
 dependencies {
     compileOnly(files(androidJar))
+    testImplementation("junit:junit:4.13.2")
 }
 
 tasks.jar {

@@ -47,7 +47,7 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-3.2.4-release.apk`](dist/HaqinPro-3.2.4-release.apk) | 3.2.4 (33) | 3.4 م.ب | `94c965a7fd97f0e9b4df47a1905821def41daaa497096cd15d9333d3fba1af1a` | **المفضّل** — شارة الإصدار في الرئيسية تقرأ رقم الإصدار الحقيقي بدل نص ثابت |
+| [`HaqinPro-3.3.0-release.apk`](dist/HaqinPro-3.3.0-release.apk) | 3.3.0 (34) | 3.3 م.ب | `b6a6c470664ec3ff9c1de48412d1de3c171a9f6e62a32a2062287b5ff671ea93` | **المفضّل** — خمسة شروط حقن وستة تكرارات، وتطبيق بلا `Application` لم يبقَ يُرفض |
 | [`HaqinPro-3.2.2-release.apk`](dist/HaqinPro-3.2.2-release.apk) | 3.2.2 (31) | 3.4 م.ب | `61ad0a1de946b6ff256933b89c821ac48b0006c434e7c95f043b0077c22ea984` | إصدار سابق — أخطاء التثبيت الشائعة بكود ورسالة وحل |
 | [`HaqinPro-3.2.1-release.apk`](dist/HaqinPro-3.2.1-release.apk) | 3.2.1 (30) | 3.4 م.ب | `850ab31a7306ff1f9ef71dded4728383cba05dc94cb00c9edff3e22c376c6c7f` | إصدار سابق — سبب فشل التحقق بالعربية |
 | [`HaqinPro-3.2.0-release.apk`](dist/HaqinPro-3.2.0-release.apk) | 3.2.0 (29) | 3.4 م.ب | `cef796f901221c51206b9361e3ff162a73bff9200a94f102263df034b03872cf` | إصدار سابق |
@@ -59,7 +59,7 @@
 - **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest) — الملف المرفق هناك يُبنى في CI من نفس الوسم بنفس المفتاح، وبصمته منشورة مع الإصدار في `SHA256SUMS.txt`.
 
 ```bash
-sha256sum HaqinPro-3.2.4-release.apk
+sha256sum HaqinPro-3.3.0-release.apk
 # 94c965a7fd97f0e9b4df47a1905821def41daaa497096cd15d9333d3fba1af1a
 ```
 
@@ -81,7 +81,7 @@ sha256sum HaqinPro-3.2.4-release.apk
 | **كاشف عوائق** | حمايات معروفة (تشفير dex، تحقق توقيع، packer)، تطبيق ضخم، نقص مساحة — مع تحذير واضح واقتراح بديل بدل الفشل الصامت، وتقدير ثقة لكل نقطة حقن |
 | **حزم مقسّمة** | تُكتشف من بنية الأرشيف لا من الامتداد: `.apks`/`.xapk`/`.apk` مُعاد التسمية كلها تُقرأ صحيحاً؛ الحزمة المقسّمة تُرفض برمز `SPLIT_APK` مع أمر `bundletool --mode=universal` الجاهز بدل إنتاج حزمة لا تُثبَّت |
 | **مكتبات أصلية** | تُحفظ STORED ومحاذاة 4KB/16KB، و`extractNativeLibs` يبقى كما هو — مُختبَر على مكتبات ELF حقيقية لمعماريتَي arm64-v8a وarmeabi-v7a |
-| **حقن الدايلوك** | عند فتح Activity محددة، عند فتح التطبيق، عند الخروج أو الرجوع، وبشروط: كل مرة، أول مرة، كل N مرات، مرة لكل إصدار، بعد تأخير X ثانية |
+| **حقن الدايلوك** | خمسة شروط: عند فتح الشاشة، عند كل عودة للشاشة، عند فتح التطبيق، عند العودة بعد مغادرة التطبيق، عند الخروج أو الرجوع — وستة تكرارات: كل مرة، أول مرة، كل N مرات، مرة لكل إصدار، مرة كل يوم، مرة كل تشغيل، بعد تأخير X ثانية |
 | **تخصيص كامل** | عنوان ونص متعدد الأسطر (عربي/إنجليزي + روابط)، أيقونة أو صورة، ألوان الخلفية والنص والأزرار، الحواف والظل وحجم الخط، حتى 3 أزرار، قابل للإغلاق، وخانة «لا تعرض مجدداً» |
 | **إجراءات الأزرار** | إغلاق، فتح رابط، تيليجرام، واتساب، مشاركة، تقييم التطبيق، فتح Activity محددة، إغلاق التطبيق — مع سلاسل أحداث متعددة لكل زر |
 | **حقن الزر** | ثلاثة مواضع تعمل فعلياً: زر عائم قابل للسحب يتذكر موضعه، زر حقيقي داخل الواجهة بعرض الشاشة، أو عنصر في قائمة النقاط الثلاث؛ بتخصيص الشكل واللون والأيقونة والنص والشفافية |
@@ -330,7 +330,7 @@ python3 tools/attestation-server/server.py --port 8080 --package com.haqinpro.ap
 
 ## 5. التثبيت والاستخدام
 
-1. نزّل `HaqinPro-3.2.4-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
+1. نزّل `HaqinPro-3.3.0-release.apk` وتحقّق من البصمة، ثم ثبّته (قد تحتاج إلى تمكين «تثبيت من مصادر غير معروفة»).
 2. اقبل شاشة الاستخدام العادلة عند أول تشغيل.
 3. اختر التطبيق من «المثبتة» أو من ملف على الجهاز.
 4. راجع التحليل والعوائق، ثم صمّم الدايلوك أو الزر في الاستوديو.
@@ -471,7 +471,7 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 - **Injection:** a dependency-free Java payload is compiled to its own dex, merged as `classesN.dex`, and hooked with a single `invoke-static {p0}, …/Hook;->run(Landroid/app/Activity;)V` after `super.onCreate`. The payload never crashes the host app.
 - **Modules:** `:core` (models/errors/io), `:payload` (injected runtime), `:engine` (pipeline), `:app` (Compose UI).
 - **Build:** `./gradlew assembleDebug`, `./gradlew testDebugUnitTest lintDebug qualityCheck`. JDK 17, Android SDK 35, no aapt2 required.
-- **Download:** [`dist/HaqinPro-3.2.4-release.apk`](dist/HaqinPro-3.2.4-release.apk) — sha256 `94c965a7fd97f0e9b4df47a1905821def41daaa497096cd15d9333d3fba1af1a`.
+- **Download:** [`dist/HaqinPro-3.3.0-release.apk`](dist/HaqinPro-3.3.0-release.apk) — sha256 `b6a6c470664ec3ff9c1de48412d1de3c171a9f6e62a32a2062287b5ff671ea93`.
 
 Use it only on apps you own or are explicitly authorised to modify.
 

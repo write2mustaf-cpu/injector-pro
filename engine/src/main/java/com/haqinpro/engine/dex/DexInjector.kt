@@ -47,6 +47,7 @@ object DexInjector {
     private const val APPLICATION_TYPE = "Landroid/app/Application;"
     private const val BUNDLE_TYPE = "Landroid/os/Bundle;"
     private const val ON_CREATE = "onCreate"
+    private const val ON_RESUME = "onResume"
     private const val ATTACH_BASE = "attachBaseContext"
     private const val CONTEXT_TYPE = "Landroid/content/Context;"
     private const val ON_CREATE_OPTIONS_MENU = "onCreateOptionsMenu"
@@ -66,9 +67,10 @@ object DexInjector {
         applicationTargets: Set<String> = emptySet(),
         attachTargets: Set<String> = emptySet(),
         menuTargets: Set<String> = emptySet(),
+        resumeTargets: Set<String> = emptySet(),
     ): Result {
         if (targets.isEmpty() && applicationTargets.isEmpty() && attachTargets.isEmpty() &&
-            menuTargets.isEmpty()
+            menuTargets.isEmpty() && resumeTargets.isEmpty()
         ) {
             return Result(dexBytes, emptyList(), emptyList())
         }
@@ -81,6 +83,7 @@ object DexInjector {
         val activityHook = ImmutableMethodReference(hookClass, "run", listOf(ACTIVITY_TYPE), "V")
         val applicationHook = ImmutableMethodReference(hookClass, "runApp", listOf(APPLICATION_TYPE), "V")
         val attachHook = ImmutableMethodReference(hookClass, "attachBase", listOf(ACTIVITY_TYPE), "V")
+        val resumeHook = ImmutableMethodReference(hookClass, "runResume", listOf(ACTIVITY_TYPE), "V")
         val menuHook = ImmutableMethodReference(
             hookClass.removeSuffix("Hook;") + MENU_CONTROLLER + ";",
             "inject",
@@ -93,8 +96,9 @@ object DexInjector {
         val appTargets = applicationTargets.filter { present.contains(it) }.toSet()
         val attachOnly = attachTargets.filter { present.contains(it) }.toSet() - activityTargets
         val menuOnly = menuTargets.filter { present.contains(it) }.toSet()
+        val resumeOnly = resumeTargets.filter { present.contains(it) }.toSet() - activityTargets
         if (activityTargets.isEmpty() && appTargets.isEmpty() && attachOnly.isEmpty() &&
-            menuOnly.isEmpty()
+            menuOnly.isEmpty() && resumeOnly.isEmpty()
         ) {
             return Result(dexBytes, emptyList(), emptyList())
         }
@@ -111,7 +115,12 @@ object DexInjector {
                     } else {
                         withOnCreate.first
                     }
-                    patched.add(withAttach)
+                    val withResume = if (classDef.type in resumeTargets) {
+                        patchClass(withAttach, resumeHook, Kind.ACTIVITY_ON_RESUME).first
+                    } else {
+                        withAttach
+                    }
+                    patched.add(withResume)
                 }
                 classDef.type in appTargets -> {
                     val result = patchClass(classDef, applicationHook, Kind.APPLICATION_ON_CREATE)
@@ -120,6 +129,9 @@ object DexInjector {
                 }
                 classDef.type in attachOnly -> {
                     patched.add(patchClass(classDef, attachHook, Kind.ACTIVITY_ATTACH).first)
+                }
+                classDef.type in resumeOnly -> {
+                    patched.add(patchClass(classDef, resumeHook, Kind.ACTIVITY_ON_RESUME).first)
                 }
                 else -> patched.add(classDef)
             }
@@ -142,12 +154,17 @@ object DexInjector {
         val output = store.data
         store.close()
 
-        val injected = (activityTargets + appTargets + attachOnly + menuOnly).toList()
-        verify(output, injected, hookClass, menuOnly)
+        val injected = (activityTargets + appTargets + attachOnly + menuOnly + resumeOnly).toList()
+        verify(output, injected, hookClass, menuOnly, resumeTargets.intersect(injected.toSet()))
         return Result(output, injected, created)
     }
 
-    private enum class Kind { ACTIVITY_ON_CREATE, APPLICATION_ON_CREATE, ACTIVITY_ATTACH }
+    private enum class Kind {
+        ACTIVITY_ON_CREATE,
+        APPLICATION_ON_CREATE,
+        ACTIVITY_ATTACH,
+        ACTIVITY_ON_RESUME,
+    }
 
     private fun isActivityOnCreate(method: Method): Boolean =
         method.name == ON_CREATE && method.parameterTypes.size == 1 &&
@@ -155,6 +172,9 @@ object DexInjector {
 
     private fun isApplicationOnCreate(method: Method): Boolean =
         method.name == ON_CREATE && method.parameterTypes.isEmpty()
+
+    private fun isActivityResume(method: Method): Boolean =
+        method.name == ON_RESUME && method.parameterTypes.isEmpty()
 
     private fun isActivityAttach(method: Method): Boolean =
         method.name == ATTACH_BASE && method.parameterTypes.size == 1 &&
@@ -169,12 +189,16 @@ object DexInjector {
             Kind.ACTIVITY_ON_CREATE -> ::isActivityOnCreate
             Kind.APPLICATION_ON_CREATE -> ::isApplicationOnCreate
             Kind.ACTIVITY_ATTACH -> ::isActivityAttach
+            Kind.ACTIVITY_ON_RESUME -> ::isActivityResume
         }
         val existing = classDef.methods.firstOrNull(predicate)
         if (existing == null) {
             if (kind == Kind.ACTIVITY_ATTACH) {
                 // attachBaseContext is inherited from Activity; nothing to patch.
                 return classDef to false
+            }
+            if (kind == Kind.ACTIVITY_ON_RESUME) {
+                return addLifecycleMethod(classDef, ON_RESUME, hook) to false
             }
             return addOnCreate(classDef, kind == Kind.APPLICATION_ON_CREATE, hook) to true
         }
@@ -183,8 +207,12 @@ object DexInjector {
                 ErrorCode.INJECTION_UNSUPPORTED,
                 "onCreate في ${classDef.type} بلا جسم (abstract أو native)"
             )
-        val rewritten = insertHook(existing, implementation, hook,
-            if (kind == Kind.ACTIVITY_ATTACH) ATTACH_BASE else ON_CREATE)
+        val superName = when (kind) {
+            Kind.ACTIVITY_ATTACH -> ATTACH_BASE
+            Kind.ACTIVITY_ON_RESUME -> ON_RESUME
+            else -> ON_CREATE
+        }
+        val rewritten = insertHook(existing, implementation, hook, superName)
 
         fun patch(methods: List<Method>): List<Method> = methods.map { method ->
             if (predicate(method)) {
@@ -323,6 +351,39 @@ object DexInjector {
             classDef.type,
             ON_CREATE,
             parameters,
+            "V",
+            0x1,
+            emptySet(),
+            emptySet(),
+            implementation,
+        )
+        return object : ClassDef by classDef {
+            override fun getDirectMethods(): List<Method> = classDef.directMethods.toList()
+            override fun getVirtualMethods(): List<Method> = classDef.virtualMethods.toList() + newMethod
+            override fun getMethods(): List<Method> =
+                classDef.directMethods.toList() + classDef.virtualMethods.toList() + newMethod
+        }
+    }
+
+    /** Creates a missing lifecycle method (no arguments) that calls super and then the hook. */
+    private fun addLifecycleMethod(
+        classDef: ClassDef,
+        name: String,
+        hook: MethodReference,
+    ): ClassDef {
+        val superType = classDef.superclass
+            ?: throw EngineException(ErrorCode.INJECTION_UNSUPPORTED, "لا يوجد أب للفئة ${classDef.type}")
+        val superMethod = ImmutableMethodReference(superType, name, emptyList(), "V")
+        val instructions = listOf<Instruction>(
+            BuilderInstruction35c(Opcode.INVOKE_SUPER, 1, 0, 0, 0, 0, 0, superMethod),
+            buildInvoke(hook, 0),
+            BuilderInstruction10x(Opcode.RETURN_VOID),
+        )
+        val implementation = ImmutableMethodImplementation(1, instructions, emptyList(), emptyList())
+        val newMethod = ImmutableMethod(
+            classDef.type,
+            name,
+            emptyList(),
             "V",
             0x1,
             emptySet(),
@@ -502,6 +563,7 @@ object DexInjector {
         targets: List<String>,
         hookClass: String,
         menuTargets: Set<String> = emptySet(),
+        resumeTargets: Set<String> = emptySet(),
     ) {
         val file = try {
             DexBackedDexFile.fromInputStream(Opcodes.getDefault(), ByteArrayInputStream(dex))
@@ -523,6 +585,22 @@ object DexInjector {
             }
             if (!found) {
                 throw EngineException(ErrorCode.BUILD_FAILED, "لم يتم العثور على استدعاء الحمولة في $target")
+            }
+        }
+        for (target in resumeTargets) {
+            val classDef = file.classes.firstOrNull { it.type == target }
+                ?: throw EngineException(ErrorCode.BUILD_FAILED, "الفئة $target اختفت بعد الحقن")
+            val method = classDef.methods.firstOrNull(::isActivityResume)
+                ?: throw EngineException(ErrorCode.BUILD_FAILED, "onResume مفقودة في $target")
+            val implementation = method.implementation
+                ?: throw EngineException(ErrorCode.BUILD_FAILED, "onResume بلا جسم في $target")
+            val found = implementation.instructions.any { instruction ->
+                instruction is ReferenceInstruction &&
+                    (instruction.reference as? MethodReference)?.name == "runResume" &&
+                    (instruction.reference as? MethodReference)?.definingClass == hookClass
+            }
+            if (!found) {
+                throw EngineException(ErrorCode.BUILD_FAILED, "لم يُضف استدعاء onResume في $target")
             }
         }
         if (menuTargets.isEmpty()) return

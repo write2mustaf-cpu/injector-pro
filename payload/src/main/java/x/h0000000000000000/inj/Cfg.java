@@ -129,6 +129,8 @@ final class Cfg {
     Page page;
     boolean onOpen;
     boolean onExit;
+    boolean onResume;
+    boolean onBackground;
     List<String> targets = Collections.emptyList();
 
     /** Dialog addressed by index: 0 is the primary one, then the extra dialogs. */
@@ -170,6 +172,8 @@ final class Cfg {
         cfg.pkg = str(root, "pkg", "");
         cfg.onOpen = bool(root, "onOpen", false);
         cfg.onExit = bool(root, "onExit", false);
+        cfg.onResume = bool(root, "onResume", false);
+        cfg.onBackground = bool(root, "onBackground", false);
         cfg.targets = stringList(root.get("targets"));
 
         Object dlg = root.get("dlg");

@@ -75,6 +75,31 @@ public final class Hook {
         }
     }
 
+    /**
+     * Injected after {@code super.onResume(...)}: runs the {@code RESUME} trigger, so a dialog can
+     * appear again every time the screen comes back instead of only when it is created.
+     */
+    public static void runResume(Activity activity) {
+        try {
+            if (activity == null) {
+                return;
+            }
+            if (!signatureMatches(activity)) {
+                return;
+            }
+            Cfg cfg = load(activity);
+            if (cfg == null) {
+                return;
+            }
+            attachOnly(activity, cfg);
+            if (cfg.onResume && cfg.dialog != null) {
+                DialogController.show(activity, cfg, false);
+            }
+        } catch (Throwable ignored) {
+            // Never propagate into the host app.
+        }
+    }
+
     /** Injected into {@code Application.onCreate()} when the whole app is targeted. */
     public static void runApp(final Application application) {
         try {
@@ -99,29 +124,22 @@ public final class Hook {
                             }
                         }
 
+                        private int started;
+                        private boolean backgrounded;
+
                         @Override
                         public void onActivityStarted(Activity activity) {
+                            started++;
                         }
 
                         @Override
-                        public void onActivityResumed(Activity activity) {
+                        public void onActivityStopped(Activity activity) {
                             try {
-                                if (!appOpenHandled) {
-                                    appOpenHandled = true;
-                                    if (cfg.dialog != null && cfg.onOpen) {
-                                        final Activity target = activity;
-                                        new Handler(Looper.getMainLooper()).postDelayed(
-                                                new Runnable() {
-                                                    @Override
-                                                    public void run() {
-                                                        try {
-                                                            DialogController.show(target, cfg, false);
-                                                        } catch (Throwable ignored) {
-                                                            Logs.swallow("Hook", ignored);
-                                                        }
-                                                    }
-                                                }, Math.max(0, cfg.dialog.delaySeconds) * 1000L);
-                                    }
+                                started = Math.max(0, started - 1);
+                                // A rotation stops and restarts the same screen: that is not a
+                                // trip to the background, so the return trigger must stay armed.
+                                if (started == 0 && !activity.isChangingConfigurations()) {
+                                    backgrounded = true;
                                 }
                             } catch (Throwable ignored) {
                                 Logs.swallow("Hook", ignored);
@@ -129,11 +147,47 @@ public final class Hook {
                         }
 
                         @Override
-                        public void onActivityPaused(Activity activity) {
+                        public void onActivityResumed(Activity activity) {
+                            try {
+                                boolean returning = backgrounded;
+                                backgrounded = false;
+                                if (cfg.dialog == null) {
+                                    return;
+                                }
+                                if (cfg.onBackground && returning) {
+                                    DialogController.show(activity, cfg, false);
+                                    return;
+                                }
+                                if (cfg.onResume) {
+                                    DialogController.show(activity, cfg, false);
+                                    return;
+                                }
+                                if (!appOpenHandled && cfg.onOpen) {
+                                    appOpenHandled = true;
+                                    final Activity target = activity;
+                                    new Handler(Looper.getMainLooper()).postDelayed(
+                                            new Runnable() {
+                                                @Override
+                                                public void run() {
+                                                    try {
+                                                        DialogController.show(target, cfg, false);
+                                                    } catch (Throwable ignored) {
+                                                        Logs.swallow("Hook", ignored);
+                                                    }
+                                                }
+                                            }, Math.max(0, cfg.dialog.delaySeconds) * 1000L);
+                                    return;
+                                }
+                                // Plain OPEN trigger at app level: one dialog per screen, which
+                                // is what an activity-level injection would have produced.
+                                DialogController.show(activity, cfg, false);
+                            } catch (Throwable ignored) {
+                                Logs.swallow("Hook", ignored);
+                            }
                         }
 
                         @Override
-                        public void onActivityStopped(Activity activity) {
+                        public void onActivityPaused(Activity activity) {
                         }
 
                         @Override
@@ -175,6 +229,10 @@ public final class Hook {
                 appOpenHandled = true;
                 DialogController.show(activity, cfg, false);
             }
+            return;
+        }
+        if (cfg.onResume || cfg.onBackground) {
+            // Owned by runResume() and the lifecycle callbacks; showing here would double it.
             return;
         }
         DialogController.show(activity, cfg, false);
