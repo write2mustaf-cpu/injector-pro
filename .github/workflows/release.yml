@@ -36,21 +36,53 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build release APK
-        run: ./gradlew --no-daemon --stacktrace assembleRelease
+      # The published binary must be the exact file the download page serves and README documents,
+      # otherwise a user who verifies the advertised sha256 sees a mismatch. CI therefore publishes
+      # the committed dist/ APK, and proves it is the same build as a fresh one from this tag.
+      - name: Locate the packaged release
+        id: pkg
+        run: |
+          set -euo pipefail
+          version=$(grep -oP 'val haqinVersionName = "\K[^"]+' build.gradle.kts)
+          apk="dist/HaqinPro-${version}-release.apk"
+          if [ ! -f "$apk" ]; then
+            echo "::error::missing $apk — run ./gradlew :app:assembleRelease locally, copy it to dist/ and commit it in the release commit"
+            exit 1
+          fi
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publishing $apk ($version)"
 
-      - name: Sign and verify
+      - name: Verify the packaged APK matches this tag and a fresh build
         run: |
           set -euo pipefail
           bt="$ANDROID_HOME/build-tools/35.0.0"
-          apk=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
-          "$bt/apksigner" verify --print-certs "$apk"
-          # Read the version from the APK itself: the build script no longer carries the string.
-          version=$("$bt/aapt2" dump badging "$apk" | grep -oP "versionName='\K[^']+" | head -1)
+          apk="${{ steps.pkg.outputs.apk }}"
+          version="${{ steps.pkg.outputs.version }}"
+
+          shipped=$("$bt/aapt2" dump badging "$apk" | grep -oP "versionName='\K[^']+")
+          [ "$shipped" = "$version" ] || { echo "::error::$apk says $shipped, the tag builds $version"; exit 1; }
+
+          # The hash README advertises is the hash users will download, or the build stops.
+          sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          grep -q "$sha" README.md || { echo "::error::README.md does not record $sha for $version"; exit 1; }
+
+          "$bt/apksigner" verify --print-certs "$apk" | grep -oP 'SHA-256 digest: \K[0-9a-f]+' | sort -u > /tmp/shipped-certs.txt
+
+          ./gradlew --no-daemon assembleRelease
+          fresh=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          for field in versionCode versionName; do
+            a=$("$bt/aapt2" dump badging "$apk" | grep -oP "${field}='\K[^']+")
+            b=$("$bt/aapt2" dump badging "$fresh" | grep -oP "${field}='\K[^']+")
+            [ "$a" = "$b" ] || { echo "::error::$field differs: $a (packaged) vs $b (fresh)"; exit 1; }
+          done
+          "$bt/apksigner" verify --print-certs "$fresh" | grep -oP 'SHA-256 digest: \K[0-9a-f]+' | sort -u > /tmp/fresh-certs.txt
+          diff /tmp/shipped-certs.txt /tmp/fresh-certs.txt \
+            || { echo "::error::the packaged APK is signed by a different key than a fresh build"; exit 1; }
+
           mkdir -p out
           cp "$apk" "out/HaqinPro-${version}-release.apk"
-          cd out
-          sha256sum *.apk | tee SHA256SUMS.txt
+          cd out && sha256sum *.apk | tee SHA256SUMS.txt
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
