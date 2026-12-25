@@ -1015,6 +1015,15 @@
     <string name="err_install_unknown_title">فشل التثبيت</string>
     <string name="err_install_unknown_message">أعاد النظام رمز فشل غير معروف.</string>
     <string name="err_install_unknown_solution">راجع السجل، ثم أعد المحاولة أو ثبّت الملف يدوياً من مدير الملفات.</string>
+    <string name="err_install_version_downgrade_title">التطبيق المثبّت أحدث</string>
+    <string name="err_install_version_downgrade_message">رقم إصدار الحزمة أقل من الإصدار المثبّت على الجهاز، فيرفض النظام التثبيت.</string>
+    <string name="err_install_version_downgrade_solution">احذف النسخة المثبّتة ثم ثبّت المعدّل — ستفقد بيانات التطبيق — أو استخدم «الاستنساخ» لتغيير اسم الحزمة ورقم الإصدار.</string>
+    <string name="err_install_target_sdk_too_low_title">إصدار الهدف أقدم من المسموح</string>
+    <string name="err_install_target_sdk_too_low_message">أندرويد 14 يمنع تثبيت تطبيق targetSdk أقل من 23.</string>
+    <string name="err_install_target_sdk_too_low_solution">ارفع targetSdk إلى 23 أو أحدث ثم أعد البناء والتوقيع.</string>
+    <string name="err_install_conflict_title">تعارض مع تطبيق مثبّت</string>
+    <string name="err_install_conflict_message">صلاحية أو مزوّد محتوى أو مكتبة مشتركة مسجّلة باسم تطبيق آخر.</string>
+    <string name="err_install_conflict_solution">احذف التطبيق المتعارض أو الأصلي ثم أعد التثبيت.</string>
     <string name="err_payload_missing_title">الحمولة مفقودة</string>
     <string name="err_payload_missing_message">ملف الحمولة المدمج غير موجود داخل التطبيق.</string>
     <string name="err_payload_missing_solution">أعد تثبيت حاقن برو من نسخة سليمة.</string>

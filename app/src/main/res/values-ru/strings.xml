@@ -1008,6 +1008,15 @@
     <string name="err_install_unknown_title">Установка не удалась</string>
     <string name="err_install_unknown_message">Система вернула неизвестный код ошибки.</string>
     <string name="err_install_unknown_solution">Проверьте журнал, затем повторите или установите файл вручную из файлового менеджера.</string>
+    <string name="err_install_version_downgrade_title">Установленное приложение новее</string>
+    <string name="err_install_version_downgrade_message">Код версии пакета ниже установленного, поэтому Android отклоняет установку.</string>
+    <string name="err_install_version_downgrade_solution">Удалите установленную копию и установите изменённую — данные приложения будут потеряны — или используйте «Клонирование», чтобы изменить имя пакета и код версии.</string>
+    <string name="err_install_target_sdk_too_low_title">Целевой SDK слишком старый</string>
+    <string name="err_install_target_sdk_too_low_message">Android 14 не устанавливает приложения с targetSdk ниже 23.</string>
+    <string name="err_install_target_sdk_too_low_solution">Поднимите targetSdk до 23 или выше, затем пересоберите и подпишите.</string>
+    <string name="err_install_conflict_title">Конфликт с установленным приложением</string>
+    <string name="err_install_conflict_message">Разрешение, контент-провайдер или общая библиотека уже заняты другим приложением.</string>
+    <string name="err_install_conflict_solution">Удалите конфликтующее или исходное приложение и установите снова.</string>
     <string name="err_payload_missing_title">Полезная нагрузка отсутствует</string>
     <string name="err_payload_missing_message">Встроенный файл полезной нагрузки отсутствует в приложении.</string>
     <string name="err_payload_missing_solution">Переустановите Haqin Pro из целой копии.</string>
