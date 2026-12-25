@@ -1,16 +1,16 @@
-# صفحة النشر على Appteka — حاقن برو 3.2.3
+# صفحة النشر على Appteka — حاقن برو 3.2.4
 
 ## حقائق التطبيق (لا تُغيَّر)
 | الحقل | القيمة |
 |---|---|
 | الحزمة | `com.haqinpro.app` |
-| الإصدار | 3.2.3 (versionCode 32) |
-| الحجم | 3.4 MB (3,426,779 بايت) |
+| الإصدار | 3.2.4 (versionCode 33) |
+| الحجم | 3.4 MB (3,426,780 بايت) |
 | minSdk / targetSdk | 24 / 35 |
 | التوقيع | APK Signature Scheme v2+v3 (v1 غير مطلوب عند minSdk 24) |
-| SHA-256 | `42aff27e6c7b09d6d6c101793821627a353e337d4280484a313cbc1cef320f50` |
-| الملف | `dist/HaqinPro-3.2.3-release.apk` |
-| شهادة التوقيع (SHA-256) | `f11bb290efba0c580ae1322399f95cb25f6318290e8d6c65a45e9cec061c5df5` — نفس شهادة 3.0.0 و2.9.0، فالتحديث يُثبَّت فوقه |
+| SHA-256 | `94c965a7fd97f0e9b4df47a1905821def41daaa497096cd15d9333d3fba1af1a` |
+| الملف | `dist/HaqinPro-3.2.4-release.apk` |
+| شهادة التوقيع (SHA-256) | `f11bb290efba0c580ae1322399f95cb25f6318290e8d6c65a45e9cec061c5df5` — نفس شهادة 3.2.3 و3.0.0 و2.9.0، فالتحديث يُثبَّت فوقه |
 | صفحة النشر | https://appteka.store/app/5d5r353392 |
 
 ## العنوان
@@ -153,7 +153,16 @@ Languages: Arabic, English, Russian and Turkish, with full RTL and dark mode.
 7. `07-help.png` — المساعدة
 8. `01-consent.png` — شاشة الموافقة الأولى
 
-## ما الجديد في 3.2.3 (whats_new كما نُشر)
+## ما الجديد في 3.2.4 (whats_new كما نُشر)
+
+```
+3.2.4 — The version badge on the home screen was a fixed string that always said 1.0; it now reads
+the real version name from the build, so every release shows its own number instead of a stale one.
+Everything else is unchanged: the same signing certificate, the same offline engine, and the same
+eight screenshots, regenerated so the store page shows the current version.
+```
+
+## ما الجديد في 3.2.3 (الإصدار السابق)
 
 ```
 3.2.3 — Silent install (Shizuku/root) now reads the same failure table as the normal path, so it
@@ -213,14 +222,14 @@ is written; it never ships a weaker check.
   وتقرأ نص الصفحة من هذا الملف فلا يُعاد كتابته يدوياً.
 - صفحة الحزمة الجديدة تصبح عامة فور `file_status = 0` حتى قبل أن تصبح هي «الأحدث» في الصفحة القانونية.
 
-## حالة 3.2.3 على المتجر
+## حالة 3.2.4 على المتجر
 
 | الحقل | القيمة |
 |---|---|
 | `app_id` | `5d5r353392` |
-| الرابط العام | https://appteka.store/app/5d5r353392 — «Download حاقن برو APK v3.2.3» |
+| الرابط العام | https://appteka.store/app/5d5r353392 — «Download حاقن برو APK v3.2.4» |
 | حساب النشر | `userbl5hs9@linshi.xyz` (`user_id 605845`) — صندوق قابل للقراءة عبر https://linshi.xyz/userbl5hs9 |
-| حجم الملف المخزَّن | 3,426,779 بايت (مطابق لـ `dist/HaqinPro-3.2.3-release.apk`) |
+| حجم الملف المخزَّن | 3,426,780 بايت (مطابق لـ `dist/HaqinPro-3.2.4-release.apk`) |
 | الوصف / الجديد / التصنيف | الوصف 3,834 حرفاً (عربي ثم إنجليزي)، الجديد 481 حرفاً، التصنيف 10 Tools، origin own، 8 لقطات |
 | الحالة | `file_status = 0` منشور؛ أي تعديل على `meta` يعيده إلى `-3` (مراجعة بعد تعديل) ثم يعود `0` خلال ثوان |
 

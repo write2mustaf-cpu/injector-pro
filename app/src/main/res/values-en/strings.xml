@@ -17,7 +17,7 @@
     <string name="action_back">Back</string>
 
     <string name="home_topbar_subtitle">Injection and signing studio</string>
-    <string name="home_badge">Version 1.0 · works fully offline</string>
+    <string name="home_badge">Version %1$s · works fully offline</string>
     <string name="home_hero_title">Add your touch\nto your app</string>
     <string name="home_hero_body">An elegant dialog and a floating button, with safe injection and trusted signing — all on your device.</string>
     <string name="home_cta_start">Start editing</string>

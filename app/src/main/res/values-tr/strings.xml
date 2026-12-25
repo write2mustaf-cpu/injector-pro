@@ -17,7 +17,7 @@
     <string name="action_back">Geri</string>
 
     <string name="home_topbar_subtitle">Enjeksiyon ve imzalama stüdyosu</string>
-    <string name="home_badge">Sürüm 1.0 · tamamen çevrimdışı</string>
+    <string name="home_badge">Sürüm %1$s · tamamen çevrimdışı</string>
     <string name="home_hero_title">Kendi dokunuşunu\nuygulamana ekle</string>
     <string name="home_hero_body">Şık bir diyalog ve yüzen düğme, güvenli enjeksiyon ve güvenilir imza — hepsi cihazında.</string>
     <string name="home_cta_start">Düzenlemeye başla</string>

@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.haqinpro.app.BuildConfig
 import com.haqinpro.app.R
 import com.haqinpro.app.data.ProjectEntity
 import com.haqinpro.app.ui.components.FeatureCard
@@ -259,7 +260,7 @@ private fun HeroSection(onStart: () -> Unit, onProjects: () -> Unit) {
                         )
                         Spacer(Modifier.width(Space.xxs))
                         Text(
-                            stringResource(R.string.home_badge),
+                            stringResource(R.string.home_badge, BuildConfig.VERSION_NAME),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

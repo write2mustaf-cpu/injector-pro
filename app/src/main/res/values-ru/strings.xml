@@ -17,7 +17,7 @@
     <string name="action_back">Назад</string>
 
     <string name="home_topbar_subtitle">Студия внедрения и подписи</string>
-    <string name="home_badge">Версия 1.0 · полностью офлайн</string>
+    <string name="home_badge">Версия %1$s · полностью офлайн</string>
     <string name="home_hero_title">Добавьте свой штрих\nв своё приложение</string>
     <string name="home_hero_body">Аккуратный диалог и плавающая кнопка, безопасное внедрение и надёжная подпись — всё на вашем устройстве.</string>
     <string name="home_cta_start">Начать изменение</string>
