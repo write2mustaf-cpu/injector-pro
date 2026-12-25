@@ -8,7 +8,7 @@
 #   tools/appteka-publish.sh status <app_id>
 #   tools/appteka-publish.sh delete <app_id>   # only the owner account can delete
 #   tools/appteka-publish.sh wait   <app_id> [minutes]
-#   tools/appteka-publish.sh publish <apk> <icon.png> [app_id]   # upload + screenshots + listing + wait
+#   tools/appteka-publish.sh publish <apk> <icon.png>   # upload + screenshots + listing + wait
 #
 # The session cookie lives in $APPTEKA_JAR (default: $XDG_CACHE_HOME/appteka/cookies).
 # Listing copy is read from docs/appteka-listing.md, so the repo stays the single source of truth.
@@ -153,12 +153,14 @@ print(" ".join(json.load(sys.stdin)["result"]["scr_ids"]))' 2>/dev/null) \
 }
 
 cmd_publish() {
-  local apk=${1:?usage: publish <apk> <icon.png> [app_id]}
-  local icon=${2:?usage: publish <apk> <icon.png> [app_id]}
+  local apk=${1:?usage: publish <apk> <icon.png>}
+  local icon=${2:?usage: publish <apk> <icon.png>}
   local uploaded id
   [ -f "$JAR" ] || die "no session in $JAR — run: $0 login <email>"
+  # Every upload creates a new app id; the listing and screenshots must follow that id, never a
+  # previous one, or the new build is left without a description.
   uploaded=$(cmd_upload "$apk" "$icon") || die "upload failed"
-  id=${3:-$uploaded}
+  id=$uploaded
   [ -n "$id" ] || die "upload returned no app id"
   echo "app $id"
   # cmd_shots ends by saving the listing with the new screenshot ids, which is the whole listing.
@@ -186,15 +188,17 @@ print("  listing description {} chars, whats-new {} chars, category {}, screensh
 }
 
 cmd_wait() {
-  local app_id=${1:?usage: wait <app_id> [minutes]} minutes=${2:-20} i=0
+  local app_id=${1:?usage: wait <app_id> [minutes]} minutes=${2:-20} i=0 status
   while [ "$i" -lt "$minutes" ]; do
-    if curl -sS -m 60 -b "$JAR" "$BASE/api/1/app/info?app_id=$app_id" \
-         | grep -q '"file_status":0'; then
-      echo "$app_id is live"; return 0
-    fi
+    # Read the target build's own status: a sibling version being live says nothing about this one.
+    status=$(curl -sS -m 60 -b "$JAR" "$BASE/api/1/app/info?app_id=$app_id" \
+      | python3 -c 'import json,sys;print(json.load(sys.stdin)["result"]["info"].get("file_status"))' 2>/dev/null)
+    case "$status" in
+      0) echo "$app_id is live"; return 0 ;;
+    esac
     sleep 60; i=$((i + 1))
   done
-  echo "$app_id still not live after $minutes minutes" >&2; return 1
+  echo "$app_id still not live after $minutes minutes (last file_status=$status)" >&2; return 1
 }
 
 cmd_delete() {
