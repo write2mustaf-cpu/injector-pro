@@ -15,6 +15,8 @@ enum class TargetMode {
 enum class TriggerWhen {
     @SerialName("OPEN") OPEN,
     @SerialName("APP_OPEN") APP_OPEN,
+    @SerialName("RESUME") RESUME,
+    @SerialName("BACKGROUND") BACKGROUND,
     @SerialName("EXIT") EXIT,
 }
 
@@ -24,6 +26,8 @@ enum class TriggerFrequency {
     @SerialName("FIRST") FIRST,
     @SerialName("EVERY_N") EVERY_N,
     @SerialName("PER_VERSION") PER_VERSION,
+    @SerialName("PER_DAY") PER_DAY,
+    @SerialName("PER_SESSION") PER_SESSION,
 }
 
 @Serializable

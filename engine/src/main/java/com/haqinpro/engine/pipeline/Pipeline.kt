@@ -9,6 +9,7 @@ import com.haqinpro.core.model.PayloadConfig
 import com.haqinpro.core.model.Stage
 import com.haqinpro.core.model.StageStatus
 import com.haqinpro.core.model.TargetMode
+import com.haqinpro.core.model.TriggerWhen
 import com.haqinpro.core.model.ultimate.ProtectionLevel
 import com.haqinpro.engine.protection.ProtectionCore
 import com.haqinpro.core.util.IoUtils
@@ -260,7 +261,7 @@ class Pipeline(
             analysis = report
             repack = stats
             planned = (plan.targets + listOfNotNull(plan.applicationTarget) +
-                plan.attachTargets + plan.menuTargets).distinct()
+                plan.attachTargets + plan.menuTargets + plan.resumeTargets).distinct()
             injectedTargets = plan.targets
             hookClass = plan.hookClass
             payloadPackage = plan.payloadPackage
@@ -395,6 +396,9 @@ class Pipeline(
         val hookClass: String,
         val targets: List<String>,
         val applicationTarget: String?,
+        val resumeTargets: Set<String>,
+        /** Payload Application class registered when the host declares none. */
+        val syntheticApp: String?,
         val attachTargets: Set<String>,
         val menuTargets: Set<String>,
         val removals: Set<String>,
@@ -439,11 +443,19 @@ class Pipeline(
                 "عنصر القائمة يُضاف إلى شاشة، لا إلى Application. اختر «الشاشة الرئيسية» أو شاشة محددة."
             )
         }
-        val applicationTarget = if (spec.target.mode == TargetMode.APPLICATION) {
-            analysis.applicationClass ?: throw EngineException(
-                ErrorCode.INJECTION_UNSUPPORTED,
-                "التطبيق لا يعرّف Application خاصة؛ اختر شاشة بدلاً من ذلك."
-            )
+        val trigger = spec.dialog?.whenTrigger
+        val appLevelTrigger = trigger == TriggerWhen.APP_OPEN || trigger == TriggerWhen.BACKGROUND
+        val applicationTarget = when {
+            spec.target.mode == TargetMode.APPLICATION -> analysis.applicationClass
+            appLevelTrigger -> analysis.applicationClass
+            else -> null
+        }
+        // No Application class in the host: the payload ships its own, registered through the
+        // manifest, so app-level triggers still fire instead of failing the build.
+        val syntheticApp = if (applicationTarget == null &&
+            (spec.target.mode == TargetMode.APPLICATION || appLevelTrigger)
+        ) {
+            "$payloadPackage.${PayloadConfig.PAYLOAD_APPLICATION}"
         } else {
             null
         }
@@ -463,6 +475,7 @@ class Pipeline(
 
         val config = PayloadConfig.build(spec, payloadPackage, targets)
         val nextDex = analysis.dexFiles.size + 1
+        val resumeTargets = if (trigger == TriggerWhen.RESUME) targets.toSet() else emptySet()
         val attachTargets = if (spec.lock.enabled) targets.toSet() else emptySet()
         val menuTargets = if (spec.fab.enabled && spec.fab.placement == FabPlacement.MENU) {
             targets.toSet()
@@ -477,6 +490,8 @@ class Pipeline(
             hookClass = hookClass,
             targets = targets,
             applicationTarget = applicationTarget,
+            resumeTargets = resumeTargets,
+            syntheticApp = syntheticApp,
             attachTargets = attachTargets,
             menuTargets = menuTargets,
             removals = emptySet(),
@@ -536,6 +551,10 @@ class Pipeline(
                 "إعدادات الحمولة مشفّرة (${protection.titleAr}) — ${storedConfig.length} حرفاً",
             )
         }
+        if (plan.syntheticApp != null) {
+            manifest.setApplicationName(plan.syntheticApp)
+            logger.info("INJECTED", "سُجّلت Application من الحمولة: ${plan.syntheticApp}")
+        }
         if (plan.pageActivity != null) {
             manifest.addActivity(plan.pageActivity, exported = false)
             logger.info("INJECTED", "سُجّلت الصفحة المحقونة: ${plan.pageActivity}")
@@ -579,6 +598,8 @@ class Pipeline(
                     .toSet(),
                 menuTargets = inDex.filter { plan.menuTargets.contains(DexAnalyzer.classNameOf(it)) }
                     .toSet(),
+                resumeTargets = inDex.filter { plan.resumeTargets.contains(DexAnalyzer.classNameOf(it)) }
+                    .toSet(),
             )
             if (result.injectedClasses.isNotEmpty()) {
                 replacements[name] = result.dex
@@ -599,6 +620,9 @@ class Pipeline(
         }
         if (plan.applicationTarget != null && replacements.size == 1) {
             throw EngineException(ErrorCode.ACTIVITY_NOT_FOUND, plan.applicationTarget)
+        }
+        if (plan.syntheticApp != null && replacements["AndroidManifest.xml"] == null) {
+            throw EngineException(ErrorCode.ACTIVITY_NOT_FOUND, plan.syntheticApp)
         }
 
         val payloadDex = payloadBuilder.buildDex(plan.token)

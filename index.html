@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>حاقن برو — 3.2.4</title>
+<title>حاقن برو — 3.3.0</title>
 <style>
   :root{
     --bg:#FBF6EC; --surface:#FFFFFF; --ink:#2B2118; --muted:#7A6A5A;
@@ -65,8 +65,18 @@
   <p class="lede">ملفات APK مبنية من هذه المساحة الآن. التثبيت مباشر من المتصفح على جهاز أندرويد.</p>
 
   <div class="card">
-    <h2>حاقن برو 3.2.4 — Release <span class="pill">الأحدث</span></h2>
-    <p class="meta">3.4 ميغابايت · مصغّرة بـ R8 · شارة الإصدار تقرأ رقم الإصدار الحقيقي · شهادة التوقيع نفسها</p>
+    <h2>حاقن برو 3.3.0 — Release <span class="pill">الأحدث</span></h2>
+    <p class="meta">3.3 ميغابايت · مصغّرة بـ R8 · خمسة شروط حقن وستة تكرارات · شهادة التوقيع نفسها</p>
+    <div class="row">
+      <a class="btn" href="dist/HaqinPro-3.3.0-release.apk" download>تنزيل 3.3.0</a>
+      <a class="btn ghost" href="https://appteka.store/app/5d5r353392" rel="noopener">الصفحة على Appteka</a>
+    </div>
+    <p class="note" style="margin-top:12px">SHA-256: <code>b6a6c470…ea93</code></p>
+  </div>
+
+  <div class="card">
+    <h2>حاقن برو 3.2.4 — Release <span class="pill">سابق</span></h2>
+    <p class="meta">3.4 ميغابايت · مصغّرة بـ R8 · شارة الإصدار تقرأ رقم الإصدار الحقيقي</p>
     <div class="row">
       <a class="btn" href="dist/HaqinPro-3.2.4-release.apk" download>تنزيل 3.2.4</a>
       <a class="btn ghost" href="https://appteka.store/app/5d5r353392" rel="noopener">الصفحة على Appteka</a>
@@ -111,6 +121,10 @@
   <div class="card">
     <h2>ما الجديد في هذه النسخة</h2>
     <ol>
+      <li>3.3.0 — الحقن صار بخمسة شروط: أُضيف «عند كل عودة للشاشة» (يُحقن بعد `super.onResume`، ويُنشأ إن غاب) و«عند العودة بعد مغادرة التطبيق» (تتبّع حقيقي للواجهة، فلا يُحتسب تدوير الشاشة مغادرة).</li>
+      <li>3.3.0 — تكراران جديدان: «مرة كل يوم» بيوم تقويمي لا بطابع زمني، و«مرة كل تشغيل» براية تُصفَّر مع العملية.</li>
+      <li>3.3.0 — تطبيق لا يعرّف `Application` لم يبقَ يُرفض: الحمولة تحمل صنفها وتسجّله في المانيفست.</li>
+      <li>3.3.0 — خطأ صامت أُصلح: وضع «التطبيق كله» كان يُبنى ويُثبَّت ولا يعرض الدايلوك مع الشرط الافتراضي «عند فتح الشاشة».</li>
       <li>3.2.4 — شارة «إصدار» في الصفحة الرئيسية كانت نصاً ثابتاً يقول 1.0؛ صارت تقرأ `BuildConfig.VERSION_NAME` فتظهر النسخة الحقيقية في كل إصدار.</li>
       <li>3.2.3 — التثبيت الصامت (Shizuku/الجذر) صار يستعمل مصنّف الأخطاء نفسه، فلم يبقَ يقول «خطأ غير متوقع» لخطأ يشرحه التثبيت العادي بدقة.</li>
       <li>3.2.3 — أمر `su` أو `pm` معلّق لم يبقَ يُعلّق الشاشة: مهلة تقتله وتقول إنها مهلة، وملف الحزمة المؤقت في /data/local/tmp يُحذف دائماً.</li>

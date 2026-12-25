@@ -12,10 +12,20 @@ final class Store {
     private static final String KEY_FIRST = "first_shown_at";
     private static final String KEY_VERSION = "last_version";
     private static final String KEY_NEVER = "never_again";
+    private static final String KEY_DAY = "last_day";
     private static final String KEY_FAB_X = "fab_x";
     private static final String KEY_FAB_Y = "fab_y";
 
+    /** Set once per process: the PER_SESSION frequency must not survive a restart. */
+    private static volatile boolean sessionShown;
+
     private Store() {
+    }
+
+    /** Local calendar day as year * 1000 + day-of-year, so a new day is always a new value. */
+    static int today() {
+        java.util.Calendar calendar = java.util.Calendar.getInstance();
+        return calendar.get(java.util.Calendar.YEAR) * 1000 + calendar.get(java.util.Calendar.DAY_OF_YEAR);
     }
 
     static SharedPreferences prefs(Context context) {
@@ -37,8 +47,10 @@ final class Store {
     static void markShown(Context context, long versionCode) {
         SharedPreferences p = prefs(context);
         int next = p.getInt(KEY_COUNT, 0) + 1;
+        sessionShown = true;
         p.edit()
                 .putInt(KEY_COUNT, next)
+                .putInt(KEY_DAY, today())
                 .putLong(KEY_VERSION, versionCode)
                 .putLong(KEY_FIRST, p.getLong(KEY_FIRST, 0L) == 0L
                         ? System.currentTimeMillis() : p.getLong(KEY_FIRST, 0L))
@@ -46,27 +58,22 @@ final class Store {
     }
 
     static boolean shouldShow(Context context, Cfg.Dialog dialog, long versionCode) {
-        if (neverAgain(context)) {
-            return false;
-        }
         SharedPreferences p = prefs(context);
-        int count = p.getInt(KEY_COUNT, 0);
-        String frequency = dialog.frequency == null ? "EVERY" : dialog.frequency;
-        if ("FIRST".equals(frequency)) {
-            return count == 0;
-        }
-        if ("EVERY_N".equals(frequency)) {
-            // Counted on every attempt, not on every show: counting shows would freeze the
-            // counter as soon as one attempt is suppressed, turning "every N" into "once".
-            int n = Math.max(1, dialog.everyN);
-            int attempts = p.getInt(KEY_ATTEMPT, 0) + 1;
+        int attempts = p.getInt(KEY_ATTEMPT, 0) + 1;
+        if (Schedule.EVERY_N.equals(dialog.frequency)) {
             p.edit().putInt(KEY_ATTEMPT, attempts).apply();
-            return (attempts - 1) % n == 0;
         }
-        if ("PER_VERSION".equals(frequency)) {
-            return p.getLong(KEY_VERSION, -1L) != versionCode;
-        }
-        return true;
+        return Schedule.shouldShow(
+                dialog.frequency,
+                dialog.everyN,
+                versionCode,
+                p.getInt(KEY_COUNT, 0),
+                attempts,
+                p.getLong(KEY_VERSION, -1L),
+                p.getInt(KEY_DAY, 0),
+                today(),
+                sessionShown,
+                p.getBoolean(KEY_NEVER, false));
     }
 
     static float fabX(Context context, float fallback) {

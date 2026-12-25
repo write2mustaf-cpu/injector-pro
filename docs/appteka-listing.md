@@ -93,8 +93,9 @@ the change, and the app says so up front instead of failing silently.
 • تحليل قبل أي تعديل: الحزمة، الإصدار، min/target SDK، ملفات dex وعدد الدوال، المعماريات، الصلاحيات،
   وكل Activities مع تمييز الـ Launcher.
 • كاشف عوائق: حمايات معروفة، حزمة مقسّمة، مساحة غير كافية — تحذير واضح قبل البدء لا فشل صامت.
-• حقن دايلوك: عند فتح شاشة محددة أو عند فتح التطبيق أو عند الخروج، وبشروط (كل مرة، أول مرة، كل N مرات،
-  مرة لكل إصدار، بعد تأخير). عنوان ونص وألوان وحتى ثلاثة أزرار بإجراءات: رابط، تيليجرام، واتساب، مشاركة،
+• حقن دايلوك بخمسة شروط: عند فتح الشاشة، عند كل عودة للشاشة، عند فتح التطبيق، عند العودة بعد مغادرة
+  التطبيق، وعند الخروج — وبستة تكرارات (كل مرة، أول مرة، كل N مرات، مرة لكل إصدار، مرة كل يوم، مرة كل
+  تشغيل، بعد تأخير). عنوان ونص وألوان وحتى ثلاثة أزرار بإجراءات: رابط، تيليجرام، واتساب، مشاركة،
   تقييم، شاشة محددة، إغلاق.
 • حقن زر عائم قابل للسحب يتذكر موضعه، أو عنصر قائمة.
 • معاينة حية مطابقة للنتيجة قبل البناء.
@@ -153,7 +154,18 @@ Languages: Arabic, English, Russian and Turkish, with full RTL and dark mode.
 7. `07-help.png` — المساعدة
 8. `01-consent.png` — شاشة الموافقة الأولى
 
-## ما الجديد في 3.2.4 (whats_new كما نُشر)
+## ما الجديد في 3.3.0 (whats_new كما نُشر)
+
+```
+3.3.0 — Injection now has five triggers instead of three: add "every time the screen returns" (hooked
+after super.onResume, created when the app has none) and "when returning after leaving the app" (real
+foreground tracking, so rotating the phone is not mistaken for leaving). Two new schedules: once per
+day and once per run. Apps that declare no Application class are no longer rejected: the payload ships
+its own and registers it in the manifest. Fixed a silent bug where "the whole app" mode never showed
+its dialog with the default trigger. 427 tests, same signing certificate.
+```
+
+## ما الجديد في 3.2.4 (الإصدار السابق)
 
 ```
 3.2.4 — The version badge on the home screen was a fixed string that always said 1.0; it now reads

@@ -359,6 +359,8 @@
     <string name="studio_unit_times">times</string>
     <string name="studio_freq_first_note">Shown once, then recorded in SharedPreferences.</string>
     <string name="studio_freq_version_note">Appears again with each new version of the target app.</string>
+    <string name="studio_freq_day_note">Appears once a day, then again the next day.</string>
+    <string name="studio_freq_session_note">Appears once per app run, and again after the app is fully closed.</string>
     <string name="studio_freq_every_note">Shown every time the condition is met.</string>
     <string name="studio_field_delay">Display delay</string>
     <string name="studio_unit_seconds">seconds</string>
@@ -415,10 +417,14 @@
     <string name="when_open">When the screen opens</string>
     <string name="when_app_open">When the app opens</string>
     <string name="when_exit">On exit</string>
+    <string name="when_resume">Every time the screen returns</string>
+    <string name="when_background">When returning after leaving the app</string>
     <string name="freq_every">Every time</string>
     <string name="freq_first">First time</string>
     <string name="freq_every_n">Every N times</string>
     <string name="freq_per_version">Once per version</string>
+    <string name="freq_per_day">Once per day</string>
+    <string name="freq_per_session">Once per run</string>
     <string name="placement_overlay">Draggable overlay</string>
     <string name="placement_inline">Inline</string>
     <string name="placement_menu">Menu item</string>

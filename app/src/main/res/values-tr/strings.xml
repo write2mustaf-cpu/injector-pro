@@ -359,6 +359,8 @@
     <string name="studio_unit_times">kez</string>
     <string name="studio_freq_first_note">Bir kez gösterilir, sonra SharedPreferences\'e kaydedilir.</string>
     <string name="studio_freq_version_note">Hedef uygulamanın her yeni sürümünde yeniden görünür.</string>
+    <string name="studio_freq_day_note">Günde bir kez görünür, ertesi gün yeniden çıkar.</string>
+    <string name="studio_freq_session_note">Her uygulama çalıştırmasında bir kez görünür, tamamen kapatılınca yeniden çıkar.</string>
     <string name="studio_freq_every_note">Koşul sağlandığında her seferinde görünür.</string>
     <string name="studio_field_delay">Gösterim gecikmesi</string>
     <string name="studio_unit_seconds">saniye</string>
@@ -415,10 +417,14 @@
     <string name="when_open">Ekran açıldığında</string>
     <string name="when_app_open">Uygulama açıldığında</string>
     <string name="when_exit">Çıkışta</string>
+    <string name="when_resume">Ekran her geri geldiğinde</string>
+    <string name="when_background">Uygulamadan çıkıp dönünce</string>
     <string name="freq_every">Her seferinde</string>
     <string name="freq_first">İlk kez</string>
     <string name="freq_every_n">Her N seferde</string>
     <string name="freq_per_version">Sürüm başına bir kez</string>
+    <string name="freq_per_day">Günde bir kez</string>
+    <string name="freq_per_session">Her çalıştırmada bir kez</string>
     <string name="placement_overlay">Sürüklenebilir yüzen</string>
     <string name="placement_inline">Arayüz içinde</string>
     <string name="placement_menu">Menü öğesi</string>

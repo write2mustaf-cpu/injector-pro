@@ -104,7 +104,12 @@ object InjectionScanner {
         var hookCalls = 0
         val perPackage = mutableMapOf<String, Int>()
         for (classDef in dex.classes) {
-            packageOf(classDef.type)?.let { packages.add(it) }
+            val owner = packageOf(classDef.type)
+            if (owner != null) {
+                // The payload calling its own Hook is not a host injection point.
+                packages.add(owner)
+                continue
+            }
             for (method in classDef.methods) {
                 val implementation = method.implementation ?: continue
                 for (instruction in implementation.instructions) {

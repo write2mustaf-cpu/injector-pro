@@ -51,6 +51,23 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 4. **تحليل وراثة لا أسماء:** البحث عن `onCreate` يتم عبر شجرة الوراثة، لذا يعمل مع الكود المموّه.
 5. **`onCreate` مفقودة:** تُنشأ تلقائياً مع استدعاء `super` الصحيح بحسب الأب الفعلي.
 
+### أربع نقاط حقن، لا نقطة واحدة
+
+| الشرط | نقطة الحقن | الاستدعاء |
+| --- | --- | --- |
+| عند فتح الشاشة | بعد `super.onCreate` | `Hook->run(Landroid/app/Activity;)V` |
+| عند كل عودة للشاشة | بعد `super.onResume` (تُنشأ إن غابت) | `Hook->runResume(Landroid/app/Activity;)V` |
+| عند فتح التطبيق | `Application.onCreate` | `Hook->runApp(Landroid/app/Application;)V` |
+| عند العودة بعد مغادرة التطبيق | `Application.onCreate` + `registerActivityLifecycleCallbacks` | `Hook->runApp(...)` |
+| عند الخروج | `Activity.attachBaseContext` + اعتراض الرجوع | `Hook->attachBase(Landroid/app/Activity;)V` |
+
+إذا لم يعرّف التطبيق `Application` خاصة، تُسجَّل `x.h<token>.inj.App` (من الحمولة) عبر `android:name`
+في المانيفست، فتعمل شروط مستوى التطبيق على أي حزمة. و`App` ينادي `super.onCreate()` أولاً ثم الحمولة
+داخل `try/catch`، فلا يضيف سلوكاً للتطبيق المضيف.
+
+**تمييز العودة عن تدوير الشاشة:** عدّاد الشاشات النشطة يُنقص في `onActivityStopped`، ولا يُعتبر الصفر
+مغادرةً للتطبيق إذا كان `isChangingConfigurations()` صحيحاً — وإلا ظهر «اشتقنا لك» عند كل دوران.
+
 ### منع الحقن المزدوج
 
 `InjectionScanner` يبحث عن واصفات بالصيغة `Lx/h<16 hex>/inj/` وعن مالك الخطاف المنتهي بـ `/Hook;`. عند إعادة الحقن تُزال الحمولة القديمة أولاً، فلا تتراكم النسخ ولا تتعارض الإعدادات.

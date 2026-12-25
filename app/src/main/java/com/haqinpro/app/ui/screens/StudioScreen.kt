@@ -1008,6 +1008,8 @@ private fun TimingSection(spec: InjectionSpec, viewModel: StudioViewModel) {
             when (dialog.frequency) {
                 TriggerFrequency.FIRST -> stringResource(R.string.studio_freq_first_note)
                 TriggerFrequency.PER_VERSION -> stringResource(R.string.studio_freq_version_note)
+                TriggerFrequency.PER_DAY -> stringResource(R.string.studio_freq_day_note)
+                TriggerFrequency.PER_SESSION -> stringResource(R.string.studio_freq_session_note)
                 else -> stringResource(R.string.studio_freq_every_note)
             },
         )
@@ -1370,6 +1372,8 @@ private fun modeLabel(mode: TargetMode): String = when (mode) {
 private fun whenLabel(whenTrigger: TriggerWhen): String = when (whenTrigger) {
     TriggerWhen.OPEN -> stringResource(R.string.when_open)
     TriggerWhen.APP_OPEN -> stringResource(R.string.when_app_open)
+    TriggerWhen.RESUME -> stringResource(R.string.when_resume)
+    TriggerWhen.BACKGROUND -> stringResource(R.string.when_background)
     TriggerWhen.EXIT -> stringResource(R.string.when_exit)
 }
 
@@ -1379,6 +1383,8 @@ private fun frequencyLabel(frequency: TriggerFrequency): String = when (frequenc
     TriggerFrequency.FIRST -> stringResource(R.string.freq_first)
     TriggerFrequency.EVERY_N -> stringResource(R.string.freq_every_n)
     TriggerFrequency.PER_VERSION -> stringResource(R.string.freq_per_version)
+    TriggerFrequency.PER_DAY -> stringResource(R.string.freq_per_day)
+    TriggerFrequency.PER_SESSION -> stringResource(R.string.freq_per_session)
 }
 
 @Composable

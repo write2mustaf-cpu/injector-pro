@@ -204,18 +204,24 @@ class PipelineEndToEndTest {
     }
 
     @Test
-    fun `application mode targets the application class`() {
+    fun `application mode works on a host without an application class`() {
         val workRoot = createTempDir("haqin-e2e-app")
-        // The fixture has no custom Application class, so this must fail with a clear code.
+        // The fixture declares no Application class: the payload's own App is registered instead
+        // of failing the build.
         val spec = InjectionSpec(
             name = "تطبيق",
             target = TargetSpec(TargetMode.APPLICATION),
             dialog = DialogSpec(title = "مرحباً", message = "نص"),
             fab = FabSpec(enabled = false),
         )
-        val error = runCatching { runPipeline(workRoot, spec, "e2e-app") }.exceptionOrNull()
-        assertNotNull(error)
-        val engineError = error as com.haqinpro.core.error.EngineException
-        assertEquals(com.haqinpro.core.error.ErrorCode.INJECTION_UNSUPPORTED, engineError.code)
+        val (result, _) = runPipeline(workRoot, spec, "e2e-app")
+        assertTrue("verification: ${result.verification.errors}", result.verification.valid)
+
+        val archive = ZipArchive.open(result.output)
+        val entry = archive.entries.first { it.name == "AndroidManifest.xml" }
+        val manifest = AndroidManifest.parse(archive.read(entry))
+        val name = manifest.application.androidText("name")
+        assertNotNull("the payload application must be registered", name)
+        assertTrue("unexpected application: $name", Regex("""x\.h[0-9a-f]{16}\.inj\.App""").matches(name!!))
     }
 }
