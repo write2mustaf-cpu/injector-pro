@@ -45,6 +45,11 @@ jobs:
           key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: robolectric-${{ runner.os }}-
 
+      # RealAppSmokeTest injects into the app's own debug APK, so the APK has to exist before the
+      # tests run; without this step the only end-to-end pipeline test skipped silently.
+      - name: Assemble the debug APK the smoke test needs
+        run: ./gradlew --no-daemon :app:assembleDebug
+
       # Robolectric UI tests launch androidx.activity.ComponentActivity, which only the
       # debug variant declares (ui-test-manifest is a debugImplementation dependency).
       - name: Run unit tests
