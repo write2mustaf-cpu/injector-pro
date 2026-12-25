@@ -52,11 +52,21 @@ class RealAppSmokeTest {
     @Test
     fun `a real app bundle survives unpack inject build align sign and verify`() {
         val host = hostApk()
-        assumeTrue(
-            "تخطٍّ: لا يوجد app-debug.apk (نفّذ assembleDebug أولاً) — ${host.absolutePath}",
-            host.isFile,
-        )
-        assumeTrue("تخطٍّ: لا يوجد dex للحمولة", payloadDex.isFile)
+        // A skipped test is invisible in a green build, so on CI a missing APK is a failure: the
+        // workflow assembles the debug APK for exactly this test.
+        if (System.getenv("CI") != null) {
+            assertTrue(
+                "CI يجب أن يبني app-debug.apk قبل الاختبارات — ${host.absolutePath}",
+                host.isFile,
+            )
+            assertTrue("CI يجب أن يبني dex الحمولة — ${payloadDex.absolutePath}", payloadDex.isFile)
+        } else {
+            assumeTrue(
+                "تخطٍّ: لا يوجد app-debug.apk (نفّذ assembleDebug أولاً) — ${host.absolutePath}",
+                host.isFile,
+            )
+            assumeTrue("تخطٍّ: لا يوجد dex للحمولة", payloadDex.isFile)
+        }
 
         val workRoot = createTempDir("haqin-real")
         val stages = mutableListOf<Stage>()
