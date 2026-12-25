@@ -52,7 +52,9 @@
 | [`HaqinPro-3.1.1-release.apk`](dist/HaqinPro-3.1.1-release.apk) | 3.1.1 (28) | 3.4 م.ب | `d0221ac1a3cf22526bdd10ad7dfea196b7d4393ceb400d384e4f09fb14141f0a` | إصدار سابق |
 
 - **التوافق:** Android 7.0+ (minSdk 24) · targetSdk 35.
-- **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages (المصدر: [`index.html`](index.html)).
+- **الموقع:** https://write2mustaf-cpu.github.io/injector-pro/ — صفحة تنزيل عربية على GitHub Pages.
+  المصدر الوحيد هو [`index.html`](index.html)؛ و[`dist/index.html`](dist/index.html) يُولَّد منه بـ
+  `tools/sync-demo.sh` (و`tools/check_policy.sh` يرفض أي انحراف بينهما).
 - **أحدث إصدار على GitHub:** [Releases](https://github.com/write2mustaf-cpu/injector-pro/releases/latest) — الملف المرفق هناك يُبنى في CI من نفس الوسم بنفس المفتاح، وبصمته منشورة مع الإصدار في `SHA256SUMS.txt`.
 
 ```bash
