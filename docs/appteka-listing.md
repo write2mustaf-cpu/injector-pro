@@ -251,9 +251,12 @@ is written; it never ships a weaker check.
 
 | الحقل | القيمة |
 |---|---|
-| `app_id` | (يُسجَّل بعد الرفع) |
-| الرابط العام | يُملأ بعد النشر — 3.4.0 |
+| `app_id` | `96br353477` |
+| الرابط العام | https://appteka.store/app/96br353477 — «Download حاقن برو APK v3.4.0» |
+| الحجم | 3,430,981 بايت (نفس ملف `dist/HaqinPro-3.4.0-release.apk`) |
+| الوصف | 3834 حرفاً · ما الجديد 765 حرفاً · 8 لقطات |
 | صفحة 3.3.0 | https://appteka.store/app/2f6r353452 — تبقى ضمن قائمة `versions` |
+| صفحة 3.2.3 | https://appteka.store/app/5d5r353392 |
 | حساب النشر | `userbl5hs9@linshi.xyz` (`user_id 605845`) — صندوق قابل للقراءة عبر https://linshi.xyz/userbl5hs9 |
 | حجم الملف المخزَّن | 3,429,483 بايت (مطابق لـ `dist/HaqinPro-3.3.0-release.apk`)، `sha1 2f6d9c06…09be` |
 | الوصف / الجديد / التصنيف | الوصف 3,834 حرفاً (عربي ثم إنجليزي)، الجديد 582 حرفاً، التصنيف 10 Tools، origin own، 8 لقطات |
