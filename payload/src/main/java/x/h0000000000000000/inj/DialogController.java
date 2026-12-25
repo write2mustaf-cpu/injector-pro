@@ -36,6 +36,9 @@ final class DialogController {
 
     private static final WeakHashMap<Activity, Boolean> ACTIVE = new WeakHashMap<Activity, Boolean>();
 
+    /** Delayed presentations, so a screen that dies before the delay expires can cancel its own. */
+    private static final WeakHashMap<Activity, Runnable> PENDING = new WeakHashMap<Activity, Runnable>();
+
     private DialogController() {
     }
 
@@ -61,9 +64,15 @@ final class DialogController {
         Runnable task = new Runnable() {
             @Override
             public void run() {
+                synchronized (PENDING) {
+                    PENDING.remove(activity);
+                }
                 boolean presented = false;
                 try {
-                    presented = present(activity, cfg, dialogIndex, target, force);
+                    // The screen may have been finished or rotated away during the delay.
+                    if (!activity.isFinishing() && !isDestroyed(activity)) {
+                        presented = present(activity, cfg, dialogIndex, target, force);
+                    }
                 } catch (Throwable error) {
                     // The host app must keep running even if the dialog cannot be shown.
                 } finally {
@@ -77,11 +86,60 @@ final class DialogController {
         };
         int delay = Math.max(0, target.delaySeconds);
         if (delay > 0) {
+            synchronized (PENDING) {
+                PENDING.put(activity, task);
+            }
             new Handler(Looper.getMainLooper()).postDelayed(task, delay * 1000L);
         } else if (Looper.myLooper() == Looper.getMainLooper()) {
             task.run();
         } else {
             activity.runOnUiThread(task);
+        }
+    }
+
+    /**
+     * Whether a dialog would be shown right now, without consuming a schedule slot or a counter.
+     * The exit interceptor uses it to avoid swallowing a back press that shows nothing.
+     */
+    static boolean canShow(Activity activity, Cfg cfg, int dialogIndex) {
+        try {
+            Cfg.Dialog spec = cfg == null ? null : cfg.dialogAt(dialogIndex);
+            if (activity == null || spec == null) {
+                return false;
+            }
+            if (activity.isFinishing() || isDestroyed(activity)) {
+                return false;
+            }
+            synchronized (ACTIVE) {
+                if (ACTIVE.containsKey(activity)) {
+                    return false;
+                }
+            }
+            return Store.peekShouldShow(activity, spec, versionCode(activity));
+        } catch (Throwable error) {
+            Logs.swallow("DialogController.canShow", error);
+            return false;
+        }
+    }
+
+    /** Drops any dialog waiting for this screen and frees its slot, so a new instance can show. */
+    static void cancel(Activity activity) {
+        if (activity == null) {
+            return;
+        }
+        Runnable pending;
+        synchronized (PENDING) {
+            pending = PENDING.remove(activity);
+        }
+        if (pending != null) {
+            try {
+                new Handler(Looper.getMainLooper()).removeCallbacks(pending);
+            } catch (Throwable error) {
+                Logs.swallow("DialogController.cancel", error);
+            }
+        }
+        synchronized (ACTIVE) {
+            ACTIVE.remove(activity);
         }
     }
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>حاقن برو — 3.3.0</title>
+<title>حاقن برو — 3.4.0</title>
 <style>
   :root{
     --bg:#FBF6EC; --surface:#FFFFFF; --ink:#2B2118; --muted:#7A6A5A;
@@ -65,8 +65,18 @@
   <p class="lede">ملفات APK مبنية من هذه المساحة الآن. التثبيت مباشر من المتصفح على جهاز أندرويد.</p>
 
   <div class="card">
-    <h2>حاقن برو 3.3.0 — Release <span class="pill">الأحدث</span></h2>
-    <p class="meta">3.3 ميغابايت · مصغّرة بـ R8 · خمسة شروط حقن وستة تكرارات · شهادة التوقيع نفسها</p>
+    <h2>حاقن برو 3.4.0 — Release <span class="pill">الأحدث</span></h2>
+    <p class="meta">3.3 ميغابايت · مصغّرة بـ R8 · رجوع صحيح على أندرويد 13+ · شهادة التوقيع نفسها</p>
+    <div class="row">
+      <a class="btn" href="HaqinPro-3.4.0-release.apk" download>تنزيل 3.4.0</a>
+      <a class="btn ghost" href="https://appteka.store/app/2f6r353452" rel="noopener">الصفحة على Appteka</a>
+    </div>
+    <p class="note" style="margin-top:12px">SHA-256: <code>d8162a0b…065f</code></p>
+  </div>
+
+  <div class="card">
+    <h2>حاقن برو 3.3.0 — Release <span class="pill">سابق</span></h2>
+    <p class="meta">3.3 ميغابايت · مصغّرة بـ R8 · خمسة شروط حقن وستة تكرارات</p>
     <div class="row">
       <a class="btn" href="HaqinPro-3.3.0-release.apk" download>تنزيل 3.3.0</a>
       <a class="btn ghost" href="https://appteka.store/app/2f6r353452" rel="noopener">الصفحة على Appteka</a>
@@ -121,6 +131,9 @@
   <div class="card">
     <h2>ما الجديد في هذه النسخة</h2>
     <ol>
+      <li>3.4.0 — ضغطة الرجوع الأولى لم تبقَ تُبتلع بلا دايلوك: المعترض يسأل «هل سيظهر شيء؟» قبل أن يمنع النظام.</li>
+      <li>3.4.0 — أندرويد 13+ يسلّم الرجوع عبر `OnBackInvokedDispatcher` لا عبر `KeyEvent`؛ صار دايلوك الخروج يظهر على التطبيقات الحديثة، ويُسلَّم الرجوع للنظام بعد أول استخدام.</li>
+      <li>3.4.0 — التأخير في وضع «عند فتح التطبيق» كان يُطبَّق مرتين (5 ثوانٍ تصير 10)، والزر العائم كان يُثبَّت على شاشات غير مستهدفة، وفحص التوقيع كان يكلّف رحلتي IPC في كل عودة للشاشة — كلها أُصلحت.</li>
       <li>3.3.0 — الحقن صار بخمسة شروط: أُضيف «عند كل عودة للشاشة» (يُحقن بعد `super.onResume`، ويُنشأ إن غاب) و«عند العودة بعد مغادرة التطبيق» (تتبّع حقيقي للواجهة، فلا يُحتسب تدوير الشاشة مغادرة).</li>
       <li>3.3.0 — تكراران جديدان: «مرة كل يوم» بيوم تقويمي لا بطابع زمني، و«مرة كل تشغيل» براية تُصفَّر مع العملية.</li>
       <li>3.3.0 — تطبيق لا يعرّف `Application` لم يبقَ يُرفض: الحمولة تحمل صنفها وتسجّله في المانيفست.</li>
