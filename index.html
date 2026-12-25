@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>حاقن برو — 3.2.2</title>
+<title>حاقن برو — 3.2.3</title>
 <style>
   :root{
     --bg:#FBF6EC; --surface:#FFFFFF; --ink:#2B2118; --muted:#7A6A5A;
@@ -65,7 +65,17 @@
   <p class="lede">ملفات APK مبنية من هذه المساحة الآن. التثبيت مباشر من المتصفح على جهاز أندرويد.</p>
 
   <div class="card">
-    <h2>حاقن برو 3.2.2 — Release <span class="pill">الأحدث</span></h2>
+    <h2>حاقن برو 3.2.3 — Release <span class="pill">الأحدث</span></h2>
+    <p class="meta">3.4 ميغابايت · مصغّرة بـ R8 · التثبيت الصامت صار يفهم أخطاءه ولا يعلّق · شهادة التوقيع نفسها</p>
+    <div class="row">
+      <a class="btn" href="dist/HaqinPro-3.2.3-release.apk" download>تنزيل 3.2.3</a>
+      <a class="btn ghost" href="https://appteka.store/app/861r352879" rel="noopener">الصفحة على Appteka</a>
+    </div>
+    <p class="note" style="margin-top:12px">SHA-256: <code>21cfe63a…e982</code></p>
+  </div>
+
+  <div class="card">
+    <h2>حاقن برو 3.2.2 — Release <span class="pill">سابق</span></h2>
     <p class="meta">3.4 ميغابايت · مصغّرة بـ R8 · أخطاء التثبيت الشائعة صار لها كود وحل · موقع وصفحة بمصدر واحد</p>
     <div class="row">
       <a class="btn" href="dist/HaqinPro-3.2.2-release.apk" download>تنزيل 3.2.2</a>
@@ -82,16 +92,6 @@
       <a class="btn ghost" href="https://appteka.store/app/861r352879" rel="noopener">الصفحة على Appteka</a>
     </div>
     <p class="note" style="margin-top:12px">SHA-256: <code>850ab31a…c7f</code></p>
-  </div>
-
-  <div class="card">
-    <h2>حاقن برو 3.2.0 — Release <span class="pill">سابق</span></h2>
-    <p class="meta">3.4 ميغابايت · مصغّرة بـ R8 · نصوص مشفّرة في dex · حكم التحقق بـ nonce أحادي الاستخدام · موقّعة v2+v3 بنفس الشهادة</p>
-    <div class="row">
-      <a class="btn" href="dist/HaqinPro-3.2.0-release.apk" download>تنزيل 3.2.0</a>
-      <a class="btn ghost" href="https://appteka.store/app/861r352879" rel="noopener">الصفحة على Appteka</a>
-    </div>
-    <p class="note" style="margin-top:12px">SHA-256: <code>cef796f9…72cf</code></p>
   </div>
 
   <div class="card" id="steps">
@@ -111,6 +111,9 @@
   <div class="card">
     <h2>ما الجديد في هذه النسخة</h2>
     <ol>
+      <li>3.2.3 — التثبيت الصامت (Shizuku/الجذر) صار يستعمل مصنّف الأخطاء نفسه، فلم يبقَ يقول «خطأ غير متوقع» لخطأ يشرحه التثبيت العادي بدقة.</li>
+      <li>3.2.3 — أمر `su` أو `pm` معلّق لم يبقَ يُعلّق الشاشة: مهلة تقتله وتقول إنها مهلة، وملف الحزمة المؤقت في /data/local/tmp يُحذف دائماً.</li>
+      <li>3.2.3 — الإصدار المنشور على GitHub هو الملف نفسه الذي يخدمه الموقع، فمن يتحقق من البصمة يجدها مطابقة.</li>
       <li>3.2.2 — ثلاثة أخطاء تثبيت شائعة لم تبقَ «خطأ غير متوقع»: النسخة المثبّتة أحدث (ترقية بالإنقاص)، وtargetSdk أقل من 23 على أندرويد 14، وتعارض صلاحية أو مزوّد — لكل واحد كود ورسالة عربية وحل.</li>
       <li>3.2.2 — صفحة التحميل على GitHub Pages صارت تُولَّد من مصدر واحد، فلا تعود نسخة قديمة بروابط ميتة.</li>
       <li>3.2.2 — الاختبار الشامل للحزمة (حقن حقيقي على APK حقيقي) صار يعمل في CI بدل أن يُتخطّى بصمت.</li>
