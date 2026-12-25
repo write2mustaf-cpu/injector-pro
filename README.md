@@ -47,7 +47,7 @@
 
 | الملف | الإصدار | الحجم | البصمة SHA-256 | ملاحظة |
 |---|---|---|---|---|
-| [`HaqinPro-3.2.3-release.apk`](dist/HaqinPro-3.2.3-release.apk) | 3.2.3 (32) | 3.4 م.ب | `21cfe63aa9e967b7db0e9667204c9093bb84b5150943c8ae3a13024b8069e982` | **المفضّل** — التثبيت الصامت بمصنّف أخطاء واحد ومهلة تمنع التعليق |
+| [`HaqinPro-3.2.3-release.apk`](dist/HaqinPro-3.2.3-release.apk) | 3.2.3 (32) | 3.4 م.ب | `42aff27e6c7b09d6d6c101793821627a353e337d4280484a313cbc1cef320f50` | **المفضّل** — التثبيت الصامت بمصنّف أخطاء واحد ومهلة تمنع التعليق |
 | [`HaqinPro-3.2.2-release.apk`](dist/HaqinPro-3.2.2-release.apk) | 3.2.2 (31) | 3.4 م.ب | `61ad0a1de946b6ff256933b89c821ac48b0006c434e7c95f043b0077c22ea984` | إصدار سابق — أخطاء التثبيت الشائعة بكود ورسالة وحل |
 | [`HaqinPro-3.2.1-release.apk`](dist/HaqinPro-3.2.1-release.apk) | 3.2.1 (30) | 3.4 م.ب | `850ab31a7306ff1f9ef71dded4728383cba05dc94cb00c9edff3e22c376c6c7f` | إصدار سابق — سبب فشل التحقق بالعربية |
 | [`HaqinPro-3.2.0-release.apk`](dist/HaqinPro-3.2.0-release.apk) | 3.2.0 (29) | 3.4 م.ب | `cef796f901221c51206b9361e3ff162a73bff9200a94f102263df034b03872cf` | إصدار سابق |
@@ -60,7 +60,7 @@
 
 ```bash
 sha256sum HaqinPro-3.2.3-release.apk
-# 21cfe63aa9e967b7db0e9667204c9093bb84b5150943c8ae3a13024b8069e982
+# 42aff27e6c7b09d6d6c101793821627a353e337d4280484a313cbc1cef320f50
 ```
 
 > الحزمة موقّعة بـ **v2 + v3** ومُتحقَّق منها بـ `apksigner verify` قبل النشر. وتحمل أيضاً توقيع JAR (v1)
@@ -471,7 +471,7 @@ invoke-static {p0}, Lx/h0123456789abcdef/inj/Hook;->run(Landroid/app/Activity;)V
 - **Injection:** a dependency-free Java payload is compiled to its own dex, merged as `classesN.dex`, and hooked with a single `invoke-static {p0}, …/Hook;->run(Landroid/app/Activity;)V` after `super.onCreate`. The payload never crashes the host app.
 - **Modules:** `:core` (models/errors/io), `:payload` (injected runtime), `:engine` (pipeline), `:app` (Compose UI).
 - **Build:** `./gradlew assembleDebug`, `./gradlew testDebugUnitTest lintDebug qualityCheck`. JDK 17, Android SDK 35, no aapt2 required.
-- **Download:** [`dist/HaqinPro-3.2.3-release.apk`](dist/HaqinPro-3.2.3-release.apk) — sha256 `21cfe63aa9e967b7db0e9667204c9093bb84b5150943c8ae3a13024b8069e982`.
+- **Download:** [`dist/HaqinPro-3.2.3-release.apk`](dist/HaqinPro-3.2.3-release.apk) — sha256 `42aff27e6c7b09d6d6c101793821627a353e337d4280484a313cbc1cef320f50`.
 
 Use it only on apps you own or are explicitly authorised to modify.
 

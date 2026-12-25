@@ -5,10 +5,10 @@
 |---|---|
 | الحزمة | `com.haqinpro.app` |
 | الإصدار | 3.2.3 (versionCode 32) |
-| الحجم | 3.4 MB (3,426,775 بايت) |
+| الحجم | 3.4 MB (3,426,779 بايت) |
 | minSdk / targetSdk | 24 / 35 |
 | التوقيع | APK Signature Scheme v2+v3 (v1 غير مطلوب عند minSdk 24) |
-| SHA-256 | `21cfe63aa9e967b7db0e9667204c9093bb84b5150943c8ae3a13024b8069e982` |
+| SHA-256 | `42aff27e6c7b09d6d6c101793821627a353e337d4280484a313cbc1cef320f50` |
 | الملف | `dist/HaqinPro-3.2.3-release.apk` |
 | شهادة التوقيع (SHA-256) | `f11bb290efba0c580ae1322399f95cb25f6318290e8d6c65a45e9cec061c5df5` — نفس شهادة 3.0.0 و2.9.0، فالتحديث يُثبَّت فوقه |
 | صفحة النشر | https://appteka.store/app/861r352879 |
