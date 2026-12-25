@@ -65,7 +65,17 @@
   <p class="lede">ملفات APK مبنية من هذه المساحة الآن. التثبيت مباشر من المتصفح على جهاز أندرويد.</p>
 
   <div class="card">
-    <h2>حاقن برو 3.2.1 — Release <span class="pill">الأحدث</span></h2>
+    <h2>حاقن برو 3.2.2 — Release <span class="pill">الأحدث</span></h2>
+    <p class="meta">3.4 ميغابايت · مصغّرة بـ R8 · أخطاء التثبيت الشائعة صار لها كود وحل · موقع وصفحة بمصدر واحد</p>
+    <div class="row">
+      <a class="btn" href="HaqinPro-3.2.2-release.apk" download>تنزيل 3.2.2</a>
+      <a class="btn ghost" href="https://appteka.store/app/861r352879" rel="noopener">الصفحة على Appteka</a>
+    </div>
+    <p class="note" style="margin-top:12px">SHA-256: <code>61ad0a1d…a984</code></p>
+  </div>
+
+  <div class="card">
+    <h2>حاقن برو 3.2.1 — Release <span class="pill">سابق</span></h2>
     <p class="meta">3.4 ميغابايت · مصغّرة بـ R8 · سبب فشل التحقق ظاهر بالعربية · حكم بـ nonce أحادي الاستخدام</p>
     <div class="row">
       <a class="btn" href="HaqinPro-3.2.1-release.apk" download>تنزيل 3.2.1</a>
@@ -82,16 +92,6 @@
       <a class="btn ghost" href="https://appteka.store/app/861r352879" rel="noopener">الصفحة على Appteka</a>
     </div>
     <p class="note" style="margin-top:12px">SHA-256: <code>cef796f9…72cf</code></p>
-  </div>
-
-  <div class="card">
-    <h2>حاقن برو 3.1.1 — Release <span class="pill">سابق</span></h2>
-    <p class="meta">3.4 ميغابايت · مصغّرة بـ R8 · كل نصوص الكود مشفّرة داخل dex · موقّعة v2+v3 بنفس شهادة 3.0.0، فالتحديث يُثبَّت فوقها دون حذف</p>
-    <div class="row">
-      <a class="btn" href="HaqinPro-3.1.1-release.apk" download>تنزيل 3.1.1</a>
-      <a class="btn ghost" href="https://appteka.store/app/861r352879" rel="noopener">الصفحة على Appteka</a>
-    </div>
-    <p class="note" style="margin-top:12px">SHA-256: <code>d0221ac1…4f0a</code></p>
   </div>
 
   <div class="card" id="steps">
@@ -111,6 +111,9 @@
   <div class="card">
     <h2>ما الجديد في هذه النسخة</h2>
     <ol>
+      <li>3.2.2 — ثلاثة أخطاء تثبيت شائعة لم تبقَ «خطأ غير متوقع»: النسخة المثبّتة أحدث (ترقية بالإنقاص)، وtargetSdk أقل من 23 على أندرويد 14، وتعارض صلاحية أو مزوّد — لكل واحد كود ورسالة عربية وحل.</li>
+      <li>3.2.2 — صفحة التحميل على GitHub Pages صارت تُولَّد من مصدر واحد، فلا تعود نسخة قديمة بروابط ميتة.</li>
+      <li>3.2.2 — الاختبار الشامل للحزمة (حقن حقيقي على APK حقيقي) صار يعمل في CI بدل أن يُتخطّى بصمت.</li>
       <li>3.2.1 — حين يرفض خادم التحقق جهازاً، يقول التطبيق السبب بالعربية (شهادة، nonce، سلامة جهاز) بدل «FAIL» صامت.</li>
       <li>3.2.0 — التحقق من الأجهزة صار بخطوتين: nonce يصدره الخادم ويُستهلك مرة واحدة، فرمز مسروق لا يُعاد إرساله.</li>
       <li>3.2.0 — اختبار عميل الحكم يشغّل خادماً محلياً حقيقياً ويتحقق من التزامن بين nonce والحكم.</li>

@@ -7,6 +7,7 @@
 #   tools/appteka-publish.sh meta   <app_id> [scr_id...]
 #   tools/appteka-publish.sh status <app_id>
 #   tools/appteka-publish.sh wait   <app_id> [minutes]
+#   tools/appteka-publish.sh publish <apk> <icon.png> [app_id]   # upload + screenshots + listing + wait
 #
 # The session cookie lives in $APPTEKA_JAR (default: $XDG_CACHE_HOME/appteka/cookies).
 # Listing copy is read from docs/appteka-listing.md, so the repo stays the single source of truth.
@@ -70,7 +71,10 @@ doc = open(f"{root}/docs/appteka-listing.md", encoding="utf-8").read()
 def section(title):
     body = re.search(r"## " + re.escape(title) + r"\n(.*?)(?=\n## |\Z)", doc, re.S).group(1)
     return " ".join(body.split())
-whats = re.search(r"## ما الجديد في 3\.0\.1 \(whats_new كما نُشر\)\n+```\n(.*?)```", doc, re.S).group(1)
+match = re.search(r"## ما الجديد[^\n]*\n+```\n(.*?)```", doc, re.S)
+if not match:
+    sys.exit("docs/appteka-listing.md has no '## ما الجديد' fenced block")
+whats = match.group(1)
 desc = section("الوصف الكامل — English")
 whats = " ".join(whats.split())
 print(" ".join(desc.split()))
@@ -124,6 +128,20 @@ print(" ".join(json.load(sys.stdin)["result"]["scr_ids"]))' 2>/dev/null) \
   cmd_meta "$app_id" $ids
 }
 
+cmd_publish() {
+  local apk=${1:?usage: publish <apk> <icon.png> [app_id]}
+  local icon=${2:?usage: publish <apk> <icon.png> [app_id]}
+  local uploaded id
+  [ -f "$JAR" ] || die "no session in $JAR — run: $0 login <email>"
+  uploaded=$(cmd_upload "$apk" "$icon") || die "upload failed"
+  id=${3:-$uploaded}
+  [ -n "$id" ] || die "upload returned no app id"
+  echo "app $id"
+  # cmd_shots ends by saving the listing with the new screenshot ids, which is the whole listing.
+  cmd_shots "$id" || die "screenshots or listing failed"
+  cmd_wait "$id"
+}
+
 cmd_status() {
   local app_id=${1:?usage: status <app_id>}
   require_session "$app_id"
@@ -162,5 +180,6 @@ case "${1:-}" in
   meta)   shift; cmd_meta   "$@" ;;
   status) shift; cmd_status "$@" ;;
   wait)   shift; cmd_wait   "$@" ;;
-  *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  publish) shift; cmd_publish "$@" ;;
+  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

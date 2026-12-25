@@ -13,8 +13,8 @@ plugins {
     alias(libs.plugins.hilt) apply false
 }
 
-val haqinVersionCode = 30
-val haqinVersionName = "3.2.1"
+val haqinVersionCode = 31
+val haqinVersionName = "3.2.2"
 extra["haqinVersionCode"] = haqinVersionCode
 extra["haqinVersionName"] = haqinVersionName
 
