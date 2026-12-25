@@ -21,7 +21,7 @@
 
     <!-- Home -->
     <string name="home_topbar_subtitle">استوديو الحقن والتوقيع</string>
-    <string name="home_badge">إصدار 1.0 · يعمل بالكامل دون إنترنت</string>
+    <string name="home_badge">إصدار %1$s · يعمل بالكامل دون إنترنت</string>
     <string name="home_hero_title">أضف لمستك\nعلى تطبيقك</string>
     <string name="home_hero_body">دايلوك أنيق وزر عائم، بحقن آمن وتوقيع موثوق — كل ذلك على جهازك.</string>
     <string name="home_cta_start">ابدأ التعديل</string>
