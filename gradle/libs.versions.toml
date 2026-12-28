@@ -22,7 +22,7 @@ espresso = "3.6.1"
 robolectric = "4.14.1"
 truth = "1.4.4"
 # Real org.json for unit tests: the mockable android.jar returns defaults instead of parsing.
-json = "20240303"
+json = "20261213"
 documentfile = "1.0.1"
 appcompat = "1.7.0"
 splashscreen = "1.0.1"
