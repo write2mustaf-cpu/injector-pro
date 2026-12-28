@@ -21,5 +21,5 @@ dependencies {
     // this classloader. It is the same 8.9.2 the catalog pins for the build itself.
     implementation("com.android.tools.build:gradle:8.9.2")
     implementation("org.ow2.asm:asm:9.7.1")
-    implementation("org.ow2.asm:asm-commons:9.7.1")
+    implementation("org.ow2.asm:asm-commons:9.11.1")
 }
