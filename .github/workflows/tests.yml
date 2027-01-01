@@ -39,7 +39,7 @@ jobs:
       # Robolectric downloads android-all jars from Maven Central at test time. Without a cache
       # every run depends on that fetch, and a single IOException fails the whole job.
       - name: Cache Robolectric android-all jars
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/repository
           key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
